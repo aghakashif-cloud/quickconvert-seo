@@ -1,5 +1,5 @@
-const PAGE_CACHE = "quickconvert-pages-v2";
-const STATIC_CACHE = "quickconvert-static-v2";
+const PAGE_CACHE = "quickconvert-pages-v3";
+const STATIC_CACHE = "quickconvert-static-v3";
 const ACTIVE_CACHES = [PAGE_CACHE, STATIC_CACHE];
 
 const PRECACHE_STATIC_ASSETS = [
@@ -125,10 +125,11 @@ self.addEventListener("fetch", (event) => {
   // Skip cross-origin requests (AdSense, GTM, HuggingFace models, FFmpeg CDN, etc.)
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API endpoints, local AI model weights, or the service worker script itself
+  // Never cache API endpoints, local AI model weights, FFmpeg WASM, or the service worker script itself
   if (
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/models/") ||
+    url.pathname.startsWith("/ffmpeg/") ||
     url.pathname.startsWith("/background-removal/") ||
     url.pathname === "/sw.js"
   ) {

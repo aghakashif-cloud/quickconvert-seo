@@ -57,6 +57,28 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/ffmpeg/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/ffmpeg/ffmpeg-core.wasm",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/wasm",
+          },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
     ];
   },
   webpack: (config) => {

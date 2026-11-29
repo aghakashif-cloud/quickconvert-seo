@@ -667,12 +667,37 @@ export default function SmartJumpCutEditorPage() {
     const ffmpeg = new FFmpeg();
     ffmpegRef.current = ffmpeg;
 
-    const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
-    await ffmpeg.load({
-      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-      wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
-    });
-    return ffmpeg;
+    // Prefer same-origin self-hosted WASM (/ffmpeg/) first to eliminate external CDN failures,
+    // then gracefully fall back to jsDelivr and unpkg CDNs if needed.
+    const candidateBaseUrls = [
+      `${window.location.origin}/ffmpeg`,
+      "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
+      "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd",
+    ];
+
+    let lastLoadError: unknown = null;
+    for (const baseURL of candidateBaseUrls) {
+      try {
+        const coreURL = await toBlobURL(
+          `${baseURL}/ffmpeg-core.js`,
+          "text/javascript"
+        );
+        const wasmURL = await toBlobURL(
+          `${baseURL}/ffmpeg-core.wasm`,
+          "application/wasm"
+        );
+        await ffmpeg.load({ coreURL, wasmURL });
+        return ffmpeg;
+      } catch (err) {
+        lastLoadError = err;
+      }
+    }
+
+    throw new Error(
+      `Failed to load the local FFmpeg WebAssembly engine (${
+        lastLoadError instanceof Error ? lastLoadError.message : "network error"
+      }). Please refresh the page and try again.`
+    );
   };
 
   /**
@@ -1647,21 +1672,48 @@ export default function SmartJumpCutEditorPage() {
         "Analyzing timestamped transcript with Gemini AI to find the most engaging 30–60s viral hook..."
       );
 
-      const res = await fetch("/api/generate-viral-clip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          timestampedTranscript: formattedTimestampedTranscript,
-          videoDurationSeconds: analyzedDuration,
-        }),
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 50000);
+      let res: Response;
+      try {
+        res = await fetch("/api/generate-viral-clip", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            timestampedTranscript: formattedTimestampedTranscript,
+            videoDurationSeconds: analyzedDuration,
+          }),
+          signal: controller.signal,
+        });
+      } catch (fetchErr: unknown) {
+        if (
+          fetchErr instanceof DOMException &&
+          fetchErr.name === "AbortError"
+        ) {
+          throw new Error(
+            "The AI server took longer than 50 seconds to respond. Please try a shorter video or try again."
+          );
+        }
+        throw new Error(
+          "Could not reach the AI analysis endpoint. Please check your internet connection and try again."
+        );
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error(
+          "The AI server is busy or the video transcript is too long. Please try a shorter video."
+        );
+      }
 
       const data = (await res.json()) as Partial<ViralClipSuggestion> & {
         error?: string;
       };
       if (!res.ok) {
         throw new Error(
-          data.error || "Gemini AI failed to locate a viral clip segment."
+          data.error || "AI failed to analyze the clip. Please try again."
         );
       }
 
