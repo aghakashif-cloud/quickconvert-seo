@@ -16,6 +16,7 @@ import {
   Sparkles,
   ShieldCheck,
   AlertCircle,
+  AlertTriangle,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -28,6 +29,10 @@ import {
   Film,
   CheckCircle2,
   BookOpen,
+  X,
+  PlusCircle,
+  Images,
+  Shuffle,
 } from "lucide-react";
 
 type AnimationStyle =
@@ -36,10 +41,30 @@ type AnimationStyle =
   | "pan-left"
   | "pan-right"
   | "ken-burns"
-  | "pan-up";
+  | "pan-up"
+  | "auto-alternate";
 
+type BaseMotionStyle = Exclude<AnimationStyle, "auto-alternate">;
 type AspectPresetId = "16:9" | "9:16" | "1:1";
 type MotionCurve = "smooth" | "linear";
+
+interface UploadedImageItem {
+  id: string;
+  file: File;
+  url: string;
+  img: HTMLImageElement;
+  width: number;
+  height: number;
+}
+
+const ALTERNATE_SEQUENCE: BaseMotionStyle[] = [
+  "zoom-in",
+  "pan-left",
+  "zoom-out",
+  "pan-right",
+  "ken-burns",
+  "pan-up",
+];
 
 const ANIMATION_STYLES: {
   id: AnimationStyle;
@@ -80,8 +105,14 @@ const ANIMATION_STYLES: {
   {
     id: "pan-up",
     label: "Pan Up",
-    desc: "Vertical camera tilt from bottom to top",
+    desc: "Vertical camera tilt bottom to top",
     icon: ArrowUp,
+  },
+  {
+    id: "auto-alternate",
+    label: "Auto Alternate",
+    desc: "Rotates Zoom & Pan across each image",
+    icon: Shuffle,
   },
 ];
 
@@ -115,7 +146,8 @@ const ASPECT_PRESETS: {
   },
 ];
 
-const DURATION_OPTIONS = [3, 4, 5] as const;
+const DURATION_OPTIONS = [2, 3, 4, 5] as const;
+const CROSSFADE_SECONDS = 0.35;
 
 function formatBytes(bytes?: number): string {
   if (!bytes || bytes === 0) return "0 B";
@@ -129,31 +161,39 @@ function easeInOutSine(t: number): number {
   return -(Math.cos(Math.PI * t) - 1) / 2;
 }
 
+function resolveSlideStyle(
+  selected: AnimationStyle,
+  slideIndex: number
+): BaseMotionStyle {
+  if (selected === "auto-alternate") {
+    return ALTERNATE_SEQUENCE[slideIndex % ALTERNATE_SEQUENCE.length];
+  }
+  return selected;
+}
+
 /**
- * Deterministic canvas renderer shared by both live preview and FFmpeg frame capture.
- * Uses cover-fit scaling with overscan so panning & zooming never reveal black borders.
+ * Draws a single image frame with cover-fit overscan so zooming & panning never expose black bars.
  */
-function drawAnimatedFrame(
+function drawSingleImageLayer(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   canvasW: number,
   canvasH: number,
   rawProgress: number,
-  style: AnimationStyle,
-  curve: MotionCurve
+  style: BaseMotionStyle,
+  curve: MotionCurve,
+  alpha = 1
 ) {
   const clamped = Math.max(0, Math.min(1, rawProgress));
   const t = curve === "smooth" ? easeInOutSine(clamped) : clamped;
 
   const imgW = img.naturalWidth || img.width || 1;
   const imgH = img.naturalHeight || img.height || 1;
-
-  // Base cover scale ensures the image fills the entire canvas with zero letterboxing
   const baseCoverScale = Math.max(canvasW / imgW, canvasH / imgH);
 
   let zoom = 1;
-  let offsetXNorm = 0; // -1 (left edge) to +1 (right edge) within available overflow
-  let offsetYNorm = 0; // -1 (top edge) to +1 (bottom edge) within available overflow
+  let offsetXNorm = 0;
+  let offsetYNorm = 0;
 
   switch (style) {
     case "zoom-in":
@@ -164,11 +204,11 @@ function drawAnimatedFrame(
       break;
     case "pan-left":
       zoom = 1.22;
-      offsetXNorm = 0.85 - 1.7 * t; // starts shifted right, glides left
+      offsetXNorm = 0.85 - 1.7 * t;
       break;
     case "pan-right":
       zoom = 1.22;
-      offsetXNorm = -0.85 + 1.7 * t; // starts shifted left, glides right
+      offsetXNorm = -0.85 + 1.7 * t;
       break;
     case "ken-burns":
       zoom = 1.06 + 0.22 * t;
@@ -177,7 +217,7 @@ function drawAnimatedFrame(
       break;
     case "pan-up":
       zoom = 1.24;
-      offsetYNorm = 0.85 - 1.7 * t; // starts lower, tilts upward
+      offsetYNorm = 0.85 - 1.7 * t;
       break;
   }
 
@@ -190,16 +230,93 @@ function drawAnimatedFrame(
   const centerX = (canvasW - drawW) / 2 - offsetXNorm * maxOverflowX;
   const centerY = (canvasH - drawH) / 2 - offsetYNorm * maxOverflowY;
 
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(0, 0, canvasW, canvasH);
+  ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, centerX, centerY, drawW, drawH);
+  ctx.restore();
+}
+
+/**
+ * Deterministic multi-image slideshow renderer shared by both live preview and FFmpeg frame export.
+ * Supports smooth crossfade blending between consecutive slides when enabled.
+ */
+function drawSlideshowFrame(
+  ctx: CanvasRenderingContext2D,
+  items: UploadedImageItem[],
+  canvasW: number,
+  canvasH: number,
+  globalProgress: number,
+  durationPerImageSec: number,
+  style: AnimationStyle,
+  curve: MotionCurve,
+  enableCrossfade: boolean
+) {
+  if (items.length === 0) return;
+
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  const totalSec = items.length * durationPerImageSec;
+  const clampedGlobal = Math.max(0, Math.min(0.999999, globalProgress));
+  const currentTimeSec = clampedGlobal * totalSec;
+  const slideIdx = Math.min(
+    items.length - 1,
+    Math.floor(currentTimeSec / durationPerImageSec)
+  );
+  const localTimeSec = currentTimeSec - slideIdx * durationPerImageSec;
+  const localProgress = Math.max(
+    0,
+    Math.min(1, localTimeSec / durationPerImageSec)
+  );
+
+  const currentSlide = items[slideIdx];
+  const currentStyle = resolveSlideStyle(style, slideIdx);
+
+  drawSingleImageLayer(
+    ctx,
+    currentSlide.img,
+    canvasW,
+    canvasH,
+    localProgress,
+    currentStyle,
+    curve,
+    1
+  );
+
+  // Smooth crossfade into the next image during the final CROSSFADE_SECONDS of each slide
+  if (
+    enableCrossfade &&
+    items.length > 1 &&
+    slideIdx < items.length - 1 &&
+    durationPerImageSec >= 1.5
+  ) {
+    const fadeStart = durationPerImageSec - CROSSFADE_SECONDS;
+    if (localTimeSec >= fadeStart) {
+      const fadeAlpha = Math.max(
+        0,
+        Math.min(1, (localTimeSec - fadeStart) / CROSSFADE_SECONDS)
+      );
+      const nextSlide = items[slideIdx + 1];
+      const nextStyle = resolveSlideStyle(style, slideIdx + 1);
+      drawSingleImageLayer(
+        ctx,
+        nextSlide.img,
+        canvasW,
+        canvasH,
+        0,
+        nextStyle,
+        curve,
+        fadeAlpha
+      );
+    }
+  }
 }
 
 function canvasToJpegUint8Array(
   canvas: HTMLCanvasElement,
-  quality = 0.92
+  quality = 0.9
 ): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -219,21 +336,42 @@ function canvasToJpegUint8Array(
   });
 }
 
+function loadImageFile(file: File): Promise<UploadedImageItem> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}`,
+        file,
+        url,
+        img,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`Could not decode image: ${file.name}`));
+    };
+    img.src = url;
+  });
+}
+
 export default function ImageToVideoBRollPage() {
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imageDimensions, setImageDimensions] = useState<{
-    w: number;
-    h: number;
-  } | null>(null);
+  const [images, setImages] = useState<UploadedImageItem[]>([]);
   const [isDragActive, setIsDragActive] = useState<boolean>(false);
 
   // Animation Controls
   const [animationStyle, setAnimationStyle] =
     useState<AnimationStyle>("zoom-in");
-  const [durationSec, setDurationSec] = useState<3 | 4 | 5>(4);
+  const [durationPerImage, setDurationPerImage] = useState<2 | 3 | 4 | 5>(3);
   const [aspectRatio, setAspectRatio] = useState<AspectPresetId>("16:9");
-  const [fps, setFps] = useState<24 | 30>(30);
+  const [fps, setFps] = useState<24 | 30>(24);
   const [motionCurve, setMotionCurve] = useState<MotionCurve>("smooth");
+  const [enableCrossfade, setEnableCrossfade] = useState<boolean>(true);
 
   // Live Canvas Preview State
   const [isPlayingPreview, setIsPlayingPreview] = useState<boolean>(true);
@@ -245,7 +383,7 @@ export default function ImageToVideoBRollPage() {
   >("idle");
   const [renderProgress, setRenderProgress] = useState<number>(0);
   const [renderMessage, setRenderMessage] = useState<string>(
-    "Upload a photo, preview your B-Roll camera motion, and render to MP4 locally."
+    "Upload one or multiple photos, preview your continuous B-Roll animation, and render to MP4 locally."
   );
   const [error, setError] = useState<string | null>(null);
 
@@ -254,13 +392,20 @@ export default function ImageToVideoBRollPage() {
   const [outputVideoSize, setOutputVideoSize] = useState<number>(0);
 
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const loadedImageRef = useRef<HTMLImageElement | null>(null);
-  const previewObjectUrlRef = useRef<string | null>(null);
+  const imagesRef = useRef<UploadedImageItem[]>([]);
   const ffmpegRef = useRef<FFmpeg | null>(null);
   const animStartRef = useRef<number>(0);
 
+  imagesRef.current = images;
+
   const activePreset =
     ASPECT_PRESETS.find((p) => p.id === aspectRatio) || ASPECT_PRESETS[0];
+  const totalDurationSec = images.length * durationPerImage;
+
+  const currentPreviewSlideIndex =
+    images.length > 0
+      ? Math.min(images.length - 1, Math.floor(previewProgress * images.length))
+      : 0;
 
   const releaseFFmpeg = useCallback(() => {
     if (ffmpegRef.current) {
@@ -275,61 +420,64 @@ export default function ImageToVideoBRollPage() {
 
   useEffect(() => {
     return () => {
-      if (previewObjectUrlRef.current) {
-        URL.revokeObjectURL(previewObjectUrlRef.current);
-      }
-      if (outputVideoUrl) {
-        URL.revokeObjectURL(outputVideoUrl);
-      }
+      imagesRef.current.forEach((item) => URL.revokeObjectURL(item.url));
       releaseFFmpeg();
     };
-  }, [outputVideoUrl, releaseFFmpeg]);
+  }, [releaseFFmpeg]);
 
-  // Live requestAnimationFrame loop on the preview HTML5 <canvas>
+  useEffect(() => {
+    return () => {
+      if (outputVideoUrl) URL.revokeObjectURL(outputVideoUrl);
+    };
+  }, [outputVideoUrl]);
+
+  // Live requestAnimationFrame loop on the preview HTML5 <canvas> across ALL images
   useEffect(() => {
     const canvas = previewCanvasRef.current;
-    const img = loadedImageRef.current;
-    if (!canvas || !img || !imageFile) return;
+    if (!canvas || images.length === 0) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Keep preview canvas crisp while lightweight
-    const scaleFactor = activePreset.width >= 1080 ? 0.65 : 0.75;
+    const scaleFactor = activePreset.width >= 1080 ? 0.6 : 0.72;
     const previewW = Math.round(activePreset.width * scaleFactor);
     const previewH = Math.round(activePreset.height * scaleFactor);
     if (canvas.width !== previewW) canvas.width = previewW;
     if (canvas.height !== previewH) canvas.height = previewH;
 
     if (!isPlayingPreview) {
-      drawAnimatedFrame(
+      drawSlideshowFrame(
         ctx,
-        img,
+        images,
         previewW,
         previewH,
         previewProgress,
+        durationPerImage,
         animationStyle,
-        motionCurve
+        motionCurve,
+        enableCrossfade
       );
       return;
     }
 
     let rafId = 0;
-    const durationMs = durationSec * 1000;
-    animStartRef.current = performance.now() - previewProgress * durationMs;
+    const totalDurationMs = Math.max(1000, totalDurationSec * 1000);
+    animStartRef.current = performance.now() - previewProgress * totalDurationMs;
 
     const tick = (now: number) => {
-      const elapsed = (now - animStartRef.current) % durationMs;
-      const progress = elapsed / durationMs;
+      const elapsed = (now - animStartRef.current) % totalDurationMs;
+      const progress = elapsed / totalDurationMs;
       setPreviewProgress(progress);
-      drawAnimatedFrame(
+      drawSlideshowFrame(
         ctx,
-        img,
+        images,
         previewW,
         previewH,
         progress,
+        durationPerImage,
         animationStyle,
-        motionCurve
+        motionCurve,
+        enableCrossfade
       );
       rafId = requestAnimationFrame(tick);
     };
@@ -338,67 +486,83 @@ export default function ImageToVideoBRollPage() {
     return () => cancelAnimationFrame(rafId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    imageFile,
+    images,
     animationStyle,
-    durationSec,
+    durationPerImage,
+    totalDurationSec,
     activePreset.width,
     activePreset.height,
     motionCurve,
+    enableCrossfade,
     isPlayingPreview,
   ]);
 
-  const handleLoadImage = useCallback(
-    (file: File | undefined) => {
-      if (!file) return;
-      const isImage =
-        (file.type && file.type.startsWith("image/")) ||
-        /\.(jpg|jpeg|png|webp|avif|bmp|gif)$/i.test(file.name);
+  const handleLoadImages = useCallback(
+    async (incomingFiles: File[]) => {
+      if (incomingFiles.length === 0) return;
 
-      if (!isImage) {
+      const validFiles = incomingFiles.filter(
+        (file) =>
+          (file.type && file.type.startsWith("image/")) ||
+          /\.(jpg|jpeg|png|webp|avif|bmp|gif)$/i.test(file.name)
+      );
+
+      if (validFiles.length === 0) {
         setError(
-          "Please upload a valid image file (JPG, PNG, WebP, AVIF, or BMP)."
+          "Please select valid image files (JPG, PNG, WebP, AVIF, or BMP)."
         );
         return;
       }
 
-      const objectUrl = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        if (previewObjectUrlRef.current) {
-          URL.revokeObjectURL(previewObjectUrlRef.current);
-        }
-        previewObjectUrlRef.current = objectUrl;
-        loadedImageRef.current = img;
+      setError(null);
+      const settled = await Promise.allSettled(
+        validFiles.map((file) => loadImageFile(file))
+      );
 
-        if (outputVideoUrl) {
-          URL.revokeObjectURL(outputVideoUrl);
-          setOutputVideoUrl(null);
-          setOutputVideoSize(0);
+      const loadedItems: UploadedImageItem[] = [];
+      let failedCount = 0;
+      for (const result of settled) {
+        if (result.status === "fulfilled") {
+          loadedItems.push(result.value);
+        } else {
+          failedCount += 1;
         }
+      }
 
-        setImageFile(file);
-        setImageDimensions({ w: img.naturalWidth, h: img.naturalHeight });
-        setPreviewProgress(0);
-        setIsPlayingPreview(true);
-        setRenderStatus("idle");
-        setRenderProgress(0);
-        setError(null);
-        setRenderMessage(
-          "Live preview ready! Pick your animation style, duration, and click Render MP4 B-Roll."
+      if (loadedItems.length === 0) {
+        setError("Could not decode the selected images. Please try JPG or PNG.");
+        return;
+      }
+
+      if (outputVideoUrl) {
+        URL.revokeObjectURL(outputVideoUrl);
+        setOutputVideoUrl(null);
+        setOutputVideoSize(0);
+      }
+
+      setImages((prev) => [...prev, ...loadedItems]);
+      setRenderStatus("idle");
+      setRenderProgress(0);
+      setIsPlayingPreview(true);
+      if (failedCount > 0) {
+        setError(
+          `Loaded ${loadedItems.length} image(s), skipped ${failedCount} unreadable file(s).`
         );
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        setError("Could not decode this image file. Please try another photo.");
-      };
-      img.src = objectUrl;
+      }
+      setRenderMessage(
+        `Added ${loadedItems.length} photo${
+          loadedItems.length === 1 ? "" : "s"
+        }. Arrange your slideshow order and click Render MP4 B-Roll.`
+      );
     },
     [outputVideoUrl]
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleLoadImage(file);
+    const selectedFiles = Array.from(e.target.files || []);
+    if (selectedFiles.length > 0) {
+      void handleLoadImages(selectedFiles);
+    }
     e.target.value = "";
   };
 
@@ -419,30 +583,61 @@ export default function ImageToVideoBRollPage() {
     e.stopPropagation();
     setIsDragActive(false);
     if (renderStatus === "rendering") return;
-    const dropped = e.dataTransfer.files?.[0];
-    if (dropped) handleLoadImage(dropped);
+    const droppedFiles = Array.from(e.dataTransfer.files || []);
+    if (droppedFiles.length > 0) {
+      void handleLoadImages(droppedFiles);
+    }
   };
 
-  const handleClearImage = () => {
+  const handleRemoveImage = (idToRemove: string) => {
     if (renderStatus === "rendering") return;
-    if (previewObjectUrlRef.current) {
-      URL.revokeObjectURL(previewObjectUrlRef.current);
-      previewObjectUrlRef.current = null;
+    setImages((prev) => {
+      const target = prev.find((item) => item.id === idToRemove);
+      if (target) URL.revokeObjectURL(target.url);
+      return prev.filter((item) => item.id !== idToRemove);
+    });
+    if (outputVideoUrl) {
+      URL.revokeObjectURL(outputVideoUrl);
+      setOutputVideoUrl(null);
+      setOutputVideoSize(0);
     }
+    setPreviewProgress(0);
+    setRenderStatus("idle");
+  };
+
+  const handleMoveImage = (index: number, direction: -1 | 1) => {
+    if (renderStatus === "rendering") return;
+    const target = index + direction;
+    setImages((prev) => {
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[target];
+      copy[target] = temp;
+      return copy;
+    });
+    if (outputVideoUrl) {
+      URL.revokeObjectURL(outputVideoUrl);
+      setOutputVideoUrl(null);
+      setOutputVideoSize(0);
+    }
+  };
+
+  const handleClearAll = () => {
+    if (renderStatus === "rendering") return;
+    images.forEach((item) => URL.revokeObjectURL(item.url));
     if (outputVideoUrl) {
       URL.revokeObjectURL(outputVideoUrl);
       setOutputVideoUrl(null);
     }
-    loadedImageRef.current = null;
-    setImageFile(null);
-    setImageDimensions(null);
+    setImages([]);
     setOutputVideoSize(0);
     setPreviewProgress(0);
     setRenderStatus("idle");
     setRenderProgress(0);
     setError(null);
     setRenderMessage(
-      "Upload a photo, preview your B-Roll camera motion, and render to MP4 locally."
+      "Upload one or multiple photos, preview your continuous B-Roll animation, and render to MP4 locally."
     );
   };
 
@@ -484,15 +679,15 @@ export default function ImageToVideoBRollPage() {
   };
 
   /**
-   * Captures every animated HTML5 <canvas> frame and encodes them into an H.264 MP4 locally via @ffmpeg/ffmpeg.
+   * Captures ALL frames sequentially across ALL uploaded images on an offscreen HTML5 <canvas>,
+   * then encodes them into one continuous H.264 MP4 slideshow via @ffmpeg/ffmpeg.
    */
   const handleRenderMp4 = async () => {
-    const img = loadedImageRef.current;
-    if (!img || !imageFile || renderStatus === "rendering") return;
+    if (images.length === 0 || renderStatus === "rendering") return;
 
     setRenderStatus("rendering");
     setError(null);
-    setRenderProgress(3);
+    setRenderProgress(2);
     setRenderMessage("Loading local FFmpeg WebAssembly engine...");
 
     if (outputVideoUrl) {
@@ -501,15 +696,15 @@ export default function ImageToVideoBRollPage() {
       setOutputVideoSize(0);
     }
 
-    const totalFrames = durationSec * fps;
+    const framesPerImage = durationPerImage * fps;
+    const totalFrames = images.length * framesPerImage;
     const writtenFrames: string[] = [];
-    const outputFile = "broll_output.mp4";
+    const outputFile = "broll_slideshow_output.mp4";
     let ffmpeg: FFmpeg | null = null;
 
     try {
       ffmpeg = await loadFreshFFmpeg();
 
-      // Create dedicated full-resolution offscreen canvas for crisp MP4 frames
       const exportCanvas = document.createElement("canvas");
       exportCanvas.width = activePreset.width;
       exportCanvas.height = activePreset.height;
@@ -518,46 +713,56 @@ export default function ImageToVideoBRollPage() {
         throw new Error("Unable to initialize HTML5 Canvas 2D context.");
       }
 
-      setRenderProgress(10);
+      setRenderProgress(8);
       setRenderMessage(
-        `Capturing ${totalFrames} animated canvas frames (${activePreset.width}×${activePreset.height} @ ${fps}fps)...`
+        `Capturing ${totalFrames} sequential frames across ${images.length} image${
+          images.length === 1 ? "" : "s"
+        } (${activePreset.width}×${activePreset.height} @ ${fps}fps)...`
       );
 
       for (let i = 0; i < totalFrames; i++) {
-        const progress = totalFrames > 1 ? i / (totalFrames - 1) : 0;
-        drawAnimatedFrame(
+        const globalProgress = totalFrames > 1 ? i / totalFrames : 0;
+        drawSlideshowFrame(
           exportCtx,
-          img,
+          images,
           activePreset.width,
           activePreset.height,
-          progress,
+          globalProgress,
+          durationPerImage,
           animationStyle,
-          motionCurve
+          motionCurve,
+          enableCrossfade
         );
 
-        const frameBytes = await canvasToJpegUint8Array(exportCanvas, 0.92);
-        const frameName = `frame_${String(i).padStart(4, "0")}.jpg`;
+        const frameBytes = await canvasToJpegUint8Array(exportCanvas, 0.88);
+        const frameName = `frame_${String(i).padStart(5, "0")}.jpg`;
         await ffmpeg.writeFile(frameName, frameBytes);
         writtenFrames.push(frameName);
 
-        if (i % 5 === 0 || i === totalFrames - 1) {
-          const pct = Math.round(10 + ((i + 1) / totalFrames) * 58);
+        if (i % 6 === 0 || i === totalFrames - 1) {
+          const slideNum = Math.min(
+            images.length,
+            Math.floor(i / framesPerImage) + 1
+          );
+          const pct = Math.round(8 + ((i + 1) / totalFrames) * 60);
           setRenderProgress(pct);
           setRenderMessage(
-            `Capturing animated canvas frame ${i + 1} of ${totalFrames}...`
+            `Animating Image ${slideNum}/${images.length} — Frame ${
+              i + 1
+            }/${totalFrames}...`
           );
         }
       }
 
-      setRenderProgress(72);
+      setRenderProgress(70);
       setRenderMessage(
-        `Encoding ${durationSec}s HD MP4 B-Roll video locally via FFmpeg WASM...`
+        `Encoding continuous ${totalDurationSec}s MP4 B-Roll video via FFmpeg WASM...`
       );
 
       ffmpeg.on("progress", ({ progress }) => {
         if (Number.isFinite(progress)) {
           const clamped = Math.max(0, Math.min(1, progress));
-          setRenderProgress(Math.round(72 + clamped * 24));
+          setRenderProgress(Math.round(70 + clamped * 26));
         }
       });
 
@@ -565,13 +770,13 @@ export default function ImageToVideoBRollPage() {
         "-framerate",
         String(fps),
         "-i",
-        "frame_%04d.jpg",
+        "frame_%05d.jpg",
         "-c:v",
         "libx264",
         "-preset",
         "ultrafast",
         "-crf",
-        "20",
+        "21",
         "-pix_fmt",
         "yuv420p",
         "-movflags",
@@ -602,7 +807,9 @@ export default function ImageToVideoBRollPage() {
       setRenderProgress(100);
       setRenderStatus("done");
       setRenderMessage(
-        `Done! Rendered ${durationSec}s ${activePreset.id} (${activePreset.width}×${activePreset.height}) B-Roll MP4 locally.`
+        `Done! Rendered continuous ${totalDurationSec}s B-Roll MP4 from ${images.length} image${
+          images.length === 1 ? "" : "s"
+        } (${activePreset.width}×${activePreset.height}) locally.`
       );
     } catch (err: unknown) {
       setError(
@@ -627,18 +834,42 @@ export default function ImageToVideoBRollPage() {
     setIsPlayingPreview(false);
     setPreviewProgress(val);
     const canvas = previewCanvasRef.current;
-    const img = loadedImageRef.current;
-    if (canvas && img) {
+    if (canvas && images.length > 0) {
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        drawAnimatedFrame(
+        drawSlideshowFrame(
           ctx,
-          img,
+          images,
           canvas.width,
           canvas.height,
           val,
+          durationPerImage,
           animationStyle,
-          motionCurve
+          motionCurve,
+          enableCrossfade
+        );
+      }
+    }
+  };
+
+  const jumpToSlide = (index: number) => {
+    if (images.length === 0) return;
+    const progress = index / images.length;
+    setPreviewProgress(progress);
+    const canvas = previewCanvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        drawSlideshowFrame(
+          ctx,
+          images,
+          canvas.width,
+          canvas.height,
+          progress,
+          durationPerImage,
+          animationStyle,
+          motionCurve,
+          enableCrossfade
         );
       }
     }
@@ -654,7 +885,7 @@ export default function ImageToVideoBRollPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
               <Clapperboard className="w-3.5 h-3.5" />
-              Video Tools • AI B-Roll Studio
+              Video Tools • Multi-Image B-Roll Studio
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -666,93 +897,211 @@ export default function ImageToVideoBRollPage() {
             AI Image to Video (B-Roll)
           </h1>
           <p className="text-slate-300 text-sm md:text-base max-w-3xl leading-relaxed">
-            Turn any static image into smooth, cinematic 3–5 second B-Roll video
-            clips (Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, or Pan
-            Up). Preview the animation live on an HTML5 Canvas and export a
-            crisp, watermark-free MP4 100% locally in your browser.
+            Upload one or multiple photos to create a single continuous
+            cinematic B-Roll slideshow MP4 (Zoom In, Zoom Out, Pan Left, Pan
+            Right, Ken Burns, or Auto Alternate). Preview the entire sequence
+            live on an HTML5 Canvas and export watermark-free 100% locally.
+          </p>
+        </div>
+
+        {/* Performance Warning Banner */}
+        <div className="flex items-start gap-3.5 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs md:text-sm leading-relaxed">
+          <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+          <p>
+            <strong className="text-amber-100">Note: </strong>
+            Adding many high-resolution images may slow down your browser. For
+            best performance, use 5-10 images at a time.
           </p>
         </div>
 
         {/* Main Workspace */}
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl shadow-black/25">
-          {/* Native Hidden Image Uploader */}
+          {/* Native Multi-File Image Uploader */}
           <input
             id="broll-image-upload"
             type="file"
+            multiple
             accept="image/*"
             onChange={handleFileChange}
             disabled={renderStatus === "rendering"}
             className="sr-only"
           />
 
-          {!imageFile ? (
-            <label
-              htmlFor="broll-image-upload"
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`block border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer transition ${
-                isDragActive
-                  ? "border-indigo-400 bg-indigo-500/10"
-                  : "border-slate-700 hover:border-indigo-500/60 bg-slate-950/60"
-              }`}
-            >
-              <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
-                <Upload className="w-7 h-7 text-indigo-400" />
+          <label
+            htmlFor="broll-image-upload"
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`block border-2 border-dashed rounded-2xl ${
+              images.length > 0 ? "p-6" : "p-12"
+            } text-center cursor-pointer transition ${
+              isDragActive
+                ? "border-indigo-400 bg-indigo-500/10"
+                : "border-slate-700 hover:border-indigo-500/60 bg-slate-950/60"
+            }`}
+          >
+            <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
+              <Upload className="w-6 h-6 text-indigo-400" />
+            </div>
+            <h2 className="text-base md:text-lg font-bold text-white mb-1">
+              {isDragActive
+                ? "Drop all your images here"
+                : images.length > 0
+                ? "Drag & Drop or Click to Add More B-Roll Images"
+                : "Upload One or Multiple Images to Create a B-Roll Video"}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mb-4 max-w-lg mx-auto">
+              Hold Ctrl/Cmd or Shift to select multiple JPG, PNG, WebP, or AVIF
+              photos at once — all images animate sequentially into one MP4.
+            </p>
+            <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold transition shadow-lg shadow-indigo-600/25">
+              <PlusCircle className="w-4 h-4" />
+              {images.length > 0
+                ? "Add More Images"
+                : "Select Multiple Images"}
+            </span>
+          </label>
+
+          {/* Uploaded Images Thumbnail Grid */}
+          {images.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Images className="w-4 h-4 text-indigo-400" />
+                  B-Roll Image Queue ({images.length}{" "}
+                  {images.length === 1 ? "image" : "images"} •{" "}
+                  {totalDurationSec}s total video)
+                </h3>
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="broll-image-upload"
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    Add More
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    disabled={renderStatus === "rendering"}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 text-xs font-semibold text-slate-300 transition flex items-center gap-1.5 disabled:opacity-40"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Clear All
+                  </button>
+                </div>
               </div>
-              <h2 className="text-lg font-bold text-white mb-1.5">
-                {isDragActive
-                  ? "Drop your image here"
-                  : "Upload an Image to Animate into B-Roll Video"}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mb-5 max-w-md mx-auto">
-                Supports JPG, PNG, WebP, AVIF, and BMP. High-resolution photos
-                (1280px+) produce the sharpest Zoom &amp; Pan B-Roll.
-              </p>
-              <span className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold transition shadow-lg shadow-indigo-600/25">
-                <Upload className="w-4 h-4" />
-                Choose Image File
-              </span>
-            </label>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column: Live HTML5 Canvas Preview */}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {images.map((item, idx) => {
+                  const isCurrentSlide = idx === currentPreviewSlideIndex;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`group rounded-xl overflow-hidden bg-slate-950/90 border transition flex flex-col ${
+                        isCurrentSlide
+                          ? "border-indigo-500 ring-1 ring-indigo-500/40"
+                          : "border-slate-800 hover:border-slate-700"
+                      }`}
+                    >
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => jumpToSlide(idx)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            jumpToSlide(idx);
+                          }
+                        }}
+                        className="relative aspect-video bg-black overflow-hidden cursor-pointer"
+                        title={`Preview Slide #${idx + 1}: ${item.file.name}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.url}
+                          alt={item.file.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-extrabold border border-white/15">
+                          #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveImage(item.id);
+                          }}
+                          disabled={renderStatus === "rendering"}
+                          aria-label={`Remove ${item.file.name}`}
+                          title="Remove image"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/75 hover:bg-rose-600 text-slate-200 hover:text-white transition disabled:opacity-40"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="p-2 flex items-center justify-between gap-1.5">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold text-slate-200 truncate">
+                            {item.file.name}
+                          </p>
+                          <p className="text-[10px] text-slate-500">
+                            {item.width}×{item.height} • {durationPerImage}s
+                          </p>
+                        </div>
+
+                        {images.length > 1 && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              title="Move earlier"
+                              onClick={() => handleMoveImage(idx, -1)}
+                              disabled={
+                                idx === 0 || renderStatus === "rendering"
+                              }
+                              className="p-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-30 transition"
+                            >
+                              <ArrowLeft className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Move later"
+                              onClick={() => handleMoveImage(idx, 1)}
+                              disabled={
+                                idx === images.length - 1 ||
+                                renderStatus === "rendering"
+                              }
+                              className="p-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-30 transition"
+                            >
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Split Preview + Controls Area */}
+          {images.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-2">
+              {/* Left Column: Live HTML5 Canvas Slideshow Preview */}
               <div className="lg:col-span-7 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                      <Film className="w-4 h-4 text-indigo-400" />
-                      Live HTML5 Canvas Animation Preview
-                    </h2>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {imageFile.name}
-                      {imageDimensions
-                        ? ` • ${imageDimensions.w}×${imageDimensions.h}px`
-                        : ""}{" "}
-                      • {formatBytes(imageFile.size)}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <label
-                      htmlFor="broll-image-upload"
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer transition"
-                    >
-                      Change Photo
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleClearImage}
-                      disabled={renderStatus === "rendering"}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 text-slate-300 disabled:opacity-40 transition"
-                      title="Remove image"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Film className="w-4 h-4 text-indigo-400" />
+                    Live Slideshow Canvas Preview
+                  </h2>
+                  <span className="px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[11px] font-bold font-mono">
+                    Slide {currentPreviewSlideIndex + 1} / {images.length}
+                  </span>
                 </div>
 
-                {/* Canvas Stage */}
                 <div className="rounded-2xl bg-black/90 border border-slate-800 p-3 flex items-center justify-center min-h-[300px] sm:min-h-[380px] overflow-hidden">
                   <canvas
                     ref={previewCanvasRef}
@@ -780,17 +1129,17 @@ export default function ImageToVideoBRollPage() {
                   <input
                     type="range"
                     min={0}
-                    max={1}
-                    step={0.01}
+                    max={0.999}
+                    step={0.005}
                     value={previewProgress}
                     onChange={handleScrubPreview}
-                    aria-label="Preview timeline scrubber"
+                    aria-label="Slideshow preview timeline scrubber"
                     className="w-full accent-indigo-500 cursor-pointer"
                   />
 
-                  <span className="text-xs font-mono text-slate-300 shrink-0 w-20 text-right">
-                    {(previewProgress * durationSec).toFixed(1)}s /{" "}
-                    {durationSec}.0s
+                  <span className="text-xs font-mono text-slate-300 shrink-0 w-24 text-right">
+                    {(previewProgress * totalDurationSec).toFixed(1)}s /{" "}
+                    {totalDurationSec}.0s
                   </span>
                 </div>
               </div>
@@ -801,7 +1150,7 @@ export default function ImageToVideoBRollPage() {
                 <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-3">
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
                     <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                    Animation Style (B-Roll Motion)
+                    Animation Style (Applied to Each Image)
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {ANIMATION_STYLES.map((style) => {
@@ -818,6 +1167,8 @@ export default function ImageToVideoBRollPage() {
                           }}
                           disabled={renderStatus === "rendering"}
                           className={`flex flex-col items-start gap-1 p-2.5 rounded-xl border text-left transition disabled:opacity-50 ${
+                            style.id === "auto-alternate" ? "col-span-2" : ""
+                          } ${
                             active
                               ? "bg-indigo-600/20 border-indigo-500 text-white shadow-sm"
                               : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
@@ -840,22 +1191,22 @@ export default function ImageToVideoBRollPage() {
                   </div>
                 </div>
 
-                {/* Duration & Motion Smoothness */}
+                {/* Duration Per Image & FPS / Transition */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2.5">
                     <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
                       <Clock className="w-3.5 h-3.5 text-indigo-400" />
-                      Duration
+                      Duration / Image
                     </label>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {DURATION_OPTIONS.map((sec) => (
                         <button
                           key={sec}
                           type="button"
-                          onClick={() => setDurationSec(sec)}
+                          onClick={() => setDurationPerImage(sec)}
                           disabled={renderStatus === "rendering"}
                           className={`py-2 rounded-lg text-xs font-bold border transition ${
-                            durationSec === sec
+                            durationPerImage === sec
                               ? "bg-indigo-600/25 border-indigo-500 text-indigo-200"
                               : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
                           }`}
@@ -864,12 +1215,15 @@ export default function ImageToVideoBRollPage() {
                         </button>
                       ))}
                     </div>
+                    <p className="text-[10px] text-slate-400">
+                      Total: <strong className="text-slate-200">{totalDurationSec}s</strong>
+                    </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2.5">
                     <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
                       <Film className="w-3.5 h-3.5 text-indigo-400" />
-                      FPS &amp; Easing
+                      FPS &amp; Motion
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
                       {([24, 30] as const).map((rate) => (
@@ -888,7 +1242,7 @@ export default function ImageToVideoBRollPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {(["smooth", "linear"] as const).map((curve) => (
                         <button
                           key={curve}
@@ -908,8 +1262,8 @@ export default function ImageToVideoBRollPage() {
                   </div>
                 </div>
 
-                {/* Output Aspect Ratio */}
-                <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2.5">
+                {/* Output Aspect Ratio + Crossfade Toggle */}
+                <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-3">
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
                     <Ratio className="w-3.5 h-3.5 text-indigo-400" />
                     Video Format / Aspect Ratio
@@ -937,6 +1291,21 @@ export default function ImageToVideoBRollPage() {
                       );
                     })}
                   </div>
+
+                  {images.length > 1 && (
+                    <label className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 cursor-pointer">
+                      <span className="text-xs font-semibold text-slate-300">
+                        Smooth Crossfade Between Images
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={enableCrossfade}
+                        onChange={(e) => setEnableCrossfade(e.target.checked)}
+                        disabled={renderStatus === "rendering"}
+                        className="accent-indigo-500 w-4 h-4 rounded"
+                      />
+                    </label>
+                  )}
                 </div>
 
                 {/* Render MP4 Primary CTA */}
@@ -949,12 +1318,15 @@ export default function ImageToVideoBRollPage() {
                   {renderStatus === "rendering" ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Rendering MP4 ({renderProgress}%)...
+                      Rendering {images.length}{" "}
+                      {images.length === 1 ? "Image" : "Images"} (
+                      {renderProgress}%)...
                     </>
                   ) : (
                     <>
                       <Clapperboard className="w-5 h-5" />
-                      Render {durationSec}s MP4 B-Roll
+                      Render {totalDurationSec}s MP4 B-Roll ({images.length}{" "}
+                      {images.length === 1 ? "Image" : "Images"})
                     </>
                   )}
                 </button>
@@ -965,7 +1337,7 @@ export default function ImageToVideoBRollPage() {
           {/* Render Progress Bar */}
           {(renderStatus === "rendering" || renderStatus === "done") && (
             <div className="p-4 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-xs gap-2">
                 <span className="flex items-center gap-2 text-slate-300 font-medium">
                   {renderStatus === "done" ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -974,7 +1346,7 @@ export default function ImageToVideoBRollPage() {
                   )}
                   {renderMessage}
                 </span>
-                <span className="font-mono font-bold text-indigo-300">
+                <span className="font-mono font-bold text-indigo-300 shrink-0">
                   {renderProgress}%
                 </span>
               </div>
@@ -1008,22 +1380,22 @@ export default function ImageToVideoBRollPage() {
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  MP4 B-Roll Ready
+                  Continuous MP4 B-Roll Ready
                 </span>
                 <h2 className="text-xl font-extrabold text-white">
-                  Your Animated B-Roll Video
+                  Your Animated B-Roll Slideshow Video
                 </h2>
                 <p className="text-xs text-slate-400">
-                  {durationSec}s • {activePreset.width}×{activePreset.height} (
-                  {activePreset.id}) • {fps}fps • {formatBytes(outputVideoSize)}
+                  {images.length} {images.length === 1 ? "image" : "images"} •{" "}
+                  {totalDurationSec}s total • {activePreset.width}×
+                  {activePreset.height} ({activePreset.id}) • {fps}fps •{" "}
+                  {formatBytes(outputVideoSize)}
                 </p>
               </div>
 
               <a
                 href={outputVideoUrl}
-                download={`broll-${animationStyle}-${durationSec}s-${(
-                  imageFile?.name || "photo"
-                ).replace(/\.[^.]+$/, "")}.mp4`}
+                download={`broll-${animationStyle}-${images.length}imgs-${totalDurationSec}s.mp4`}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-lg shadow-emerald-600/25"
               >
                 <Download className="w-4 h-4" />
@@ -1069,33 +1441,33 @@ export default function ImageToVideoBRollPage() {
         </div>
 
         <ToolSeoContent
-          toolName="AI Image to Video (B-Roll) Generator"
+          toolName="AI Image to Video (B-Roll) Slideshow Generator"
           aboutParagraphs={[
-            "Turn any static image, product shot, thumbnail, or documentary photograph into a cinematic 3 to 5 second B-Roll MP4 clip directly inside your web browser. Instead of paying for cloud video generators or opening heavy desktop editors just to add subtle camera motion, our HTML5 Canvas + FFmpeg WebAssembly engine animates your photo with smooth Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, or Pan Up presets.",
-            "Every frame is rendered locally on your own device and encoded into a high-compatibility H.264 MP4 (16:9 YouTube, 9:16 Shorts/Reels, or 1:1 Square) with zero watermarks, zero sign-ups, and zero cloud uploads.",
+            "Turn one or multiple static images, Midjourney visuals, product shots, or documentary photos into a single continuous B-Roll MP4 slideshow directly inside your web browser. Instead of paying for cloud video generators or manually keyframing photos in Premiere Pro, our HTML5 Canvas + FFmpeg WebAssembly engine animates every photo sequentially with smooth Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, Pan Up, or Auto Alternate motion.",
+            "Every frame across all uploaded images is captured locally on your own device and encoded into a high-compatibility H.264 MP4 (16:9 YouTube, 9:16 Shorts/Reels, or 1:1 Square) with optional smooth crossfade transitions, zero watermarks, and zero server uploads.",
           ]}
           howToSteps={[
             {
-              title: "Upload Any Static Photo",
+              title: "Upload Multiple High-Res Photos",
               detail:
-                "Drop a JPG, PNG, WebP, or AVIF image into the workspace. Your photo stays 100% locally inside your browser memory.",
+                "Select or drag and drop 5–10 JPG, PNG, WebP, or AVIF images at once. Reorder or remove any slide directly from the thumbnail grid.",
             },
             {
-              title: "Pick Camera Motion, Duration & Format",
+              title: "Pick Camera Motion, Duration per Image & Format",
               detail:
-                "Choose Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, or Pan Up, set 3–5 seconds and 16:9, 9:16, or 1:1 aspect ratio, and preview the live HTML5 Canvas animation.",
+                "Choose Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, Pan Up, or Auto Alternate, set 2–5 seconds per image, choose 16:9, 9:16, or 1:1, and watch the live HTML5 Canvas slideshow preview.",
             },
             {
-              title: "Render & Download MP4 B-Roll",
+              title: "Render & Download Continuous MP4 B-Roll",
               detail:
-                "Click Render MP4 B-Roll—FFmpeg WebAssembly captures each animated canvas frame and encodes a crisp, watermark-free MP4 ready for YouTube, TikTok, or Reels.",
+                "Click Render MP4 B-Roll—FFmpeg WebAssembly captures all sequential frames across every image and outputs one smooth, watermark-free MP4 ready for YouTube, TikTok, or CapCut.",
             },
           ]}
           highlights={[
+            "Multi-image slideshow support with reorderable thumbnail grid and optional smooth crossfade transitions.",
             "100% client-side HTML5 Canvas animation + local FFmpeg WebAssembly H.264 MP4 encoding.",
-            "Six cinematic B-Roll camera styles: Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, and Pan Up.",
-            "Export ready-to-edit 3s, 4s, or 5s clips in 16:9 Landscape, 9:16 Vertical Shorts/Reels, or 1:1 Square.",
-            "Zero watermarks, zero account login, and zero image uploads to third-party servers.",
+            "Seven camera motion modes including Auto Alternate (rotates Zoom & Pan automatically across slides).",
+            "Zero watermarks, zero account login, and zero image uploads to remote servers.",
           ]}
         />
       </div>

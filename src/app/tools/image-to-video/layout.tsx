@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "AI Image to Video (B-Roll) Generator - Animate Photos Free Online",
+  title: "AI Image to Video (B-Roll) Generator - Animate Multiple Photos to MP4 Free",
   description:
-    "Turn any static photo into smooth cinematic B-Roll MP4 video (Zoom In, Zoom Out, Pan Left, Pan Right) 100% locally in your browser using HTML5 Canvas and FFmpeg WASM. No watermarks or uploads.",
+    "Upload one or multiple photos to create a smooth cinematic B-Roll MP4 slideshow (Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns) 100% locally in your browser. Zero watermarks or uploads.",
   alternates: { canonical: "/tools/image-to-video" },
 };
 
