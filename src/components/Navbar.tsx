@@ -38,6 +38,8 @@ import {
   Box,
   MonitorPlay,
   Eraser,
+  Clapperboard,
+  Volume2,
 } from "lucide-react";
 
 interface NavDropdownItem {
@@ -107,6 +109,41 @@ const NAV_CATEGORIES: NavCategory[] = [
     ],
   },
   {
+    title: "Video Tools",
+    items: [
+      {
+        label: "AI Image to Video (B-Roll)",
+        description: "Animate any photo into 3–5s Zoom & Pan B-Roll MP4 locally",
+        href: "/tools/image-to-video",
+        icon: <Clapperboard className="w-4 h-4 text-cyan-400" />,
+      },
+      {
+        label: "AI Video Editor",
+        description: "Auto-edit videos, merge clips, cut silences & generate viral Shorts",
+        href: "/tools/ai-video-editor",
+        icon: <Scissors className="w-4 h-4 text-indigo-400" />,
+      },
+      {
+        label: "Video to GIF Converter",
+        description: "Convert MP4, MOV & WebM clips into animated GIFs",
+        href: "/tools/video-to-gif",
+        icon: <Film className="w-4 h-4 text-purple-400" />,
+      },
+      {
+        label: "Video-to-SEO Generator",
+        description: "Auto-transcribe video into SEO title, tags & 1280×720 HD thumbnail",
+        href: "/tools/video-to-seo",
+        icon: <Wand2 className="w-4 h-4 text-rose-400" />,
+      },
+      {
+        label: "3D Tilt Player",
+        description: "Watch MP4 & WebM videos in an interactive 3D parallax player",
+        href: "/tools/3d-video-player",
+        icon: <MonitorPlay className="w-4 h-4 text-indigo-400" />,
+      },
+    ],
+  },
+  {
     title: "AI Tools",
     items: [
       {
@@ -138,6 +175,12 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Transcribe audio & video locally in-browser with Whisper AI",
         href: "/tools/ai-transcriber",
         icon: <Mic className="w-4 h-4 text-cyan-400" />,
+      },
+      {
+        label: "AI Voiceover Generator",
+        description: "Convert scripts to natural speech & download WebM/MP3 locally",
+        href: "/tools/ai-voiceover",
+        icon: <Volume2 className="w-4 h-4 text-purple-400" />,
       },
       {
         label: "Video-to-SEO Generator",

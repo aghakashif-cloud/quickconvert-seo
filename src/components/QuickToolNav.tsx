@@ -23,6 +23,8 @@ import {
   Box,
   MonitorPlay,
   Eraser,
+  Clapperboard,
+  Volume2,
 } from "lucide-react";
 
 const TOOL_LINKS = [
@@ -75,12 +77,28 @@ const TOOL_LINKS = [
     iconClass: "text-indigo-400",
   },
   {
+    href: "/tools/image-to-video",
+    matchPaths: ["/tools/image-to-video"],
+    label: "Image to Video (B-Roll)",
+    icon: Clapperboard,
+    activeClass: "bg-cyan-600 text-white shadow",
+    iconClass: "text-cyan-400",
+  },
+  {
     href: "/tools/ai-transcriber",
     matchPaths: ["/tools/ai-transcriber"],
     label: "AI Transcriber",
     icon: Mic,
     activeClass: "bg-cyan-600 text-white shadow",
     iconClass: "text-cyan-400",
+  },
+  {
+    href: "/tools/ai-voiceover",
+    matchPaths: ["/tools/ai-voiceover"],
+    label: "AI Voiceover",
+    icon: Volume2,
+    activeClass: "bg-purple-600 text-white shadow",
+    iconClass: "text-purple-400",
   },
   {
     href: "/tools/pdf-to-audiobook",
