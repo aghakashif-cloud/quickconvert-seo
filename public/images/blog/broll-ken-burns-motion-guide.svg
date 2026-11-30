@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260" width="800" height="260" role="img" aria-labelledby="title desc">
+  <title id="title">Six Cinematic B-Roll Camera Motion Presets &amp; Aspect Ratios</title>
+  <desc id="desc">Visual breakdown of Zoom In, Zoom Out, Pan Left, Pan Right, Ken Burns, and Pan Up presets plus 16:9, 9:16, and 1:1 export formats for YouTube, Shorts, and Reels.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="260" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="798" height="258" rx="15" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <text x="30" y="36" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="17.5" font-weight="700">Choose Your B-Roll Camera Motion &amp; Aspect Ratio</text>
+  <text x="30" y="56" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">Alternate motion styles every 4–6 seconds to boost YouTube &amp; Shorts audience retention</text>
+
+  <!-- Row 1: 3 Presets -->
+  <rect x="28" y="74" width="236" height="68" rx="10" fill="#0f172a" stroke="#6366f1" stroke-width="1.3"/>
+  <text x="44" y="98" fill="#a5b4fc" font-family="system-ui, sans-serif" font-size="13" font-weight="700">⊕ Zoom In (1.0× → 1.24×)</text>
+  <text x="44" y="118" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Builds focus &amp; tension on subjects</text>
+
+  <rect x="282" y="74" width="236" height="68" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="298" y="98" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="13" font-weight="700">⊖ Zoom Out (1.24× → 1.0×)</text>
+  <text x="298" y="118" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Dramatic scene &amp; context reveal</text>
+
+  <rect x="536" y="74" width="236" height="68" rx="10" fill="#0f172a" stroke="#a855f7" stroke-width="1.3"/>
+  <text x="552" y="98" fill="#d8b4fe" font-family="system-ui, sans-serif" font-size="13" font-weight="700">⤢ Ken Burns Drift</text>
+  <text x="552" y="118" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Documentary zoom + diagonal glide</text>
+
+  <!-- Row 2: 3 Presets -->
+  <rect x="28" y="154" width="236" height="68" rx="10" fill="#0f172a" stroke="#06b6d4" stroke-width="1.3"/>
+  <text x="44" y="178" fill="#67e8f9" font-family="system-ui, sans-serif" font-size="13" font-weight="700">← Pan Left / → Pan Right</text>
+  <text x="44" y="198" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Ideal for wide landscapes &amp; charts</text>
+
+  <rect x="282" y="154" width="236" height="68" rx="10" fill="#0f172a" stroke="#10b981" stroke-width="1.3"/>
+  <text x="298" y="178" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="13" font-weight="700">↑ Pan Up Vertical Tilt</text>
+  <text x="298" y="198" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Tailored for Shorts &amp; tall scenes</text>
+
+  <rect x="536" y="154" width="236" height="68" rx="10" fill="#064e3b" opacity="0.45" stroke="#34d399" stroke-width="1.4"/>
+  <text x="552" y="178" fill="#a7f3d0" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Output Formats (H.264)</text>
+  <text x="552" y="198" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="11">16:9 YouTube • 9:16 Shorts • 1:1</text>
+
+  <text x="400" y="244" text-anchor="middle" fill="#64748b" font-family="system-ui, sans-serif" font-size="10.5">QuickConvert AI Image to Video (B-Roll) • 100% Local Browser Rendering • Zero Watermarks</text>
+</svg>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
@@ -26,6 +27,7 @@ import {
   Ratio,
   Film,
   CheckCircle2,
+  BookOpen,
 } from "lucide-react";
 
 type AnimationStyle =
@@ -1042,6 +1044,29 @@ export default function ImageToVideoBRollPage() {
             </div>
           </div>
         )}
+
+        {/* Helpful Guide Banner */}
+        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <BookOpen className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-white">
+                How to Create AI B-Roll from Images for Free (No Watermarks)
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Learn how to choose high-res images and layer smooth Ken Burns
+                B-Roll clips in CapCut or Premiere Pro to boost retention.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks"
+            className="shrink-0 px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            Read B-Roll Guide
+          </Link>
+        </div>
 
         <ToolSeoContent
           toolName="AI Image to Video (B-Roll) Generator"

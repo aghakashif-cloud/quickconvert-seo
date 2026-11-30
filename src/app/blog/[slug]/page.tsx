@@ -76,9 +76,54 @@ export async function generateMetadata({
 }
 
 /**
- * Renders inline markdown-style internal links like `[Free File Converter](/?tab=converter)`
- * as styled Next.js `<Link>` elements while preserving all surrounding text.
+ * Renders inline markdown-style links `[label](href)`, bold `**text**`,
+ * inline code `` `code` ``, and italic `*text*` cleanly in the dark theme UI.
  */
+function renderInlineFormatting(segment: string, keyPrefix: string): React.ReactNode {
+  const tokenRegex = /(\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIdx = 0;
+  let m: RegExpExecArray | null;
+
+  while ((m = tokenRegex.exec(segment)) !== null) {
+    if (m.index > lastIdx) {
+      nodes.push(segment.slice(lastIdx, m.index));
+    }
+    if (m[2] !== undefined) {
+      nodes.push(
+        <strong
+          key={`${keyPrefix}-b-${m.index}`}
+          className="font-semibold text-white"
+        >
+          {m[2]}
+        </strong>
+      );
+    } else if (m[3] !== undefined) {
+      nodes.push(
+        <code
+          key={`${keyPrefix}-c-${m.index}`}
+          className="px-1.5 py-0.5 rounded bg-slate-800/90 text-indigo-300 text-[0.85em] font-mono"
+        >
+          {m[3]}
+        </code>
+      );
+    } else if (m[4] !== undefined) {
+      nodes.push(
+        <em key={`${keyPrefix}-i-${m.index}`} className="italic text-slate-200">
+          {m[4]}
+        </em>
+      );
+    }
+    lastIdx = m.index + m[0].length;
+  }
+
+  if (lastIdx < segment.length) {
+    nodes.push(segment.slice(lastIdx));
+  }
+
+  return nodes.length > 0 ? nodes : segment;
+}
+
 function renderRichText(text: string): React.ReactNode {
   const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
   const parts: React.ReactNode[] = [];
@@ -87,7 +132,14 @@ function renderRichText(text: string): React.ReactNode {
 
   while ((match = linkRegex.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
+      parts.push(
+        <React.Fragment key={`seg-${lastIndex}`}>
+          {renderInlineFormatting(
+            text.slice(lastIndex, match.index),
+            `seg-${lastIndex}`
+          )}
+        </React.Fragment>
+      );
     }
     const label = match[1];
     const href = match[2];
@@ -120,7 +172,11 @@ function renderRichText(text: string): React.ReactNode {
   }
 
   if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
+    parts.push(
+      <React.Fragment key={`seg-${lastIndex}`}>
+        {renderInlineFormatting(text.slice(lastIndex), `seg-${lastIndex}`)}
+      </React.Fragment>
+    );
   }
 
   return parts.length > 0 ? parts : text;
