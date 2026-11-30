@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
@@ -22,6 +23,7 @@ import {
   CheckCircle2,
   Trash2,
   Radio,
+  BookOpen,
 } from "lucide-react";
 
 interface VoiceOption {
@@ -982,6 +984,29 @@ export default function AiVoiceoverPage() {
             </div>
           </div>
         )}
+
+        {/* Helpful Guide Banner */}
+        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <BookOpen className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-white">
+                How to Generate AI Voiceovers for Free (No Sign-Up Required)
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Read our pro script punctuation tips and learn how to mix
+                browser-recorded voiceovers inside CapCut or Premiere Pro.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/blog/how-to-generate-ai-voiceovers-for-free-no-sign-up-required"
+            className="shrink-0 px-4 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            Read Voiceover Guide
+          </Link>
+        </div>
 
         <ToolSeoContent
           toolName="AI Voiceover Generator (Free Text-to-Speech)"
