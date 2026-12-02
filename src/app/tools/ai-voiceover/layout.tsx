@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "AI Voiceover Generator - Free Text to Speech & MP3/WebM Recorder",
+  title: "AI Voiceover Generator - Free Text to Speech MP3 Download",
   description:
-    "Convert scripts into natural voiceovers 100% locally in your browser using native Speech Synthesis, capture audio with MediaRecorder, and download as WebM or MP3 free with zero uploads.",
+    "Convert your script into natural AI voiceover narration and download a ready-to-use MP3 audio file instantly for free—no sign-up, no watermarks, works on desktop and mobile.",
   alternates: { canonical: "/tools/ai-voiceover" },
 };
 
