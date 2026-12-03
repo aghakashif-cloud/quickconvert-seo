@@ -31,6 +31,11 @@ const nextConfig: NextConfig = {
         destination: "/tools/ai-video-editor",
         statusCode: 301,
       },
+      {
+        source: "/blog/how-to-compress-video-files-without-losing-quality-free-guide",
+        destination: "/blog/how-to-compress-video-files-for-free-without-losing-quality",
+        statusCode: 301,
+      },
     ];
   },
   async headers() {

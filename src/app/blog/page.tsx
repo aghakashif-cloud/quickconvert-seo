@@ -61,6 +61,21 @@ const BLOG_CATEGORIES: CategoryFilter[] = [
   },
 ];
 
+const SITE_URL = "https://www.quickconvertseo.com";
+
+const CATEGORY_ALIASES: Record<string, string> = {
+  ai: "ai-tools",
+  video: "video-audio",
+  audio: "video-audio",
+  youtube: "youtube-seo",
+  seo: "youtube-seo",
+  images: "images-pdf",
+  image: "images-pdf",
+  pdf: "images-pdf",
+  utilities: "utilities-privacy",
+  privacy: "utilities-privacy",
+};
+
 interface BlogIndexPageProps {
   searchParams: Promise<{
     page?: string;
@@ -80,32 +95,65 @@ function buildBlogHref(categoryId: string, page: number): string {
   return qs ? `/blog?${qs}` : "/blog";
 }
 
+function resolveBlogPagination(rawCategory?: string, rawPage?: string) {
+  const normalizedCat = rawCategory?.trim().toLowerCase() || "all";
+  const mappedId = CATEGORY_ALIASES[normalizedCat] || normalizedCat;
+  const activeCategory =
+    BLOG_CATEGORIES.find((c) => c.id === mappedId) || BLOG_CATEGORIES[0];
+
+  const filteredPosts = BLOG_POSTS.filter((post) => activeCategory.match(post));
+  const totalPosts = filteredPosts.length;
+  const totalPages = Math.max(1, Math.ceil(totalPosts / POSTS_PER_PAGE));
+
+  const parsedPage = Number.parseInt(rawPage || "1", 10);
+  const currentPage = Number.isFinite(parsedPage)
+    ? Math.min(Math.max(1, parsedPage), totalPages)
+    : 1;
+
+  return {
+    activeCategory,
+    filteredPosts,
+    totalPosts,
+    totalPages,
+    currentPage,
+  };
+}
+
 export async function generateMetadata({
   searchParams,
 }: BlogIndexPageProps): Promise<Metadata> {
   const resolved = await searchParams;
-  const activeCategory =
-    BLOG_CATEGORIES.find((c) => c.id === resolved.category) ||
-    BLOG_CATEGORIES[0];
-  const rawPage = Number.parseInt(resolved.page || "1", 10);
-  const pageNum = Number.isFinite(rawPage) && rawPage > 1 ? rawPage : 1;
+  const { activeCategory, currentPage } = resolveBlogPagination(
+    resolved.category,
+    resolved.page
+  );
 
   const baseTitle =
     activeCategory.id === "all"
       ? "Blog & Guides"
       : `${activeCategory.label} Guides`;
   const title =
-    pageNum > 1
-      ? `${baseTitle} — Page ${pageNum} | QuickConvert & SEO Tools`
+    currentPage > 1
+      ? `${baseTitle} — Page ${currentPage} | QuickConvert & SEO Tools`
       : `${baseTitle} | QuickConvert & SEO Tools`;
 
-  const canonical = buildBlogHref(activeCategory.id, pageNum);
+  // Exact self-referencing canonical URL for every paginated & filtered page (never collapses page 2+ to /blog)
+  const canonicalUrl = `${SITE_URL}${buildBlogHref(
+    activeCategory.id,
+    currentPage
+  )}`;
 
   return {
     title,
     description:
       "Read step-by-step tutorials, AI video & voiceover workflows, file conversion guides, and YouTube SEO strategies from QuickConvert & SEO Tools.",
-    alternates: { canonical },
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    robots:
+      currentPage > 1
+        ? { index: false, follow: true }
+        : { index: true, follow: true },
   };
 }
 
@@ -113,27 +161,33 @@ export default async function BlogIndexPage({
   searchParams,
 }: BlogIndexPageProps) {
   const resolved = await searchParams;
-  const activeCategory =
-    BLOG_CATEGORIES.find((c) => c.id === resolved.category) ||
-    BLOG_CATEGORIES[0];
-
-  const filteredPosts = BLOG_POSTS.filter((post) => activeCategory.match(post));
-  const totalPosts = filteredPosts.length;
-  const totalPages = Math.max(1, Math.ceil(totalPosts / POSTS_PER_PAGE));
-
-  const parsedPage = Number.parseInt(resolved.page || "1", 10);
-  const currentPage = Number.isFinite(parsedPage)
-    ? Math.min(Math.max(1, parsedPage), totalPages)
-    : 1;
+  const {
+    activeCategory,
+    filteredPosts,
+    totalPosts,
+    totalPages,
+    currentPage,
+  } = resolveBlogPagination(resolved.category, resolved.page);
 
   const startIndex = (currentPage - 1) * POSTS_PER_PAGE;
   const endIndex = Math.min(startIndex + POSTS_PER_PAGE, totalPosts);
   const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
 
   const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const prevUrl =
+    currentPage > 1
+      ? `${SITE_URL}${buildBlogHref(activeCategory.id, currentPage - 1)}`
+      : null;
+  const nextUrl =
+    currentPage < totalPages
+      ? `${SITE_URL}${buildBlogHref(activeCategory.id, currentPage + 1)}`
+      : null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 py-12 px-6">
+      {/* React 19 hoists rel="prev" / rel="next" <link> tags directly into <head> */}
+      {prevUrl && <link rel="prev" href={prevUrl} />}
+      {nextUrl && <link rel="next" href={nextUrl} />}
       <div className="max-w-5xl mx-auto space-y-8">
         {/* Hero Header */}
         <div className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-rose-500/10 border border-slate-800 rounded-2xl p-8 md:p-10 space-y-4">
