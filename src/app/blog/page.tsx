@@ -61,6 +61,8 @@ const BLOG_CATEGORIES: CategoryFilter[] = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+
 const SITE_URL = "https://www.quickconvertseo.com";
 
 const CATEGORY_ALIASES: Record<string, string> = {
@@ -78,9 +80,14 @@ const CATEGORY_ALIASES: Record<string, string> = {
 
 interface BlogIndexPageProps {
   searchParams: Promise<{
-    page?: string;
-    category?: string;
+    page?: string | string[];
+    category?: string | string[];
   }>;
+}
+
+function getFirstParam(value?: string | string[]): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
 }
 
 function buildBlogHref(categoryId: string, page: number): string {
@@ -95,9 +102,12 @@ function buildBlogHref(categoryId: string, page: number): string {
   return qs ? `/blog?${qs}` : "/blog";
 }
 
-function resolveBlogPagination(rawCategory?: string, rawPage?: string) {
-  const normalizedCat = rawCategory?.trim().toLowerCase() || "all";
-  const mappedId = CATEGORY_ALIASES[normalizedCat] || normalizedCat;
+function resolveBlogPagination(
+  rawCategory?: string | string[],
+  rawPage?: string | string[]
+) {
+  const categoryStr = getFirstParam(rawCategory)?.trim().toLowerCase() || "all";
+  const mappedId = CATEGORY_ALIASES[categoryStr] || categoryStr;
   const activeCategory =
     BLOG_CATEGORIES.find((c) => c.id === mappedId) || BLOG_CATEGORIES[0];
 
@@ -105,10 +115,14 @@ function resolveBlogPagination(rawCategory?: string, rawPage?: string) {
   const totalPosts = filteredPosts.length;
   const totalPages = Math.max(1, Math.ceil(totalPosts / POSTS_PER_PAGE));
 
-  const parsedPage = Number.parseInt(rawPage || "1", 10);
-  const currentPage = Number.isFinite(parsedPage)
-    ? Math.min(Math.max(1, parsedPage), totalPages)
-    : 1;
+  // Strict positive-integer validation so invalid values ("abc", "-2", "0", "2foo") safely fall back to Page 1
+  const pageStr = getFirstParam(rawPage)?.trim() || "";
+  const isStrictPositiveInt = /^\d+$/.test(pageStr);
+  const parsedPage = isStrictPositiveInt ? Number.parseInt(pageStr, 10) : 1;
+  const currentPage =
+    Number.isFinite(parsedPage) && parsedPage >= 1
+      ? Math.min(parsedPage, totalPages)
+      : 1;
 
   return {
     activeCategory,
@@ -123,19 +137,27 @@ export async function generateMetadata({
   searchParams,
 }: BlogIndexPageProps): Promise<Metadata> {
   const resolved = await searchParams;
-  const { activeCategory, currentPage } = resolveBlogPagination(
-    resolved.category,
-    resolved.page
-  );
+  const { activeCategory, totalPosts, totalPages, currentPage } =
+    resolveBlogPagination(resolved.category, resolved.page);
 
   const baseTitle =
     activeCategory.id === "all"
       ? "Blog & Guides"
       : `${activeCategory.label} Guides`;
+
   const title =
     currentPage > 1
-      ? `${baseTitle} — Page ${currentPage} | QuickConvert & SEO Tools`
+      ? `${baseTitle} - Page ${currentPage} | QuickConvert`
       : `${baseTitle} | QuickConvert & SEO Tools`;
+
+  const description =
+    activeCategory.id === "all"
+      ? currentPage > 1
+        ? `Browse page ${currentPage} of ${totalPages} of QuickConvert tutorials, AI video & voiceover workflows, file conversion guides, and YouTube SEO strategies.`
+        : "Read step-by-step tutorials, AI video & voiceover workflows, file conversion guides, and YouTube SEO strategies from QuickConvert & SEO Tools."
+      : currentPage > 1
+      ? `Browse page ${currentPage} of ${totalPages} of our ${activeCategory.label} tutorials and guides (${totalPosts} articles) on QuickConvert & SEO Tools.`
+      : `Explore ${totalPosts} free ${activeCategory.label} tutorials and step-by-step guides from QuickConvert & SEO Tools.`;
 
   // Exact self-referencing canonical URL for every paginated & filtered page (never collapses page 2+ to /blog)
   const canonicalUrl = `${SITE_URL}${buildBlogHref(
@@ -145,10 +167,21 @@ export async function generateMetadata({
 
   return {
     title,
-    description:
-      "Read step-by-step tutorials, AI video & voiceover workflows, file conversion guides, and YouTube SEO strategies from QuickConvert & SEO Tools.",
+    description,
     alternates: {
       canonical: canonicalUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: "QuickConvert & SEO Tools",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
     robots:
       currentPage > 1
