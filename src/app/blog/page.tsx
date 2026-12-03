@@ -1,20 +1,140 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BookOpen, Clock, Calendar, ArrowRight, Sparkles, ShieldCheck, Flame } from "lucide-react";
-import { BLOG_POSTS } from "@/lib/blogData";
+import {
+  BookOpen,
+  Clock,
+  Calendar,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  ShieldCheck,
+  Flame,
+  Layers,
+} from "lucide-react";
+import { BLOG_POSTS, type BlogPost } from "@/lib/blogData";
 
-export const metadata: Metadata = {
-  title: "Blog & Guides | QuickConvert & SEO Tools",
-  description:
-    "Read step-by-step tutorials, file conversion guides, and YouTube SEO strategies from QuickConvert & SEO Tools.",
-  alternates: { canonical: "/blog" },
-};
+const POSTS_PER_PAGE = 9;
 
-export default function BlogIndexPage() {
+interface CategoryFilter {
+  id: string;
+  label: string;
+  match: (post: BlogPost) => boolean;
+}
+
+const BLOG_CATEGORIES: CategoryFilter[] = [
+  {
+    id: "all",
+    label: "All Articles",
+    match: () => true,
+  },
+  {
+    id: "ai-tools",
+    label: "AI Tools",
+    match: (post) =>
+      /\b(ai|voice|photo editor|transcription)\b/i.test(post.category),
+  },
+  {
+    id: "video-audio",
+    label: "Video & Audio",
+    match: (post) =>
+      /\b(video|audio|animation|compression)\b/i.test(post.category),
+  },
+  {
+    id: "youtube-seo",
+    label: "YouTube SEO",
+    match: (post) => /\byoutube\b/i.test(post.category),
+  },
+  {
+    id: "images-pdf",
+    label: "Images & PDF",
+    match: (post) => /\b(image|photo|pdf|document)\b/i.test(post.category),
+  },
+  {
+    id: "utilities-privacy",
+    label: "Utilities & Privacy",
+    match: (post) =>
+      /\b(utilities|finance|productivity|privacy|security|career)\b/i.test(
+        post.category
+      ),
+  },
+];
+
+interface BlogIndexPageProps {
+  searchParams: Promise<{
+    page?: string;
+    category?: string;
+  }>;
+}
+
+function buildBlogHref(categoryId: string, page: number): string {
+  const params = new URLSearchParams();
+  if (categoryId && categoryId !== "all") {
+    params.set("category", categoryId);
+  }
+  if (page > 1) {
+    params.set("page", String(page));
+  }
+  const qs = params.toString();
+  return qs ? `/blog?${qs}` : "/blog";
+}
+
+export async function generateMetadata({
+  searchParams,
+}: BlogIndexPageProps): Promise<Metadata> {
+  const resolved = await searchParams;
+  const activeCategory =
+    BLOG_CATEGORIES.find((c) => c.id === resolved.category) ||
+    BLOG_CATEGORIES[0];
+  const rawPage = Number.parseInt(resolved.page || "1", 10);
+  const pageNum = Number.isFinite(rawPage) && rawPage > 1 ? rawPage : 1;
+
+  const baseTitle =
+    activeCategory.id === "all"
+      ? "Blog & Guides"
+      : `${activeCategory.label} Guides`;
+  const title =
+    pageNum > 1
+      ? `${baseTitle} — Page ${pageNum} | QuickConvert & SEO Tools`
+      : `${baseTitle} | QuickConvert & SEO Tools`;
+
+  const canonical = buildBlogHref(activeCategory.id, pageNum);
+
+  return {
+    title,
+    description:
+      "Read step-by-step tutorials, AI video & voiceover workflows, file conversion guides, and YouTube SEO strategies from QuickConvert & SEO Tools.",
+    alternates: { canonical },
+  };
+}
+
+export default async function BlogIndexPage({
+  searchParams,
+}: BlogIndexPageProps) {
+  const resolved = await searchParams;
+  const activeCategory =
+    BLOG_CATEGORIES.find((c) => c.id === resolved.category) ||
+    BLOG_CATEGORIES[0];
+
+  const filteredPosts = BLOG_POSTS.filter((post) => activeCategory.match(post));
+  const totalPosts = filteredPosts.length;
+  const totalPages = Math.max(1, Math.ceil(totalPosts / POSTS_PER_PAGE));
+
+  const parsedPage = Number.parseInt(resolved.page || "1", 10);
+  const currentPage = Number.isFinite(parsedPage)
+    ? Math.min(Math.max(1, parsedPage), totalPages)
+    : 1;
+
+  const startIndex = (currentPage - 1) * POSTS_PER_PAGE;
+  const endIndex = Math.min(startIndex + POSTS_PER_PAGE, totalPosts);
+  const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
+
+  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 py-12 px-6">
-      <div className="max-w-5xl mx-auto space-y-10">
+      <div className="max-w-5xl mx-auto space-y-8">
         {/* Hero Header */}
         <div className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-rose-500/10 border border-slate-800 rounded-2xl p-8 md:p-10 space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
@@ -25,13 +145,68 @@ export default function BlogIndexPage() {
             QuickConvert &amp; SEO Blog
           </h1>
           <p className="text-slate-400 text-sm md:text-base max-w-2xl leading-relaxed">
-            Explore practical guides on client-side video, audio, image, and PDF conversion alongside actionable YouTube SEO strategies to grow your channel.
+            Explore practical guides on client-side video, audio, image, and PDF
+            conversion alongside actionable AI creator workflows and YouTube SEO
+            strategies.
           </p>
         </div>
 
-        {/* Blog Posts Grid */}
+        {/* Category Filter Tabs + Result Counter */}
+        <div className="space-y-4">
+          <nav
+            aria-label="Blog Categories"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {BLOG_CATEGORIES.map((cat) => {
+              const count = BLOG_POSTS.filter((p) => cat.match(p)).length;
+              const isActive = cat.id === activeCategory.id;
+              return (
+                <Link
+                  key={cat.id}
+                  href={buildBlogHref(cat.id, 1)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                    isActive
+                      ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/25"
+                      : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-indigo-500/50 hover:text-white"
+                  }`}
+                >
+                  <span>{cat.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-800 text-slate-400"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-400" />
+              Showing{" "}
+              <strong className="text-slate-200">
+                {totalPosts === 0 ? 0 : startIndex + 1}–{endIndex}
+              </strong>{" "}
+              of <strong className="text-slate-200">{totalPosts}</strong>{" "}
+              {activeCategory.id === "all"
+                ? "articles"
+                : `articles in ${activeCategory.label}`}
+            </span>
+            <span className="font-mono text-slate-400">
+              Page {currentPage} of {totalPages}
+            </span>
+          </div>
+        </div>
+
+        {/* Paginated Blog Posts Grid (9 per page) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {BLOG_POSTS.map((post) => (
+          {paginatedPosts.map((post) => (
             <article
               key={post.slug}
               className="bg-slate-900/70 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 flex flex-col justify-between transition group shadow-lg shadow-black/20"
@@ -82,6 +257,75 @@ export default function BlogIndexPage() {
           ))}
         </div>
 
+        {/* Pagination Controls (Previous / Page Numbers / Next) */}
+        {totalPages > 1 && (
+          <nav
+            aria-label="Blog Pagination"
+            className="flex flex-wrap items-center justify-between gap-4 pt-2"
+          >
+            {/* Previous Button */}
+            {currentPage > 1 ? (
+              <Link
+                href={buildBlogHref(activeCategory.id, currentPage - 1)}
+                rel="prev"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 text-xs sm:text-sm font-bold text-slate-200 transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60 text-xs sm:text-sm font-bold text-slate-600 cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </span>
+            )}
+
+            {/* Page Number Links */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {pageNumbers.map((num) => {
+                const isCurrent = num === currentPage;
+                return (
+                  <Link
+                    key={num}
+                    href={buildBlogHref(activeCategory.id, num)}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs sm:text-sm font-bold border transition ${
+                      isCurrent
+                        ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/25"
+                        : "bg-slate-900 border-slate-800 text-slate-300 hover:border-indigo-500/50 hover:text-white"
+                    }`}
+                  >
+                    {num}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Next Button */}
+            {currentPage < totalPages ? (
+              <Link
+                href={buildBlogHref(activeCategory.id, currentPage + 1)}
+                rel="next"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 text-xs sm:text-sm font-bold text-slate-200 transition"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60 text-xs sm:text-sm font-bold text-slate-600 cursor-not-allowed"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </span>
+            )}
+          </nav>
+        )}
+
         {/* Bottom CTA Banner */}
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center md:text-left">
@@ -89,7 +333,8 @@ export default function BlogIndexPage() {
               Ready to Convert Your Files or Boost Your YouTube SEO?
             </h3>
             <p className="text-xs md:text-sm text-slate-400">
-              Try our 100% browser-based File Converter and Gemini AI YouTube Metadata Studio for free.
+              Try our 100% browser-based File Converter and Gemini AI YouTube
+              Metadata Studio for free.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
