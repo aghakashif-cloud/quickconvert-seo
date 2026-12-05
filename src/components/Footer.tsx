@@ -107,6 +107,19 @@ export default function Footer() {
           </Link>
         </nav>
       </div>
+
+      {/* Canonical Brand & Generic Keyword Summary for Search Clarity */}
+      <div className="border-t border-slate-800/60">
+        <div className="max-w-6xl mx-auto px-6 py-4 text-center lg:text-left">
+          <p className="text-xs text-slate-500 leading-relaxed">
+            <strong className="text-slate-300 font-semibold">QuickConvert</strong>{" "}
+            is your free online file converter and AI tool suite for fast and
+            secure client-side conversion—convert videos to MP3, use our free
+            PDF converter, and edit media directly in your browser without
+            uploading files to external servers.
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }

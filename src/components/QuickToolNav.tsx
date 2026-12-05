@@ -25,6 +25,7 @@ import {
   Eraser,
   Clapperboard,
   Volume2,
+  Languages,
 } from "lucide-react";
 
 const TOOL_LINKS = [
@@ -99,6 +100,14 @@ const TOOL_LINKS = [
     icon: Volume2,
     activeClass: "bg-purple-600 text-white shadow",
     iconClass: "text-purple-400",
+  },
+  {
+    href: "/tools/subtitle-translator",
+    matchPaths: ["/tools/subtitle-translator"],
+    label: "Subtitle Translator",
+    icon: Languages,
+    activeClass: "bg-emerald-600 text-white shadow",
+    iconClass: "text-emerald-400",
   },
   {
     href: "/tools/pdf-to-audiobook",

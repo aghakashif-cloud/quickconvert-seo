@@ -40,6 +40,7 @@ import {
   Eraser,
   Clapperboard,
   Volume2,
+  Languages,
 } from "lucide-react";
 
 interface NavDropdownItem {
@@ -181,6 +182,12 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Convert scripts to natural speech & download WebM/MP3 locally",
         href: "/tools/ai-voiceover",
         icon: <Volume2 className="w-4 h-4 text-purple-400" />,
+      },
+      {
+        label: "Subtitle Translator",
+        description: "Translate video subtitles (.srt) & generate AI MP3 voiceovers free",
+        href: "/tools/subtitle-translator",
+        icon: <Languages className="w-4 h-4 text-emerald-400" />,
       },
       {
         label: "Video-to-SEO Generator",

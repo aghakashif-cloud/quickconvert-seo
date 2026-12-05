@@ -27,7 +27,40 @@ import {
   FileText,
   Globe,
   Link2,
+  HelpCircle,
+  BookOpen,
 } from "lucide-react";
+
+const AI_TRANSCRIBER_FAQS = [
+  {
+    question: "Is my audio uploaded to a server?",
+    answer:
+      "No. When you use Upload File mode, both FFmpeg WebAssembly audio extraction and OpenAI Whisper speech recognition execute 100% locally inside your web browser memory. Your private interviews, medical dictations, client calls, and voice memos never touch a remote transcription server.",
+  },
+  {
+    question: "How accurate is the AI transcription?",
+    answer:
+      "Our transcriber runs OpenAI's open-source Whisper neural speech models (whisper-base for fast English and whisper-small for multilingual accuracy across Urdu, Hindi, Arabic, Spanish, French, and 95+ languages). On clear speech with minimal background noise, word accuracy routinely exceeds 90%–96% with natural punctuation and optional timestamps.",
+  },
+  {
+    question: "Is this free audio transcription tool unlimited with no sign-up?",
+    answer:
+      "Yes! There are no per-minute fees, monthly quotas, account walls, or watermarks. Because Whisper runs locally on your own device via WebAssembly and caches the model in your browser after the first run, you can transcribe audio and video files completely free as often as you need.",
+  },
+];
+
+const AI_TRANSCRIBER_FAQ_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: AI_TRANSCRIBER_FAQS.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.answer,
+    },
+  })),
+};
 
 type WhisperModelId = "Xenova/whisper-base" | "Xenova/whisper-small";
 
@@ -1592,6 +1625,123 @@ export default function AudioTranscriberPage() {
             />
           </div>
         )}
+
+        {/* FAQPage Structured Data */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(AI_TRANSCRIBER_FAQ_LD),
+          }}
+        />
+
+        {/* Deep 400+ Word SEO Guide: Free Audio and Video Transcription Online */}
+        <section className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6">
+          <div className="space-y-3">
+            <h2 className="text-xl md:text-2xl font-extrabold text-white tracking-tight">
+              Free Audio and Video Transcription Online
+            </h2>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Manually pausing and rewinding an hour-long podcast, university lecture, Zoom meeting, or YouTube interview to type out every spoken word easily takes four to six hours of exhausting work. Worse, most cloud transcription apps cap free users at 10 to 30 minutes per month, require an account sign-in, and upload your sensitive voice recordings onto remote third-party servers. Our browser-based{" "}
+              <strong className="text-white">free audio transcription</strong> studio solves both problems at once by running{" "}
+              <strong className="text-white">OpenAI Whisper AI</strong> and{" "}
+              <strong className="text-white">FFmpeg WebAssembly</strong> 100% locally inside your own web browser.
+            </p>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              When you drop an MP3, WAV, M4A, OGG, MP4, MOV, or WebM file into Upload File mode, FFmpeg locally extracts and normalizes the speech track into crisp{" "}
+              <strong className="text-white">16kHz mono PCM audio</strong> directly in browser RAM—no server upload time and zero privacy leaks. Next, our background Web Worker runs Whisper AI locally (automatically choosing{" "}
+              <code className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 text-xs">
+                whisper-base
+              </code>{" "}
+              for speedy English and{" "}
+              <code className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 text-xs">
+                whisper-small
+              </code>{" "}
+              for high-accuracy multilingual recognition across{" "}
+              <strong className="text-white">
+                Urdu (with right-to-left native script), Hindi, Arabic, Spanish, French, German, and 95+ languages
+              </strong>
+              ). After the very first run caches the Whisper weights locally, repeat transcriptions launch almost instantly.
+            </p>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Whether you are a journalist quoting confidential interviews, a student turning recorded lectures into searchable exam notes, or a YouTube creator repurposing video dialogue into blog posts, captions, and SEO descriptions, our{" "}
+              <strong className="text-white">free audio transcription</strong> workflow gives you clean, punctuated text with optional timestamp markers (`[00:12 - 00:18]`), one-click clipboard copy, and instant `.TXT` export.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-base md:text-lg font-bold text-white">
+              How to Get Accurate Free Audio &amp; Video Transcripts in 4 Steps
+            </h3>
+            <ol className="space-y-2.5 text-sm text-slate-300 list-decimal list-inside leading-relaxed">
+              <li>
+                <strong className="text-white">Upload media or paste a link:</strong> Drop any local audio/video file (MP3, WAV, M4A, MP4, MOV, WebM) into Upload File mode for 100% offline privacy, or paste a short public YouTube/Facebook URL in Paste Link mode.
+              </li>
+              <li>
+                <strong className="text-white">Pick the spoken language:</strong> Select English, Urdu, Hindi, Arabic, or any supported language so Whisper applies the right multilingual model and script formatting.
+              </li>
+              <li>
+                <strong className="text-white">Run local Whisper AI transcription:</strong> Click <strong className="text-white">Transcribe</strong> and keep the browser tab open while FFmpeg extracts the audio and Whisper converts speech to text locally.
+              </li>
+              <li>
+                <strong className="text-white">Edit, toggle timestamps &amp; export:</strong> Review the live transcript, toggle timestamps on or off, click <strong className="text-white">Copy to Clipboard</strong> or <strong className="text-white">Download .TXT</strong>, or paste your transcript straight into{" "}
+                <Link
+                  href="/tools/youtube-ai-studio"
+                  className="text-cyan-400 hover:text-cyan-300 underline underline-offset-4 font-semibold"
+                >
+                  YouTube AI Studio
+                </Link>{" "}
+                for instant titles, chapters, and SEO tags.
+              </li>
+            </ol>
+          </div>
+
+          <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <BookOpen className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
+              <p className="text-xs md:text-sm text-slate-400">
+                Want to learn how to transcribe Urdu, Hindi, or English recordings with maximum accuracy? Explore our private transcription tutorials.
+              </p>
+            </div>
+            <Link
+              href="/blog/how-to-transcribe-audio-and-video-for-free-100-private"
+              className="shrink-0 px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold transition"
+            >
+              Read Transcription Guide
+            </Link>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section
+          aria-labelledby="ai-transcriber-faq-heading"
+          className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-5"
+        >
+          <div className="flex items-center gap-2.5">
+            <HelpCircle className="w-5 h-5 text-cyan-400 shrink-0" />
+            <h2
+              id="ai-transcriber-faq-heading"
+              className="text-xl md:text-2xl font-extrabold text-white tracking-tight"
+            >
+              Frequently Asked Questions: Free Audio Transcription
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {AI_TRANSCRIBER_FAQS.map((faq) => (
+              <div
+                key={faq.question}
+                className="p-5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2"
+              >
+                <h3 className="text-sm md:text-base font-bold text-white leading-snug">
+                  {faq.question}
+                </h3>
+                <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <ToolSeoContent
           toolName="AI Audio & Video Transcriber"

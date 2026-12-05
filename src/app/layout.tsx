@@ -7,9 +7,9 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 const inter = Inter({ subsets: ["latin"] });
 
-const siteTitle = "Free File Converter & AI SEO Tools (100% Private)";
+const siteTitle = "Free Online File Converter & AI Tools - QuickConvert";
 const siteDescription =
-  "Convert video, audio, images & PDFs locally with zero uploads—plus audit YouTube SEO and transcribe audio free. Fast, private, no sign-up. Try it now!";
+  "Convert video, audio, images, and PDFs for free online. 100% secure client-side conversion. Also generate YouTube titles and tags with AI.";
 const siteUrl = "https://www.quickconvertseo.com";
 
 export const viewport: Viewport = {
