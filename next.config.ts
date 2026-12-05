@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@distube/ytdl-core", "jsdom", "bgutils-js"],
+  serverExternalPackages: ["@distube/ytdl-core", "jsdom", "bgutils-js", "msedge-tts"],
   async redirects() {
     return [
       {

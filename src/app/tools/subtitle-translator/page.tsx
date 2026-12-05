@@ -81,10 +81,11 @@ interface TargetLanguageOption {
 interface VoiceOption {
   id: string;
   label: string;
+  gender: "Male" | "Female";
   targetLang: "ur" | "hi" | "ar" | "en" | "es";
   voiceId: string;
   ttsLang: string;
-  provider: "streamelements" | "google";
+  provider: "edge";
 }
 
 const SOURCE_LANGUAGES = [
@@ -107,106 +108,118 @@ const TARGET_LANGUAGES: TargetLanguageOption[] = [
 ];
 
 const AI_VOICES: VoiceOption[] = [
-  // Urdu
+  // Urdu (Genuine Male & Female Neural Voices)
   {
-    id: "ur-standard-female",
-    label: "Standard Urdu Voice (Female — Natural)",
+    id: "ur-asad-male",
+    label: "Asad — Male (Urdu Neural)",
+    gender: "Male",
     targetLang: "ur",
-    voiceId: "Brian",
+    voiceId: "ur-PK-AsadNeural",
     ttsLang: "ur",
-    provider: "google",
+    provider: "edge",
   },
   {
-    id: "ur-standard-clear",
-    label: "Standard Urdu Narrator (Clear)",
+    id: "ur-uzma-female",
+    label: "Uzma — Female (Urdu Neural)",
+    gender: "Female",
     targetLang: "ur",
-    voiceId: "Aditi",
+    voiceId: "ur-PK-UzmaNeural",
     ttsLang: "ur",
-    provider: "google",
+    provider: "edge",
   },
-  // Hindi
+  // Hindi (Genuine Male & Female Neural Voices)
   {
-    id: "hi-aditi-female",
-    label: "Aditi — Standard Hindi Female (StreamElements)",
+    id: "hi-madhur-male",
+    label: "Madhur — Male (Hindi Neural)",
+    gender: "Male",
     targetLang: "hi",
-    voiceId: "Aditi",
+    voiceId: "hi-IN-MadhurNeural",
     ttsLang: "hi",
-    provider: "streamelements",
+    provider: "edge",
   },
   {
-    id: "hi-natural-standard",
-    label: "Standard Hindi Voice (Natural Fallback)",
+    id: "hi-swara-female",
+    label: "Swara — Female (Hindi Neural)",
+    gender: "Female",
     targetLang: "hi",
-    voiceId: "Aditi",
+    voiceId: "hi-IN-SwaraNeural",
     ttsLang: "hi",
-    provider: "google",
+    provider: "edge",
   },
-  // Arabic
+  // Arabic (Genuine Male & Female Neural Voices)
   {
-    id: "ar-zeina-female",
-    label: "Zeina — Standard Arabic Female (StreamElements)",
+    id: "ar-hamed-male",
+    label: "Hamed — Male (Arabic Neural)",
+    gender: "Male",
     targetLang: "ar",
-    voiceId: "Zeina",
+    voiceId: "ar-SA-HamedNeural",
     ttsLang: "ar",
-    provider: "streamelements",
+    provider: "edge",
   },
   {
-    id: "ar-natural-standard",
-    label: "Standard Arabic Voice (Natural Fallback)",
+    id: "ar-zariyah-female",
+    label: "Zariyah — Female (Arabic Neural)",
+    gender: "Female",
     targetLang: "ar",
-    voiceId: "Zeina",
+    voiceId: "ar-SA-ZariyahNeural",
     ttsLang: "ar",
-    provider: "google",
+    provider: "edge",
   },
-  // English
+  // English (Genuine Male & Female Neural Voices)
   {
-    id: "en-brian-male",
-    label: "Brian — Standard Male (British English)",
+    id: "en-guy-male",
+    label: "Guy (US) — Male (English Neural)",
+    gender: "Male",
     targetLang: "en",
-    voiceId: "Brian",
-    ttsLang: "en-GB",
-    provider: "streamelements",
-  },
-  {
-    id: "en-matthew-male",
-    label: "Matthew — Standard Male (US English)",
-    targetLang: "en",
-    voiceId: "Matthew",
+    voiceId: "en-US-GuyNeural",
     ttsLang: "en-US",
-    provider: "streamelements",
+    provider: "edge",
   },
   {
-    id: "en-joanna-female",
-    label: "Joanna — Standard Female (US English)",
+    id: "en-ryan-male",
+    label: "Ryan (UK) — Male (English Neural)",
+    gender: "Male",
     targetLang: "en",
-    voiceId: "Joanna",
-    ttsLang: "en-US",
-    provider: "streamelements",
-  },
-  {
-    id: "en-amy-female",
-    label: "Amy — Standard Female (British English)",
-    targetLang: "en",
-    voiceId: "Amy",
+    voiceId: "en-GB-RyanNeural",
     ttsLang: "en-GB",
-    provider: "streamelements",
-  },
-  // Spanish
-  {
-    id: "es-miguel-male",
-    label: "Miguel — Standard Male (Spanish)",
-    targetLang: "es",
-    voiceId: "Miguel",
-    ttsLang: "es",
-    provider: "streamelements",
+    provider: "edge",
   },
   {
-    id: "es-lucia-female",
-    label: "Lucia — Standard Female (Spanish)",
+    id: "en-aria-female",
+    label: "Aria (US) — Female (English Neural)",
+    gender: "Female",
+    targetLang: "en",
+    voiceId: "en-US-AriaNeural",
+    ttsLang: "en-US",
+    provider: "edge",
+  },
+  {
+    id: "en-sonia-female",
+    label: "Sonia (UK) — Female (English Neural)",
+    gender: "Female",
+    targetLang: "en",
+    voiceId: "en-GB-SoniaNeural",
+    ttsLang: "en-GB",
+    provider: "edge",
+  },
+  // Spanish (Genuine Male & Female Neural Voices)
+  {
+    id: "es-alvaro-male",
+    label: "Alvaro — Male (Spanish Neural)",
+    gender: "Male",
     targetLang: "es",
-    voiceId: "Lucia",
+    voiceId: "es-ES-AlvaroNeural",
     ttsLang: "es",
-    provider: "streamelements",
+    provider: "edge",
+  },
+  {
+    id: "es-elvira-female",
+    label: "Elvira — Female (Spanish Neural)",
+    gender: "Female",
+    targetLang: "es",
+    voiceId: "es-ES-ElviraNeural",
+    ttsLang: "es",
+    provider: "edge",
   },
 ];
 
@@ -398,12 +411,73 @@ async function decodeAudioFallbackTo16kMono(
   }
 }
 
+/**
+ * Extracts ONLY clean spoken words from the translated cue array for TTS—
+ * stripping any SRT sequence numbers, timestamps, arrows, or Whisper tokens,
+ * and adding natural sentence-end punctuation between segments for smooth pauses.
+ */
+function extractCleanSpokenText(
+  cues: TranslatedCue[],
+  targetLang: "ur" | "hi" | "ar" | "en" | "es"
+): string {
+  const sentenceStop =
+    targetLang === "ur" ? "۔" : targetLang === "hi" ? "।" : ".";
+
+  const cleanedSegments: string[] = [];
+
+  for (const cue of cues) {
+    const raw = typeof cue.translatedText === "string" ? cue.translatedText : "";
+    const lines = raw.replace(/\r\n/g, "\n").split("\n");
+    const keptLines: string[] = [];
+
+    for (const lineRaw of lines) {
+      let line = lineRaw.trim();
+      if (!line) continue;
+      // Drop standalone SRT cue indices (e.g. "1", "12")
+      if (/^\d{1,5}$/.test(line)) continue;
+      // Drop SRT timestamp arrow lines (e.g. "00:00:01,000 --> 00:00:04,500")
+      if (
+        /^\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*(?:-->|->|→|-)\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?$/.test(
+          line
+        )
+      ) {
+        continue;
+      }
+
+      line = line
+        .replace(/<\|[^|]*\|>/g, " ")
+        .replace(
+          /\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*(?:-->|->|→)\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?/g,
+          " "
+        )
+        .replace(/[\[(]\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*[\])]/g, " ")
+        .replace(/\b\d{2}:\d{2}:\d{2}[.,]\d{3}\b/g, " ")
+        .replace(/-->|->|→/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (line) keptLines.push(line);
+    }
+
+    const segment = keptLines.join(" ").trim();
+    if (!segment) continue;
+
+    // Ensure natural pause punctuation at the end of each subtitle cue
+    const hasEndingPunctuation = /[.!?؟۔।,،;؛]$/.test(segment);
+    cleanedSegments.push(
+      hasEndingPunctuation ? segment : `${segment}${sentenceStop}`
+    );
+  }
+
+  return cleanedSegments.join(" ").replace(/\s+/g, " ").trim();
+}
+
 function splitTextForTtsRequests(text: string, maxLen = 2000): string[] {
   const cleaned = text.replace(/\s+/g, " ").trim();
   if (!cleaned) return [];
   if (cleaned.length <= maxLen) return [cleaned];
 
-  const sentences = cleaned.match(/[^.!?؟۔]+[.!?؟۔]*|\S+/g) || [cleaned];
+  const sentences = cleaned.match(/[^.!?؟۔।]+[.!?؟۔।]*|\S+/g) || [cleaned];
   const groups: string[] = [];
   let buf = "";
 
@@ -443,7 +517,8 @@ export default function SubtitleTranslatorPage() {
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [sourceLang, setSourceLang] = useState<string>("en");
   const [targetLang, setTargetLang] = useState<"ur" | "hi" | "ar" | "en" | "es">("ur");
-  const [selectedVoiceId, setSelectedVoiceId] = useState<string>("ur-standard-female");
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>("ur-asad-male");
+  const [regeneratingVoice, setRegeneratingVoice] = useState<boolean>(false);
 
   const [stage, setStage] = useState<StageId>("idle");
   const [progress, setProgress] = useState<number>(0);
@@ -905,7 +980,7 @@ export default function SubtitleTranslatorPage() {
         targetLang
       );
 
-      // 4. Generating .srt Blob & AI MP3 voiceover Blob
+      // 4. Generating .srt Blob (with timestamps) & AI MP3 voiceover Blob (ONLY clean spoken text)
       const srtText = buildSrtContent(translatedCues);
       // UTF-8 BOM ensures Urdu, Hindi & Arabic display cleanly in CapCut / Premiere / Notepad
       const srtBlob = new Blob(["\uFEFF" + srtText], {
@@ -913,14 +988,10 @@ export default function SubtitleTranslatorPage() {
       });
       const nextSrtUrl = URL.createObjectURL(srtBlob);
 
-      const combinedTranslatedSpeech = translatedCues
-        .map((c) => c.translatedText)
-        .join(" ");
+      // Extract ONLY clean spoken words (never SRT numbers, arrows, or timestamps)
+      const spokenTextOnly = extractCleanSpokenText(translatedCues, targetLang);
 
-      const mp3Blob = await generateVoiceoverMp3(
-        combinedTranslatedSpeech,
-        selectedVoice
-      );
+      const mp3Blob = await generateVoiceoverMp3(spokenTextOnly, selectedVoice);
       const nextAudioUrl = URL.createObjectURL(mp3Blob);
 
       setCues(translatedCues);
@@ -930,7 +1001,7 @@ export default function SubtitleTranslatorPage() {
       setProgress(100);
       setStage("done");
       setStatusText(
-        `Done! Generated ${translatedCues.length} translated subtitle cues (.srt) and your AI voiceover (.mp3).`
+        `Done! Generated ${translatedCues.length} translated subtitle cues (.srt) and your AI voiceover (.mp3) using ${selectedVoice.label}.`
       );
     } catch (err: unknown) {
       setStage("error");
@@ -940,6 +1011,41 @@ export default function SubtitleTranslatorPage() {
           : "Something went wrong during translation. Please try again.";
       setErrorMessage(msg);
       setStatusText("Processing stopped due to an error.");
+    }
+  };
+
+  /**
+   * Quickly regenerates ONLY the AI MP3 voiceover using a newly chosen Male/Female voice
+   * without re-running FFmpeg audio extraction, Whisper transcription, or translation.
+   */
+  const handleSwitchVoiceAndRegenerate = async (nextVoiceId: string) => {
+    setSelectedVoiceId(nextVoiceId);
+    if (stage !== "done" || cues.length === 0) return;
+
+    const nextVoice =
+      voicesForTarget.find((v) => v.id === nextVoiceId) || selectedVoice;
+    setRegeneratingVoice(true);
+    setErrorMessage(null);
+    try {
+      const spokenTextOnly = extractCleanSpokenText(cues, targetLang);
+      const mp3Blob = await generateVoiceoverMp3(spokenTextOnly, nextVoice);
+      const nextAudioUrl = URL.createObjectURL(mp3Blob);
+      setAudioBlobUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return nextAudioUrl;
+      });
+      setProgress(100);
+      setStage("done");
+      setStatusText(`Voiceover updated to ${nextVoice.label}!`);
+    } catch (err: unknown) {
+      setStage("done");
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Failed to regenerate voiceover with the selected voice."
+      );
+    } finally {
+      setRegeneratingVoice(false);
     }
   };
 
@@ -1143,13 +1249,13 @@ export default function SubtitleTranslatorPage() {
                 htmlFor="ai-voice-select"
                 className="text-xs font-bold uppercase tracking-wider text-slate-400 block"
               >
-                AI Voice
+                AI Voice (Male / Female)
               </label>
               <select
                 id="ai-voice-select"
                 value={selectedVoice.id}
-                disabled={isRunning}
-                onChange={(e) => setSelectedVoiceId(e.target.value)}
+                disabled={isRunning || regeneratingVoice}
+                onChange={(e) => handleSwitchVoiceAndRegenerate(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 outline-none disabled:opacity-60"
               >
                 {voicesForTarget.map((voice) => (
@@ -1290,11 +1396,20 @@ export default function SubtitleTranslatorPage() {
 
               {/* Audio Player */}
               <div className="space-y-2.5 bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
-                  <Volume2 className="w-4 h-4" />
-                  Preview Generated AI Voiceover ({selectedVoice.label})
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                    <Volume2 className="w-4 h-4" />
+                    Preview Generated AI Voiceover ({selectedVoice.label})
+                  </div>
+                  {regeneratingVoice && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-amber-300">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Switching voice...
+                    </span>
+                  )}
                 </div>
                 <audio
+                  key={audioBlobUrl}
                   controls
                   src={audioBlobUrl}
                   className="w-full accent-indigo-500"

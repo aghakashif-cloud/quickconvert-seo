@@ -24,6 +24,7 @@
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^0.460.0",
     "mammoth": "^1.13.0",
+    "msedge-tts": "^2.1.1",
     "next": "^15.1.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^3.11.174",
