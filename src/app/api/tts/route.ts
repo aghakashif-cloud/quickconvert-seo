@@ -4,8 +4,8 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-const MAX_SCRIPT_CHARS = 2500;
-const CHUNK_TIMEOUT_MS = 15000;
+const MAX_SCRIPT_CHARS = 8000;
+const CHUNK_TIMEOUT_MS = 35000;
 
 /**
  * Verified Microsoft Edge Neural voices (free, natural Male & Female voices across languages).
@@ -138,9 +138,7 @@ function escapeXmlForSsml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+    .replace(/>/g, "&gt;");
 }
 
 function splitIntoChunks(text: string, maxLen: number): string[] {
@@ -257,7 +255,9 @@ async function fetchEdgeNeuralMp3(
   text: string,
   voiceName: string
 ): Promise<Uint8Array> {
-  const chunks = splitIntoChunks(text, 700);
+  // Synthesize the full paragraph in ONE continuous neural stream whenever under 5000 chars
+  // so playback is completely smooth without unnatural mid-sentence splices.
+  const chunks = text.length <= 5000 ? [text] : splitIntoChunks(text, 4500);
   const buffers: Uint8Array[] = [];
 
   for (const chunk of chunks) {
@@ -380,14 +380,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const queryVoice = req.nextUrl.searchParams.get("voice")?.trim() || "";
+    const queryLang = req.nextUrl.searchParams.get("lang")?.trim() || "";
+
     const requestedLang =
-      typeof body.lang === "string" && body.lang.trim()
+      queryLang ||
+      (typeof body.lang === "string" && body.lang.trim()
         ? body.lang.trim()
-        : "en-US";
+        : "en-US");
     const requestedVoice =
-      typeof body.voice === "string" && body.voice.trim()
+      queryVoice ||
+      (typeof body.voice === "string" && body.voice.trim()
         ? body.voice.trim()
-        : "";
+        : "");
     const edgeVoice = resolveEdgeVoice(requestedVoice, requestedLang);
 
     let mp3Bytes: Uint8Array | null = null;

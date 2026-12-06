@@ -165,41 +165,41 @@ const AI_VOICES: VoiceOption[] = [
     ttsLang: "ar",
     provider: "edge",
   },
-  // English (Genuine Male & Female Neural Voices)
+  // English (Genuine Male & Female Neural Voices — URL ends with &voice=Brian / &voice=Amy / etc.)
   {
-    id: "en-guy-male",
-    label: "Guy (US) — Male (English Neural)",
+    id: "en-brian-male",
+    label: "Brian — Male (English UK)",
     gender: "Male",
     targetLang: "en",
-    voiceId: "en-US-GuyNeural",
-    ttsLang: "en-US",
-    provider: "edge",
-  },
-  {
-    id: "en-ryan-male",
-    label: "Ryan (UK) — Male (English Neural)",
-    gender: "Male",
-    targetLang: "en",
-    voiceId: "en-GB-RyanNeural",
+    voiceId: "Brian",
     ttsLang: "en-GB",
     provider: "edge",
   },
   {
-    id: "en-aria-female",
-    label: "Aria (US) — Female (English Neural)",
+    id: "en-amy-female",
+    label: "Amy — Female (English UK)",
     gender: "Female",
     targetLang: "en",
-    voiceId: "en-US-AriaNeural",
+    voiceId: "Amy",
+    ttsLang: "en-GB",
+    provider: "edge",
+  },
+  {
+    id: "en-matthew-male",
+    label: "Matthew — Male (English US)",
+    gender: "Male",
+    targetLang: "en",
+    voiceId: "Matthew",
     ttsLang: "en-US",
     provider: "edge",
   },
   {
-    id: "en-sonia-female",
-    label: "Sonia (UK) — Female (English Neural)",
+    id: "en-joanna-female",
+    label: "Joanna — Female (English US)",
     gender: "Female",
     targetLang: "en",
-    voiceId: "en-GB-SoniaNeural",
-    ttsLang: "en-GB",
+    voiceId: "Joanna",
+    ttsLang: "en-US",
     provider: "edge",
   },
   // Spanish (Genuine Male & Female Neural Voices)
@@ -412,105 +412,34 @@ async function decodeAudioFallbackTo16kMono(
 }
 
 /**
- * Extracts ONLY clean spoken words from the translated cue array for TTS—
- * stripping any SRT sequence numbers, timestamps, arrows, or Whisper tokens,
- * and adding natural sentence-end punctuation between segments for smooth pauses.
+ * Extracts ONLY the translated text property from the transcript array and joins
+ * everything into ONE single, clean continuous paragraph (no SRT indices, no
+ * timestamps, no arrows, no newlines, and no artificial choppy punctuation).
  */
-function extractCleanSpokenText(
-  cues: TranslatedCue[],
-  targetLang: "ur" | "hi" | "ar" | "en" | "es"
-): string {
-  const sentenceStop =
-    targetLang === "ur" ? "۔" : targetLang === "hi" ? "।" : ".";
+function buildCleanFullTextForTts(transcriptArray: TranslatedCue[]): string {
+  const rawJoined = transcriptArray
+    .map((item) => (typeof item.translatedText === "string" ? item.translatedText : ""))
+    .join(" ");
 
-  const cleanedSegments: string[] = [];
-
-  for (const cue of cues) {
-    const raw = typeof cue.translatedText === "string" ? cue.translatedText : "";
-    const lines = raw.replace(/\r\n/g, "\n").split("\n");
-    const keptLines: string[] = [];
-
-    for (const lineRaw of lines) {
-      let line = lineRaw.trim();
-      if (!line) continue;
-      // Drop standalone SRT cue indices (e.g. "1", "12")
-      if (/^\d{1,5}$/.test(line)) continue;
-      // Drop SRT timestamp arrow lines (e.g. "00:00:01,000 --> 00:00:04,500")
-      if (
-        /^\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*(?:-->|->|→|-)\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?$/.test(
-          line
-        )
-      ) {
-        continue;
-      }
-
-      line = line
-        .replace(/<\|[^|]*\|>/g, " ")
-        .replace(
-          /\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*(?:-->|->|→)\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?/g,
-          " "
-        )
-        .replace(/[\[(]\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*[\])]/g, " ")
-        .replace(/\b\d{2}:\d{2}:\d{2}[.,]\d{3}\b/g, " ")
-        .replace(/-->|->|→/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      if (line) keptLines.push(line);
-    }
-
-    const segment = keptLines.join(" ").trim();
-    if (!segment) continue;
-
-    // Ensure natural pause punctuation at the end of each subtitle cue
-    const hasEndingPunctuation = /[.!?؟۔।,،;؛]$/.test(segment);
-    cleanedSegments.push(
-      hasEndingPunctuation ? segment : `${segment}${sentenceStop}`
-    );
-  }
-
-  return cleanedSegments.join(" ").replace(/\s+/g, " ").trim();
-}
-
-function splitTextForTtsRequests(text: string, maxLen = 2000): string[] {
-  const cleaned = text.replace(/\s+/g, " ").trim();
-  if (!cleaned) return [];
-  if (cleaned.length <= maxLen) return [cleaned];
-
-  const sentences = cleaned.match(/[^.!?؟۔।]+[.!?؟۔।]*|\S+/g) || [cleaned];
-  const groups: string[] = [];
-  let buf = "";
-
-  for (const s of sentences) {
-    const trimmed = s.trim();
-    if (!trimmed) continue;
-    if ((buf + " " + trimmed).trim().length <= maxLen) {
-      buf = (buf + " " + trimmed).trim();
-    } else {
-      if (buf) groups.push(buf);
-      if (trimmed.length <= maxLen) {
-        buf = trimmed;
-      } else {
-        for (let i = 0; i < trimmed.length; i += maxLen) {
-          groups.push(trimmed.slice(i, i + maxLen));
-        }
-        buf = "";
-      }
-    }
-  }
-  if (buf) groups.push(buf);
-  return groups;
-}
-
-function concatBuffers(buffers: Uint8Array[]): Uint8Array {
-  const total = buffers.reduce((sum, b) => sum + b.byteLength, 0);
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const b of buffers) {
-    out.set(b, offset);
-    offset += b.byteLength;
-  }
-  return out;
+  return rawJoined
+    // Remove Whisper control tokens (e.g. <|0.00|>, <|en|>)
+    .replace(/<\|[^|]*\|>/g, " ")
+    // Remove any SRT timestamp ranges (e.g. 00:00:00,000 --> 00:00:04,500)
+    .replace(
+      /\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*(?:-->|->|→|-)\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?/g,
+      " "
+    )
+    // Remove bracketed timestamps (e.g. [00:00], (00:04))
+    .replace(/[\[(]\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*[\])]/g, " ")
+    // Remove standalone timestamps (e.g. 00:00:04,000 or 00:04)
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\b/g, " ")
+    // Remove arrow symbols and newlines/weird control characters
+    .replace(/-->|->|→/g, " ")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[*#_~`^|\\<>]/g, " ")
+    // Collapse multiple spaces into one clean paragraph
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export default function SubtitleTranslatorPage() {
@@ -895,57 +824,51 @@ export default function SubtitleTranslatorPage() {
   };
 
   const generateVoiceoverMp3 = async (
-    fullTranslatedText: string,
+    transcriptArray: TranslatedCue[],
     voice: VoiceOption
   ): Promise<Blob> => {
     setStage("generating");
-    setProgress(86);
-    setStatusText("Building .srt subtitles and synthesizing AI MP3 voiceover...");
+    setProgress(88);
+    setStatusText(
+      `Synthesizing continuous AI MP3 voiceover (${voice.label})...`
+    );
 
-    const segments = splitTextForTtsRequests(fullTranslatedText, 2000);
-    if (segments.length === 0) {
+    // 1. Extract ONLY the text property and join into ONE clean paragraph (no timestamps/SRT)
+    const fullText = buildCleanFullTextForTts(transcriptArray);
+    if (!fullText) {
       throw new Error("Translated text is empty; cannot synthesize voiceover.");
     }
 
-    const audioBuffers: Uint8Array[] = [];
-    for (let i = 0; i < segments.length; i++) {
-      setStatusText(
-        `Generating AI voiceover audio (${i + 1}/${segments.length})...`
-      );
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: segments[i],
-          voice: voice.voiceId,
-          lang: voice.ttsLang,
-          provider: voice.provider,
-        }),
-      });
+    // 2. Send ONE single API request with the selected voice in the URL (?lang=...&voice=...)
+    const apiUrl = `/api/tts?lang=${encodeURIComponent(
+      voice.ttsLang
+    )}&voice=${encodeURIComponent(voice.voiceId)}`;
 
-      if (!res.ok) {
-        let errText = "Failed to generate AI voiceover MP3.";
-        try {
-          const j = (await res.json()) as { error?: string };
-          if (j.error) errText = j.error;
-        } catch {
-          // ignore
-        }
-        throw new Error(errText);
+    const res = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: fullText.slice(0, 8000),
+        voice: voice.voiceId,
+        lang: voice.ttsLang,
+        provider: voice.provider,
+      }),
+    });
+
+    if (!res.ok) {
+      let errText = "Failed to generate AI voiceover MP3.";
+      try {
+        const j = (await res.json()) as { error?: string };
+        if (j.error) errText = j.error;
+      } catch {
+        // ignore
       }
-
-      const buf = new Uint8Array(await res.arrayBuffer());
-      audioBuffers.push(buf);
-      const ratio = (i + 1) / segments.length;
-      setProgress(Math.round(86 + ratio * 13));
+      throw new Error(errText);
     }
 
-    const merged = concatBuffers(audioBuffers);
-    const arrayBuf = merged.buffer.slice(
-      merged.byteOffset,
-      merged.byteOffset + merged.byteLength
-    ) as ArrayBuffer;
-    return new Blob([arrayBuf], { type: "audio/mpeg" });
+    setProgress(98);
+    const mp3ArrayBuffer = await res.arrayBuffer();
+    return new Blob([mp3ArrayBuffer], { type: "audio/mpeg" });
   };
 
   const handleTranslateAndGenerate = async () => {
@@ -980,7 +903,7 @@ export default function SubtitleTranslatorPage() {
         targetLang
       );
 
-      // 4. Generating .srt Blob (with timestamps) & AI MP3 voiceover Blob (ONLY clean spoken text)
+      // 4. Generating .srt Blob (with timestamps) & AI MP3 voiceover Blob (ONE clean text request)
       const srtText = buildSrtContent(translatedCues);
       // UTF-8 BOM ensures Urdu, Hindi & Arabic display cleanly in CapCut / Premiere / Notepad
       const srtBlob = new Blob(["\uFEFF" + srtText], {
@@ -988,10 +911,8 @@ export default function SubtitleTranslatorPage() {
       });
       const nextSrtUrl = URL.createObjectURL(srtBlob);
 
-      // Extract ONLY clean spoken words (never SRT numbers, arrows, or timestamps)
-      const spokenTextOnly = extractCleanSpokenText(translatedCues, targetLang);
-
-      const mp3Blob = await generateVoiceoverMp3(spokenTextOnly, selectedVoice);
+      // Pass ONLY the translated cue array — generateVoiceoverMp3 extracts item.translatedText into ONE paragraph
+      const mp3Blob = await generateVoiceoverMp3(translatedCues, selectedVoice);
       const nextAudioUrl = URL.createObjectURL(mp3Blob);
 
       setCues(translatedCues);
@@ -1027,8 +948,7 @@ export default function SubtitleTranslatorPage() {
     setRegeneratingVoice(true);
     setErrorMessage(null);
     try {
-      const spokenTextOnly = extractCleanSpokenText(cues, targetLang);
-      const mp3Blob = await generateVoiceoverMp3(spokenTextOnly, nextVoice);
+      const mp3Blob = await generateVoiceoverMp3(cues, nextVoice);
       const nextAudioUrl = URL.createObjectURL(mp3Blob);
       setAudioBlobUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
