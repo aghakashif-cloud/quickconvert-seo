@@ -412,9 +412,10 @@ async function decodeAudioFallbackTo16kMono(
 }
 
 /**
- * Extracts ONLY the translated text property from the transcript array and joins
- * everything into ONE single, clean continuous paragraph (no SRT indices, no
- * timestamps, no arrows, no newlines, and no artificial choppy punctuation).
+ * Strictly for TTS only (does NOT affect .SRT subtitles):
+ * Extracts ONLY spoken dialogue from the translated cue array, removes all sound
+ * effects / stage directions inside [...] and (...) (e.g. [میوزک], (موسیقی), (آوازیں),
+ * [Music]), strips timestamps/arrows/newlines, and joins into ONE clean paragraph.
  */
 function buildCleanFullTextForTts(transcriptArray: TranslatedCue[]): string {
   const rawJoined = transcriptArray
@@ -424,20 +425,26 @@ function buildCleanFullTextForTts(transcriptArray: TranslatedCue[]): string {
   return rawJoined
     // Remove Whisper control tokens (e.g. <|0.00|>, <|en|>)
     .replace(/<\|[^|]*\|>/g, " ")
+    // Remove all sound effects / cues inside square brackets [...] and full-width brackets
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/[【［〔][^】］〕]*[】］〕]/g, " ")
+    // Remove all sound effects / cues inside parentheses (...) and full-width parentheses
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/（[^）]*）/g, " ")
+    // Remove music note symbols often emitted by Whisper
+    .replace(/[♪♫♬🎵🎶]/g, " ")
     // Remove any SRT timestamp ranges (e.g. 00:00:00,000 --> 00:00:04,500)
     .replace(
       /\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*(?:-->|->|→|-)\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?/g,
       " "
     )
-    // Remove bracketed timestamps (e.g. [00:00], (00:04))
-    .replace(/[\[(]\s*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\s*[\])]/g, " ")
     // Remove standalone timestamps (e.g. 00:00:04,000 or 00:04)
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\b/g, " ")
-    // Remove arrow symbols and newlines/weird control characters
+    // Remove arrow symbols, newlines, and stray bracket/weird characters
     .replace(/-->|->|→/g, " ")
     .replace(/[\r\n\t]+/g, " ")
-    .replace(/[*#_~`^|\\<>]/g, " ")
-    // Collapse multiple spaces into one clean paragraph
+    .replace(/[*#_~`^|\\<>[\]()]/g, " ")
+    // Collapse multiple spaces into one clean continuous dialogue paragraph
     .replace(/\s+/g, " ")
     .trim();
 }
