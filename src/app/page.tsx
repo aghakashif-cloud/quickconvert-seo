@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { Layers, ShieldCheck, Zap, HelpCircle, Sparkles } from "lucide-react";
 import QuickToolNav from "@/components/QuickToolNav";
 import ToolSeoContent from "@/components/ToolSeoContent";
-import FileConverterWorkspace from "./tools/file-converter/FileConverterWorkspace";
+import ClientFileConverter from "@/components/ClientFileConverter";
 
 const homeTitle = "Free Online File Converter & AI Tools - QuickConvert";
 const homeDescription =
@@ -124,7 +124,7 @@ export default function HomePage() {
 
         {/* Centered Active Tool Workspace */}
         <div className="px-4 py-6 sm:px-6 md:p-8 max-w-5xl w-full mx-auto flex-1">
-          <FileConverterWorkspace />
+          <ClientFileConverter />
 
           <ToolSeoContent
             toolName="QuickConvert Universal File Converter"

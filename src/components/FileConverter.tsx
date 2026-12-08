@@ -2,8 +2,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { jsPDF } from "jspdf";
 import mammoth from "mammoth";
@@ -359,19 +358,24 @@ export default function FileConverter({
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
   const [ffmpegLoading, setFfmpegLoading] = useState(false);
   const [ffmpegLog, setFfmpegLog] = useState<string>("");
-  const ffmpegRef = useRef<FFmpeg | null>(null);
+  const ffmpegRef = useRef<FFmpegInstance | null>(null);
   const activeItemIdRef = useRef<string | null>(null);
 
-  // Load FFmpeg WASM on demand
-  const ensureFFmpegLoaded = async (): Promise<FFmpeg> => {
+  // Lazy-load @ffmpeg/ffmpeg & WebAssembly core ONLY when the user converts a video/audio file
+  const ensureFFmpegLoaded = async (): Promise<FFmpegInstance> => {
     if (ffmpegRef.current && ffmpegLoaded) {
       return ffmpegRef.current;
     }
 
     setFfmpegLoading(true);
-    setFfmpegLog("Initializing local FFmpeg WebAssembly engine...");
+    setFfmpegLog("Loading FFmpeg WebAssembly engine on demand...");
 
     try {
+      const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+        import("@ffmpeg/ffmpeg"),
+        import("@ffmpeg/util"),
+      ]);
+
       const ffmpeg = new FFmpeg();
       ffmpegRef.current = ffmpeg;
 
@@ -391,11 +395,18 @@ export default function FileConverter({
         }
       });
 
-      const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
-      await ffmpeg.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
-      });
+      try {
+        await ffmpeg.load({
+          coreURL: "/ffmpeg/ffmpeg-core.js",
+          wasmURL: "/ffmpeg/ffmpeg-core.wasm",
+        });
+      } catch {
+        const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+        await ffmpeg.load({
+          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        });
+      }
 
       setFfmpegLoaded(true);
       setFfmpegLoading(false);
@@ -680,6 +691,7 @@ export default function FileConverter({
   ): Promise<{ url: string; size: number; outputName: string }> => {
     setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
     const ffmpeg = await ensureFFmpegLoaded();
+    const { fetchFile } = await import("@ffmpeg/util");
     activeItemIdRef.current = item.id;
 
     const inputExt = item.file.name.split(".").pop()?.toLowerCase() || "dat";

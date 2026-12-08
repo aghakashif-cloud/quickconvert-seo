@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
 import QuickToolNav from "@/components/QuickToolNav";
-import FileConverterWorkspace from "@/app/tools/file-converter/FileConverterWorkspace";
+import ClientFileConverter from "@/components/ClientFileConverter";
 import {
   CONVERT_PAGE_SLUGS,
   CONVERT_PAGES_DATA,
@@ -118,8 +118,8 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
 
         {/* Main Tool + Unique SEO Content + FAQs */}
         <div className="px-4 py-6 sm:px-6 md:p-8 max-w-5xl w-full mx-auto flex-1 space-y-10">
-          {/* Interactive Converter pre-selected to defaultOutputFormat */}
-          <FileConverterWorkspace
+          {/* Lazy-loaded Client Tool pre-selected to defaultOutputFormat */}
+          <ClientFileConverter
             defaultOutputFormat={pageData.defaultOutputFormat}
             defaultCompressMode={pageData.defaultCompressMode}
           />
