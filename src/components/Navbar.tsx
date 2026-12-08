@@ -14,7 +14,6 @@ import {
   FileText,
   Youtube,
   Sparkles,
-  Minimize2,
   Building2,
   Mail,
   Shield,
@@ -90,7 +89,7 @@ const NAV_CATEGORIES: NavCategory[] = [
         icon: <Film className="w-4 h-4 text-purple-400" />,
       },
       {
-        label: "PDF to Audiobook (TTS)",
+        label: "PDF to Audiobook",
         description: "Listen to any PDF aloud locally with browser Text-to-Speech",
         href: "/tools/pdf-to-audiobook",
         icon: <Headphones className="w-4 h-4 text-cyan-400" />,
@@ -110,66 +109,19 @@ const NAV_CATEGORIES: NavCategory[] = [
     ],
   },
   {
-    title: "Video Tools",
-    items: [
-      {
-        label: "AI Image to Video (B-Roll)",
-        description: "Animate any photo into 3–5s Zoom & Pan B-Roll MP4 locally",
-        href: "/tools/image-to-video",
-        icon: <Clapperboard className="w-4 h-4 text-cyan-400" />,
-      },
-      {
-        label: "AI Video Editor",
-        description: "Auto-edit videos, merge clips, cut silences & generate viral Shorts",
-        href: "/tools/ai-video-editor",
-        icon: <Scissors className="w-4 h-4 text-indigo-400" />,
-      },
-      {
-        label: "Video to GIF Converter",
-        description: "Convert MP4, MOV & WebM clips into animated GIFs",
-        href: "/tools/video-to-gif",
-        icon: <Film className="w-4 h-4 text-purple-400" />,
-      },
-      {
-        label: "Video-to-SEO Generator",
-        description: "Auto-transcribe video into SEO title, tags & 1280×720 HD thumbnail",
-        href: "/tools/video-to-seo",
-        icon: <Wand2 className="w-4 h-4 text-rose-400" />,
-      },
-      {
-        label: "3D Tilt Player",
-        description: "Watch MP4 & WebM videos in an interactive 3D parallax player",
-        href: "/tools/3d-video-player",
-        icon: <MonitorPlay className="w-4 h-4 text-indigo-400" />,
-      },
-    ],
-  },
-  {
     title: "AI Tools",
     items: [
       {
         label: "YouTube AI Studio",
-        description: "Complete SEO descriptions, high-CTR titles & viral tags",
+        description: "Metadata Generator: SEO descriptions, high-CTR titles & viral tags",
         href: "/tools/youtube-ai-studio",
         icon: <Youtube className="w-4 h-4 text-rose-400" />,
-      },
-      {
-        label: "YouTube Thumbnail Downloader",
-        description: "Download HD & 4K YouTube thumbnails (maxresdefault)",
-        href: "/tools/thumbnail-downloader",
-        icon: <ImageDown className="w-4 h-4 text-emerald-400" />,
       },
       {
         label: "YouTube SEO Audit & Analyzer",
         description: "Audit any video URL for a 0-100 SEO score & fixes",
         href: "/tools/youtube-seo-audit",
         icon: <BarChart3 className="w-4 h-4 text-amber-400" />,
-      },
-      {
-        label: "AI Video Editor",
-        description: "Auto-edit videos, merge clips & remove silences/fillers locally",
-        href: "/tools/ai-video-editor",
-        icon: <Scissors className="w-4 h-4 text-indigo-400" />,
       },
       {
         label: "AI Audio/Video Transcriber",
@@ -179,7 +131,7 @@ const NAV_CATEGORIES: NavCategory[] = [
       },
       {
         label: "AI Voiceover Generator",
-        description: "Convert scripts to natural speech & download WebM/MP3 locally",
+        description: "Convert scripts to natural speech & download MP3 locally",
         href: "/tools/ai-voiceover",
         icon: <Volume2 className="w-4 h-4 text-purple-400" />,
       },
@@ -206,6 +158,29 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Turn any 2D photo into an interactive 3D parallax scene with AI",
         href: "/tools/image-to-3d",
         icon: <Box className="w-4 h-4 text-purple-400" />,
+      },
+      {
+        label: "YouTube Thumbnail Downloader",
+        description: "Download HD & 4K YouTube thumbnails (maxresdefault)",
+        href: "/tools/thumbnail-downloader",
+        icon: <ImageDown className="w-4 h-4 text-emerald-400" />,
+      },
+    ],
+  },
+  {
+    title: "Video Tools",
+    items: [
+      {
+        label: "AI Video Editor",
+        description: "Auto-edit videos, merge clips, remove silences & generate viral Shorts",
+        href: "/tools/ai-video-editor",
+        icon: <Scissors className="w-4 h-4 text-indigo-400" />,
+      },
+      {
+        label: "AI Image to Video (B-Roll)",
+        description: "Animate any photo into 3–5s Zoom & Pan B-Roll MP4 locally",
+        href: "/tools/image-to-video",
+        icon: <Clapperboard className="w-4 h-4 text-cyan-400" />,
       },
       {
         label: "3D Tilt Player",
@@ -247,23 +222,6 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Salary & property tax estimator for PK, IN, US, UK & UAE",
         href: "/tools/tax-calculator",
         icon: <Landmark className="w-4 h-4 text-amber-400" />,
-      },
-    ],
-  },
-  {
-    title: "Compress",
-    items: [
-      {
-        label: "Compress Video",
-        description: "Reduce video size with custom bitrate & resolution",
-        href: "/tools/file-converter",
-        icon: <Minimize2 className="w-4 h-4 text-indigo-400" />,
-      },
-      {
-        label: "Compress Image",
-        description: "Optimize PNG, JPG, and WebP with quality slider",
-        href: "/tools/file-converter",
-        icon: <FileImage className="w-4 h-4 text-emerald-400" />,
       },
     ],
   },
