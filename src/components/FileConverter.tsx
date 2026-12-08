@@ -208,7 +208,7 @@ async function detectSmartCategory(
 
   if (
     mime.startsWith("image/") ||
-    ["png", "jpg", "jpeg", "webp", "avif", "bmp", "ico", "gif", "svg"].includes(ext)
+    ["png", "jpg", "jpeg", "webp", "avif", "bmp", "ico", "gif", "svg", "heic", "heif"].includes(ext)
   ) {
     return { category: "image", detectedMime: mime || `image/${ext}`, ext };
   }
@@ -230,9 +230,18 @@ async function detectSmartCategory(
   return { category: "unknown", detectedMime: mime || "unknown", ext };
 }
 
-function getDefaultTargetFormat(category: FileCategory, currentExt: string): string {
+function getDefaultTargetFormat(
+  category: FileCategory,
+  currentExt: string,
+  preferredFormat?: string
+): string {
   const options = FORMAT_OPTIONS[category];
   if (!options || options.length === 0) return "";
+  if (preferredFormat) {
+    const normalized = preferredFormat.trim().toLowerCase();
+    const matched = options.find((o) => o.value === normalized);
+    if (matched) return matched.value;
+  }
   if (category === "image" && currentExt === "png") return "webp";
   if (category === "image" && (currentExt === "jpg" || currentExt === "jpeg")) return "png";
   if (category === "video" && currentExt === "mp4") return "mp3";
@@ -336,7 +345,15 @@ async function encodeICOFromCanvas(sourceCanvas: HTMLCanvasElement): Promise<Blo
   return new Blob([icoBuffer], { type: "image/x-icon" });
 }
 
-export default function FileConverter() {
+export interface FileConverterProps {
+  defaultOutputFormat?: string;
+  defaultCompressMode?: boolean;
+}
+
+export default function FileConverter({
+  defaultOutputFormat,
+  defaultCompressMode = false,
+}: FileConverterProps = {}) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [isBatchRunning, setIsBatchRunning] = useState(false);
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
@@ -393,38 +410,45 @@ export default function FileConverter() {
   };
 
   // Smart Dropzone Handler
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    const newItems: QueueItem[] = [];
+  const onDrop = useCallback(
+    async (acceptedFiles: File[]) => {
+      const newItems: QueueItem[] = [];
 
-    for (const file of acceptedFiles) {
-      const { category, detectedMime, ext } = await detectSmartCategory(file);
-      newItems.push({
-        id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        file,
-        detectedMime,
-        category,
-        targetFormat: getDefaultTargetFormat(category, ext),
-        showAdvanced: false,
-        advanced: {
-          quality: 92,
-          resizeWidth: "",
-          resizeHeight: "",
-          resolution: "original",
-          bitrate: "auto",
-          trimStart: "",
-          trimEnd: "",
-        },
-        status: category === "unknown" ? "error" : "idle",
-        progress: 0,
-        errorMessage:
-          category === "unknown"
-            ? "Unsupported file format. Please drop an Image, Video, Audio, PDF, or Document."
-            : undefined,
-      });
-    }
+      for (const file of acceptedFiles) {
+        const { category, detectedMime, ext } = await detectSmartCategory(file);
+        newItems.push({
+          id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          file,
+          detectedMime,
+          category,
+          targetFormat: getDefaultTargetFormat(
+            category,
+            ext,
+            defaultOutputFormat
+          ),
+          showAdvanced: defaultCompressMode,
+          advanced: {
+            quality: defaultCompressMode ? 78 : 92,
+            resizeWidth: "",
+            resizeHeight: "",
+            resolution: "original",
+            bitrate: defaultCompressMode ? "2M" : "auto",
+            trimStart: "",
+            trimEnd: "",
+          },
+          status: category === "unknown" ? "error" : "idle",
+          progress: 0,
+          errorMessage:
+            category === "unknown"
+              ? "Unsupported file format. Please drop an Image, Video, Audio, PDF, or Document."
+              : undefined,
+        });
+      }
 
-    setQueue((prev) => [...prev, ...newItems]);
-  }, []);
+      setQueue((prev) => [...prev, ...newItems]);
+    },
+    [defaultOutputFormat, defaultCompressMode]
+  );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -1485,11 +1509,17 @@ export default function FileConverter() {
       </div>
 
       {/* Prominent Zero-Upload Security Trust Banner */}
-      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3.5 flex items-center justify-center gap-2.5 text-center shadow-sm">
+      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3.5 flex flex-wrap items-center justify-center gap-2.5 text-center shadow-sm">
         <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 hidden sm:inline" />
         <p className="text-xs md:text-sm font-medium text-emerald-400">
           🔒 100% Secure: Your files never leave your device. All conversions happen locally in your browser, not on our servers.
         </p>
+        {defaultOutputFormat && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-200 border border-indigo-500/40">
+            <Sparkles className="w-3 h-3 text-indigo-300" />
+            Default Output: {defaultOutputFormat.toUpperCase()}
+          </span>
+        )}
       </div>
 
       {/* Universal Drag & Drop Zone */}

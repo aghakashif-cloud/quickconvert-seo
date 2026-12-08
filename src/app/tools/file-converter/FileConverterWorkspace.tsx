@@ -14,6 +14,19 @@ const FileConverter = dynamic(() => import("@/components/FileConverter"), {
   ),
 });
 
-export default function FileConverterWorkspace() {
-  return <FileConverter />;
+interface FileConverterWorkspaceProps {
+  defaultOutputFormat?: string;
+  defaultCompressMode?: boolean;
+}
+
+export default function FileConverterWorkspace({
+  defaultOutputFormat,
+  defaultCompressMode,
+}: FileConverterWorkspaceProps = {}) {
+  return (
+    <FileConverter
+      defaultOutputFormat={defaultOutputFormat}
+      defaultCompressMode={defaultCompressMode}
+    />
+  );
 }

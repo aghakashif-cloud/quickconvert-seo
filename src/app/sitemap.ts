@@ -1,8 +1,18 @@
 import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "@/lib/blogData";
+import { CONVERT_PAGE_SLUGS } from "@/lib/convertPagesData";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://www.quickconvertseo.com";
+
+  const convertEntries: MetadataRoute.Sitemap = CONVERT_PAGE_SLUGS.map(
+    (slug) => ({
+      url: `${baseUrl}/convert/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    })
+  );
 
   const blogEntries: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
     url: `${baseUrl}/blog/${post.slug.split("?")[0]}`,
@@ -150,6 +160,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    ...convertEntries,
     {
       url: `${baseUrl}/blog`,
       lastModified: new Date(),
