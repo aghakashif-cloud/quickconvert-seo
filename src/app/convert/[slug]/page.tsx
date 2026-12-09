@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
 import ClientFileConverter from "@/components/ClientFileConverter";
+import MoreToolsStrip from "@/components/MoreToolsStrip";
 import {
   CONVERT_PAGE_SLUGS,
   CONVERT_PAGES_DATA,
@@ -274,6 +275,9 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
               </div>
             </section>
           )}
+
+          {/* Subtle More Tools Strip */}
+          <MoreToolsStrip />
         </div>
       </main>
     </div>

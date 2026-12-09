@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Layers, ShieldCheck, Zap, HelpCircle, Sparkles } from "lucide-react";
-import QuickToolNav from "@/components/QuickToolNav";
+import MoreToolsStrip from "@/components/MoreToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import ClientFileConverter from "@/components/ClientFileConverter";
 
@@ -97,25 +97,21 @@ export default function HomePage() {
 
       {/* Main Full-Width Content Area */}
       <main className="w-full flex-1 flex flex-col min-w-0">
-        {/* Centered Workspace Sub-Header Bar */}
+        {/* Centered Workspace Sub-Header Bar — Converter Appears Immediately Below H1 */}
         <div className="border-b border-slate-800/80 bg-slate-950/60">
-          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4">
-            <div className="flex flex-col gap-4 w-full min-w-0">
-              <div className="flex flex-col gap-2 min-w-0 w-full">
-                <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-indigo-400 leading-snug">
-                  <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
-                  <span className="break-words">
-                    Tool 01 / Local Browser Media &amp; Document Studio
-                  </span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
-                  Universal Client-Side File Converter
-                </h1>
-              </div>
-
-              {/* Clean Route Quick Tool Switcher with active pathname highlighting */}
-              <QuickToolNav />
+          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-2">
+            <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-indigo-400 leading-snug">
+              <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
+              <span className="break-words">
+                100% Client-Side Local Browser Media &amp; Document Studio
+              </span>
             </div>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
+              Universal Client-Side File Converter
+            </h1>
+            <p className="text-sm sm:text-base text-slate-400 max-w-3xl leading-relaxed">
+              Convert videos, audio, images, and PDFs locally inside your browser—100% secure with zero server uploads.
+            </p>
           </div>
         </div>
 
@@ -302,6 +298,9 @@ export default function HomePage() {
               ))}
             </div>
           </section>
+
+          {/* Subtle More Tools Strip */}
+          <MoreToolsStrip />
         </div>
       </main>
     </div>
