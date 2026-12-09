@@ -41,6 +41,21 @@ const nextConfig: NextConfig = {
         destination: "/convert/video-to-gif",
         statusCode: 301,
       },
+      {
+        source: "/blog/how-to-convert-heic-to-jpg-for-free-iphone-to-windows-mac",
+        destination: "/blog/why-is-my-iphone-photo-heic-and-how-to-convert-to-jpg-free",
+        statusCode: 301,
+      },
+      {
+        source: "/blog/how-to-compress-video-for-whatsapp-status-under-30-seconds",
+        destination: "/blog/how-to-compress-video-files-for-whatsapp-and-discord-without-losing-quality",
+        statusCode: 301,
+      },
+      {
+        source: "/blog/how-to-spy-on-your-competitors-youtube-tags-for-free",
+        destination: "/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them",
+        statusCode: 301,
+      },
     ];
   },
   async headers() {

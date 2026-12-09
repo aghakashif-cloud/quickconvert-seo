@@ -52,7 +52,7 @@ export const BLOG_POSTS: BlogPost[] = [
     title: "How to Translate Video Subtitles and Generate AI Voiceovers for Free",
     metaTitle: "Translate Video Subtitles & AI Voiceovers Free (SRT)",
     metaDescription:
-      "Learn how to translate video subtitles into Urdu, Hindi, Arabic, English, or Spanish (.srt) and generate a free AI voiceover (.mp3) right in your browser for CapCut.",
+      "Translate video subtitles to Urdu, Hindi, Arabic, English, or Spanish (.srt) and generate a free AI voiceover (.mp3) in your browser for CapCut.",
     excerpt:
       "Want to dub your YouTube tutorials, Reels, or documentaries into Urdu, Hindi, Arabic, or Spanish without paying $30/month for cloud dubbing apps? Follow this step-by-step workflow to generate synced .SRT subtitles and an AI MP3 voiceover free in your browser.",
     focusKeywords: [
@@ -169,7 +169,7 @@ export const BLOG_POSTS: BlogPost[] = [
     title: "How to Generate AI Voiceovers for Free (No Sign-Up Required)",
     metaTitle: "Generate AI Voiceovers Free (No Sign-Up) | QuickConvert",
     metaDescription:
-      "Turn any script into natural speech with our free AI voiceover generator. 100% browser-based text to speech online with WebM/MP3 recording and zero logins.",
+      "Turn any script into natural speech with our free AI voiceover generator. 100% browser-based text to speech online with MP3 download, no logins.",
     excerpt:
       "Tired of paying monthly character fees on ElevenLabs or struggling with noisy home microphones? Learn how to turn any script into a crisp voiceover 100% locally in your browser using our free Text-to-Speech generator—no sign-up required.",
     focusKeywords: [
@@ -320,9 +320,9 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-create-ai-b-roll-from-images-for-free-no-watermarks",
     title: "How to Create AI B-Roll from Images for Free (No Watermarks)",
-    metaTitle: "Create AI B-Roll from Images Free (No Watermarks) | QuickConvert",
+    metaTitle: "AI Image to Video B-Roll Free | QuickConvert",
     metaDescription:
-      "Convert image to video free in your browser with our AI B-roll generator. Animate photos with smooth Zoom, Pan, and Ken Burns motion into HD MP4 clips—100% private and watermark-free.",
+      "Convert images to HD MP4 B-roll free in your browser. Animate photos with smooth Zoom, Pan, and Ken Burns motion—100% private and watermark-free.",
     excerpt:
       "Struggling to find copyright-free B-roll footage that actually matches your YouTube script? Learn how to turn Midjourney art, Unsplash photos, or phone shots into smooth 3–5 second MP4 B-roll videos 100% locally in your browser.",
     focusKeywords: [
@@ -573,7 +573,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-remove-image-background-for-free-without-photoshop",
     title:
       "How to Remove Image Background in Full HD for Free (No Login, No Watermark, 100% Private)",
-    metaTitle: "Remove Image Background in Full HD Free (No Login) | QuickConvert",
+    metaTitle: "Remove Image Background in Full HD Free | QuickConvert",
     metaDescription:
       "Escape 500px blurry paywalls. Remove photo backgrounds in full HD for free without Photoshop, login, or server uploads—and export crisp PNG/JPG locally.",
     excerpt:
@@ -692,9 +692,9 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-auto-edit-videos-and-remove-silences-for-free",
     title: "How to Auto-Edit Videos for Free (Remove Silences & Merge Clips)",
-    metaTitle: "Auto-Edit Videos Free: Remove Silences & Merge Clips | QuickConvert",
+    metaTitle: "Auto-Edit Videos & Remove Silences Free | QuickConvert",
     metaDescription:
-      "Use our free browser-based AI video editor to merge multiple video clips, remove silence from video, and cut filler words (um, uh) with zero watermarks or uploads.",
+      "Use our free browser AI video editor to merge clips, remove silence from video, and cut filler words (um, uh) with zero watermarks or uploads.",
     excerpt:
       "Tired of spending hours stitching together 15 raw clips and manually slicing out awkward pauses and 'um' or 'uh' filler words? Discover how our free, privacy-first browser AI video editor merges clips and auto-cuts silences in minutes.",
     focusKeywords: [
@@ -852,132 +852,12 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "how-to-compress-video-for-whatsapp-status-under-30-seconds",
-    title: "How to Compress Video for WhatsApp Status (Under 30 Seconds)",
-    metaTitle: "Compress Video for WhatsApp Status (<30s) | QuickConvert",
-    metaDescription:
-      "Learn WhatsApp Status video duration & size limits. Trim and compress HD videos under 30 seconds free in your browser without losing quality.",
-    excerpt:
-      "Tired of WhatsApp Status chopping your favorite moment in half or turning crisp phone footage into blurry pixel soup? Learn WhatsApp's exact Status size and duration rules—and how to trim and compress clips cleanly under 30 seconds for free.",
-    focusKeywords: [
-      "compress video for whatsapp",
-      "whatsapp status size limit",
-      "compress video for whatsapp status",
-      "trim video under 30 seconds",
-    ],
-    category: "Trending • Video Compression",
-    trending: true,
-    readTime: "7 min read",
-    publishedAt: "November 28, 2026",
-    author: "QuickConvert Editorial Team",
-    coverImage: {
-      src: "/images/blog/whatsapp-status-limits-hero.svg",
-      alt: "WhatsApp Status video specifications showing 30-second duration sweet spot, 16MB file size cap, 9:16 vertical framing, and 720p H.264 MP4 at 2 to 2.5 Mbps",
-      caption:
-        "WhatsApp Status technical sweet spot: pre-trimming under 30 seconds and exporting 720p H.264 MP4 under 12MB stops WhatsApp's harsh mobile re-encoder.",
-    },
-    sections: [
-      {
-        heading: "Why WhatsApp Status Ruins Sharp Videos (And How Its Current Limits Work)",
-        paragraphs: [
-          "Almost everyone has experienced the frustration of filming a gorgeous sunset, a wedding highlight, a product promo, or a concert clip in 4K on a modern smartphone—only to upload it to WhatsApp Status and watch the video turn into a muddy, pixelated mess the moment it goes live. Even worse, if your clip runs slightly past WhatsApp's Status duration cutoff, the app abruptly slices off the punchline or forces you to post awkward back-to-back segments that viewers tap right past.",
-          "The culprit is not your phone camera—it is WhatsApp's aggressive automatic server compression. Because billions of Status updates are viewed daily over mixed 4G and Wi-Fi connections worldwide, WhatsApp enforces strict guardrails on file weight, video codec, and clip length. Whenever you hand WhatsApp an oversized 120MB raw 4K recording straight from your camera roll, WhatsApp panics and crushes the bitrate down to a tiny fraction on the fly, smearing faces, fine text overlays, and fast motion into blocky artifacts.",
-          "Before you touch any setting, understanding WhatsApp Status's exact technical limits lets you beat the algorithm at its own game:",
-        ],
-        subSections: [
-          {
-            subheading: "WhatsApp Status Duration, Size, and Codec Rules Explained",
-            paragraphs: [
-              "While WhatsApp has gradually rolled out 60-second Status support on newer app builds, keeping your video under 30 seconds remains the golden rule for sharp visual quality and higher completion rates—because every extra second spreads your file-size budget thinner:",
-            ],
-            bullets: [
-              "WhatsApp Status Size Limit (16 MB Ceiling): Standard video uploads in WhatsApp Status are capped around 16 MB. Aiming for 6 MB to 12 MB gives you crisp clarity while preventing WhatsApp from applying heavy emergency downscaling.",
-              "Duration Sweet Spot (Under 30 Seconds): Even when 60-second Status uploads are enabled on your account, a tight 15-to-29-second highlight packs twice as much bitrate detail into every frame and works reliably across every older and newer Android or iPhone device.",
-              "Ideal Resolution & Aspect Ratio: Vertical 9:16 video at 720p (720x1280) or clean 1080p (1080x1920) fills the smartphone screen edge to edge without ugly black bars. Uploading raw 4K (2160x3840) wastes four times the pixels only to get harshly downscaled anyway.",
-              "Safest Container & Codec: Standard H.264 MP4 with AAC audio is WhatsApp's native favorite. Raw iPhone HEVC (.MOV), MKV, or WebM recordings often trigger extra re-encoding passes that soften sharpness.",
-            ],
-          },
-        ],
-      },
-      {
-        heading: "Real-World Test: Shrinking a 142MB 4K Phone Clip to a 7.9MB Status Video",
-        image: {
-          src: "/images/blog/whatsapp-status-trim-compress.svg",
-          alt: "Real benchmark comparing a raw 52-second 142MB 4K phone video against a locally trimmed 28-second 7.9MB 720p H.264 MP4 ready for WhatsApp Status",
-          caption:
-            "Hands-on test: trimming 24 unused seconds and compressing locally to 720p at 2.2 Mbps cuts file weight by 94% while preserving crisp skin tones and captions.",
-        },
-        paragraphs: [
-          "To verify the cleanest workflow before writing this guide, we tested a real 52-second vertical 4K 60fps clip recorded outdoors on an iPhone. Straight off the camera roll, the .MOV file weighed a massive 142 MB. When we posted it directly to WhatsApp Status without preparation, WhatsApp chopped the clip, dropped the visual detail heavily around moving leaves and text signs, and took nearly 40 seconds to finish uploading over mobile data.",
-          "Next, we dropped the exact same 142 MB file into QuickConvert's local [Free Video Compressor](/tools/file-converter). We set Trim Start to 00:00:05 and Trim End to 00:00:33 to isolate the best 28-second highlight, switched output format to MP4 (H.264 Universal), scaled resolution down from 4K to crisp 720p, and chose a clean 2 Mbps bitrate. In seconds, the file dropped from 142 MB down to just 7.9 MB—a 94% reduction!",
-          "When we uploaded that 7.9 MB MP4 to WhatsApp Status and compared both versions side by side on an OLED phone screen, the difference was night and day. Faces looked clean, on-screen captions stayed razor sharp, colors remained punchy, and the Status published in under two seconds. For broader chat limits—including Discord's 10 MB cap—you can also read our companion guide on [how to compress video files for WhatsApp and Discord](/blog/how-to-compress-video-files-for-whatsapp-and-discord-without-losing-quality).",
-        ],
-      },
-      {
-        heading: "Step-by-Step: How to Trim and Compress a Video for WhatsApp Status Free",
-        paragraphs: [
-          "Unlike cloud video websites that force you to upload personal family videos or business promos to remote servers and stamp ugly watermarks in the corner, our [Universal File Converter & Video Compressor](/tools/file-converter) runs real FFmpeg WebAssembly 100% locally inside your web browser. Zero bytes leave your phone or laptop—learn why local browser tools protect your privacy in our breakdown of [the hidden dangers of free online file converters](/blog/hidden-dangers-of-free-online-file-converters-privacy-alert).",
-          "Follow these five quick steps to get a razor-sharp WhatsApp Status under 30 seconds:",
-        ],
-        numberedList: [
-          "Open our [Free Video Compressor](/tools/file-converter) in Chrome, Safari, Edge, or Firefox on your laptop or smartphone—no sign-up, app install, or watermark.",
-          "Drag and drop your raw MP4, MOV, MKV, or WebM video into the upload zone (or tap Browse Files on mobile). Because the file loads strictly inside local memory, even a 200 MB clip opens right away without waiting for an upload bar.",
-          "Confirm MP4 (H.264 Universal) is selected in the Convert to menu so WhatsApp recognizes the stream natively with minimal re-encoding.",
-          "Click the Advanced button on your file row to set exact Status parameters: enter Trim Start and Trim End timestamps spanning 29 seconds or less (for example, 00:00:04 to 00:00:32), select 720p resolution (ideal for phones), and choose 2 Mbps or Auto bitrate.",
-          "Click Convert, watch the local progress bar hit 100%, confirm your new compressed size sits cleanly below 16 MB (ideally 6 MB to 12 MB), and tap Download .MP4 to post directly to WhatsApp Status.",
-        ],
-        ctaLink: {
-          text: "Trim & Compress Your WhatsApp Status Video Free",
-          href: "/tools/file-converter",
-        },
-      },
-      {
-        heading: "5 Pro Tricks to Stop WhatsApp From Making Your Status Blurry",
-        paragraphs: [
-          "Even after compressing your video under 16 MB, five simple creator habits help you preserve maximum crispness every time you post:",
-        ],
-        subSections: [
-          {
-            subheading: "Bonus Trick: Send Yourself the Clean File Before Posting",
-            paragraphs: [
-              "If you compress your video on a laptop using QuickConvert, transfer the finished MP4 to your phone via AirDrop, Google Drive, USB cable, or WhatsApp's Document attachment option (never normal gallery chat, which compresses the video a second time before you even reach the Status screen!). Keeping it down to a single clean encode ensures your Status stays noticeably sharper than your friends' uploads.",
-            ],
-          },
-        ],
-        bullets: [
-          "Trim before you compress: Cutting 20 wasted seconds off a 50-second recording lets you allocate nearly double the bitrate to the actual highlight while still landing under 10 MB.",
-          "Avoid adding ultra-thin small fonts: Fast compression blurs hairline fonts first. Use bold sans-serif text with strong contrast if you add captions or promo prices.",
-          "Turn off HDR / Dolby Vision for quick Status clips: High-bit-depth HDR footage sometimes looks washed out or overly bright after WhatsApp converts it to standard SDR color space; standard H.264 MP4 keeps skin tones natural.",
-          "Need a 4-second silent promo loop instead of a full Status video? Convert your highlight into a snappy looping animation locally with our [Video to GIF Converter](/convert/video-to-gif) (see our [free Video to GIF guide](/blog/how-to-convert-video-to-gif-online-for-free)), or check our [email video compression cheat sheet](/blog/how-to-compress-video-files-without-losing-quality-free-guide) when sharing longer client demos.",
-          "Want your Status clips to stand out with eye-catching motion? Preview and record interactive depth clips right in your browser using our free [3D Tilt Video Player](/tools/3d-video-player).",
-        ],
-      },
-    ],
-    faqs: [
-      {
-        question: "What is the current WhatsApp Status video size and duration limit?",
-        answer:
-          "WhatsApp enforces a strict 16 MB file size ceiling on standard Status video uploads and traditionally trims clips at 30 seconds (with newer app updates rolling out up to 60 seconds in many regions). Keeping your video under 30 seconds and between 6 MB and 12 MB in 720p H.264 MP4 delivers the sharpest playback across every device.",
-      },
-      {
-        question: "Why does my crisp 4K video look blurry as soon as I upload it to WhatsApp Status?",
-        answer:
-          "WhatsApp cannot stream 150 MB 4K recordings to every viewer on mobile data, so its servers aggressively downscale and re-encode oversized files on the fly. Pre-trimming your clip under 30 seconds and compressing it locally to clean 720p H.264 MP4 at 2 Mbps avoids harsh emergency compression and keeps faces and text sharp.",
-      },
-      {
-        question: "Are my personal videos uploaded to a server when I compress them on QuickConvert?",
-        answer:
-          "No, never. Our Video Compressor runs FFmpeg WebAssembly 100% locally inside your web browser memory. Your private family clips, travel videos, and business promos never leave your device, carry zero watermarks, and clear from memory the instant you close the tab.",
-      },
-    ],
-  },
-  {
     slug: "why-is-my-iphone-photo-heic-and-how-to-convert-to-jpg-free",
     title:
       "Why Won't My iPhone HEIC Photos Open on Windows 11? (How to Batch Convert HEIC to JPG Free Without Uploading)",
-    metaTitle: "Fix iPhone HEIC Photos Not Opening on Windows 11 Free | QuickConvert",
+    metaTitle: "Fix iPhone HEIC Photos on Windows 11 Free | QuickConvert",
     metaDescription:
-      "Tired of the Windows 11 HEVC codec paywall or 'Invalid File Format .HEIC' portal errors? Batch convert iPhone HEIC photos to JPG free & privately in your browser.",
+      "Fix Windows 11 HEVC paywalls and .HEIC upload errors. Batch convert iPhone HEIC photos to JPG free & privately in your browser with zero uploads.",
     excerpt:
       "Staring at a blank Windows 11 Photos screen asking you to pay for HEVC Video Extensions—or blocked by an 'Unsupported .HEIC file' error on a visa or job portal? Here is why Apple uses HEIC, how to batch convert to JPG without uploading, and how to turn HEIC off permanently.",
     focusKeywords: [
@@ -1035,10 +915,10 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step-by-Step: How to Batch Convert iPhone HEIC to JPG Free Without Uploading",
         paragraphs: [
-          "You do not need to buy Microsoft Store codecs or install sketchy desktop trialware just to open your own iPhone pictures. Our [Free Image & File Converter](/tools/file-converter) processes batches locally inside your browser tab with **zero uploads, zero file caps, and zero watermarks**:",
+          "You do not need to buy Microsoft Store codecs or install sketchy desktop trialware just to open your own iPhone pictures. Our [Free Image & File Converter](/convert/heic-to-jpg) processes batches locally inside your browser tab with **zero uploads, zero file caps, and zero watermarks**:",
         ],
         numberedList: [
-          "Open our [Free Image Converter](/tools/file-converter) in Chrome, Edge, Safari, or Firefox on your Windows 11 PC, Mac, iPhone, or Android device—no account login required.",
+          "Open our [Free Image Converter](/convert/heic-to-jpg) in Chrome, Edge, Safari, or Firefox on your Windows 11 PC, Mac, iPhone, or Android device—no account login required.",
           "Drag and drop a single `.HEIC` picture or highlight an entire folder of 20+ iPhone photos via **Browse Files** to batch convert them together in one shot.",
           "Choose **JPG / JPEG** in the **Convert to** dropdown menu (or select **WebP** if you are optimizing photos for a fast WordPress or Shopify blog—compare real file sizes in our [PNG vs. JPG vs. WebP vs. AVIF speed benchmark](/blog/png-vs-jpg-vs-webp-vs-avif-image-formats-explained)).",
           "Optional size & quality tuning: click **Advanced** to dial **JPEG Quality** between **85% and 92%** (visually identical to the original HEIC without bloated megabytes) or resize 48MP photos down to 1920px wide so government portals under a 2 MB cap accept them immediately.",
@@ -1046,13 +926,13 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Batch Convert iPhone HEIC to JPG Free Now",
-          href: "/tools/file-converter",
+          href: "/convert/heic-to-jpg",
         },
       },
       {
         heading: "How to Stop Your iPhone From Saving HEIC Files Permanently (2 Built-In iOS Fixes)",
         paragraphs: [
-          "Once you have converted your current batch locally, you can configure iOS in ten seconds so you never fight a Windows 11 `.HEIC` error again. (For detailed USB cable transfer troubleshooting, also check our [Windows & Mac iPhone transfer guide](/blog/how-to-convert-heic-to-jpg-for-free-iphone-to-windows-mac).)",
+          "Once you have converted your current batch locally, you can configure iOS in ten seconds so you never fight a Windows 11 `.HEIC` error again. (For detailed USB cable transfer troubleshooting, also check our [Windows & Mac iPhone transfer guide](/blog/why-is-my-iphone-photo-heic-and-how-to-convert-to-jpg-free).)",
         ],
         subSections: [
           {
@@ -1159,7 +1039,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             subheading: "5. Competitor Intelligence & YouTube SEO Audit Tool",
             paragraphs: [
-              "Guessing keywords in a vacuum is the slowest way to rank. Before filming or right after publishing, paste any top-ranking competitor URL (or your own live video link) into our [YouTube SEO Audit Tool](/tools/youtube-seo-audit) to extract every hidden keyword tag, grade your title and description on a 0-to-100 AI scorecard, and spot missing chapter timestamps or weak metadata gaps. Pair it with our [YouTube Thumbnail Downloader](/tools/thumbnail-downloader) to study top niche visuals side by side—see our step-by-step guide on [how to spy on competitor YouTube tags for free](/blog/how-to-spy-on-your-competitors-youtube-tags-for-free).",
+              "Guessing keywords in a vacuum is the slowest way to rank. Before filming or right after publishing, paste any top-ranking competitor URL (or your own live video link) into our [YouTube SEO Audit Tool](/tools/youtube-seo-audit) to extract every hidden keyword tag, grade your title and description on a 0-to-100 AI scorecard, and spot missing chapter timestamps or weak metadata gaps. Pair it with our [YouTube Thumbnail Downloader](/tools/thumbnail-downloader) to study top niche visuals side by side—see our step-by-step guide on [how to spy on competitor YouTube tags for free](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
             ],
           },
         ],
@@ -1252,7 +1132,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How to See the Tags on a YouTube Video in Under 10 Seconds",
         paragraphs: [
-          "You could right-click a YouTube page, open View Page Source, press Ctrl+F, and hunt through messy code for the word keywords—but that is slow and does not work well on mobile phones. A much faster way is using our free [YouTube SEO Audit Tool](/tools/youtube-seo-audit), which pulls the hidden tags and checks the whole video's SEO health in one clean screen. If you want even more competitive research ideas, we also wrote a full walkthrough on [how to spy on your competitors' YouTube tags for free](/blog/how-to-spy-on-your-competitors-youtube-tags-for-free).",
+          "You could right-click a YouTube page, open View Page Source, press Ctrl+F, and hunt through messy code for the word keywords—but that is slow and does not work well on mobile phones. A much faster way is using our free [YouTube SEO Audit Tool](/tools/youtube-seo-audit), which pulls the hidden tags and checks the whole video's SEO health in one clean screen. If you want even more competitive research ideas, we also wrote a full walkthrough on [how to spy on your competitors' YouTube tags for free](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
           "Here is the exact step-by-step routine we use before filming or publishing a new video:",
         ],
         numberedList: [
@@ -1664,9 +1544,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-calculate-income-tax-and-property-tax-easily-2024-2025",
     title:
       "Monthly Salary to Take-Home Pay & Property Tax Calculator 2026: Progressive Slabs for Pakistan, India, US, UK & UAE",
-    metaTitle: "Salary Take-Home Pay & Property Tax Calculator 2026 | QuickConvert",
+    metaTitle: "Salary & Property Tax Calculator 2026 | QuickConvert",
     metaDescription:
-      "Convert gross monthly salary into net take-home pay using progressive tax slabs and estimate annual residential property tax for Pakistan, India, US, UK & UAE free.",
+      "Calculate monthly salary take-home pay using progressive slabs and estimate annual property tax for Pakistan, India, US, UK & UAE free online.",
     excerpt:
       "Stop multiplying your entire paycheck by your highest tax bracket! Learn how progressive salaried tax slabs actually work, estimate annual property tax reserves, and calculate net take-home pay privately in seconds for Pakistan, India, the US, the UK, and the UAE.",
     focusKeywords: [
@@ -1790,9 +1670,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-turn-any-image-into-3d-free-private",
     title:
       "How to Turn Any 2D Photo Into an Interactive 3D Parallax Depth Video Free in Browser (No Blender or Upload)",
-    metaTitle: "Turn 2D Photo Into 3D Parallax Depth Video Free | QuickConvert",
+    metaTitle: "Turn 2D Photo Into 3D Parallax Video | QuickConvert",
     metaDescription:
-      "Generate a real AI depth map and interactive 3D parallax video from any 2D photo locally in your browser using Depth Anything & Three.js—no Blender, credits, or uploads.",
+      "Generate an AI depth map and 3D parallax video from any 2D photo locally in your browser with Depth Anything & Three.js—no Blender or uploads.",
     excerpt:
       "Want to convert a flat portrait, product shot, or travel photo into a smooth 3D parallax animation or grayscale depth map without paying for LeiaPix/Immersity AI credits or learning Blender? Follow our 100% browser-based guide.",
     focusKeywords: [
@@ -2016,9 +1896,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-merge-multiple-images-into-one-jpg-or-pdf-free-private",
     title:
       "How to Combine Front & Back ID Card Photos or Long Chat Screenshots Into One Printable JPG or PDF Free (Offline Privacy)",
-    metaTitle: "Combine ID Photos & Screenshots Into One JPG or PDF Free | QuickConvert",
+    metaTitle: "Merge ID Photos & Screenshots to JPG/PDF | QuickConvert",
     metaDescription:
-      "Never upload passport scans or ID cards to cloud joiners. Stitch chat screenshots into one long JPG or pack front-and-back ID photos into a single PDF 100% locally.",
+      "Never upload passport scans or ID cards to cloud joiners. Stitch chat screenshots into one JPG or pack ID photos into one PDF 100% locally.",
     excerpt:
       "Blocked by a government, bank, or university portal that only accepts ONE single file for front-and-back ID card scans—or trying to stitch six WhatsApp screenshots into one clean scroll? Combine JPG, PNG, and WebP images into a single JPG or multi-page PDF locally in 2 seconds.",
     focusKeywords: [
@@ -2319,7 +2199,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Simple Everyday Habits to Keep Your Files Safe Online",
         paragraphs: [
-          "Whether you are sending tax records to an accountant, shrinking a work video for email (see our [free video compression guide](/blog/how-to-compress-video-files-without-losing-quality-free-guide)), or transcribing private voice memos with our local [AI Audio/Video Transcriber](/tools/ai-transcriber), four quick habits protect you every time:",
+          "Whether you are sending tax records to an accountant, shrinking a work video for email (see our [free video compression guide](/blog/how-to-compress-video-files-for-free-without-losing-quality)), or transcribing private voice memos with our local [AI Audio/Video Transcriber](/tools/ai-transcriber), four quick habits protect you every time:",
         ],
         bullets: [
           "Never upload identity documents, signed contracts, or bank statements to server-based free websites—always stick to verified client-side browser tools.",
@@ -2348,107 +2228,6 @@ export const BLOG_POSTS: BlogPost[] = [
         question: "Are my confidential PDFs safe when converting PDF to Word, Excel, or Audiobook on QuickConvert?",
         answer:
           "Completely safe. Whether you extract text into Word (DOCX), build Excel spreadsheets, merge multiple PDFs, or listen to a report in our PDF to Audiobook Reader, every byte stays strictly inside temporary browser memory and vanishes the moment you close the tab.",
-      },
-    ],
-  },
-  {
-    slug: "how-to-spy-on-your-competitors-youtube-tags-for-free",
-    title: "How to Spy on Your Competitors' YouTube Tags for Free",
-    metaTitle: "Extract Competitor YouTube Tags for Free | QuickConvert",
-    metaDescription:
-      "Learn how to extract hidden YouTube tags from top-ranking competitor videos for free using our YouTube SEO Audit tool to decode their SEO strategy.",
-    excerpt:
-      "Tired of watching smaller competing channels rank #1 on your favorite YouTube topics? Learn our step-by-step method to extract hidden competitor tags free and turn those clues into smarter uploads.",
-    focusKeywords: [
-      "extract YouTube tags",
-      "find competitor tags",
-      "YouTube tag extractor free",
-      "YouTube SEO audit tool",
-    ],
-    category: "YouTube SEO Strategies",
-    readTime: "7 min read",
-    publishedAt: "November 24, 2026",
-    author: "QuickConvert Editorial Team",
-    coverImage: {
-      src: "/images/blog/competitor-youtube-tags-hero.svg",
-      alt: "Workflow diagram showing how to paste a top-ranking competitor YouTube URL into QuickConvert YouTube SEO Audit to extract hidden tags and spot SEO gaps",
-      caption:
-        "Reverse-engineer top-performing small channels: extract hidden keyword tags, check their AI SEO score, and fill missing chapters or hooks.",
-    },
-    sections: [
-      {
-        heading: "Why Studying Competitor Tags Gives Small Channels an Unfair Advantage",
-        paragraphs: [
-          "Every growing YouTube creator hits this puzzling moment: you publish a crisp, helpful video on a searchable topic, yet a smaller channel with half your subscribers sits comfortably at #1 in search and pulls steady views from the Suggested Videos sidebar. Looking at their watch page only shows their title and description—YouTube hides their keyword tags from normal viewers.",
-          "While tags alone will never fix a boring hook or weak retention, extracting competitor tags is like peeking at a winning creator's keyword notebook. When we audit channels across tech tutorials, cooking, and personal finance, competitor tags consistently uncover three practical insights: the exact wording real viewers search, helpful spelling variations, and related sub-topics that tell YouTube which channels to recommend a video beside.",
-        ],
-      },
-      {
-        heading: "A Real-World Example: Turning 3 Competitor Audits Into a Better Video Plan",
-        paragraphs: [
-          "Suppose you run a tech tutorial channel and want to film a video about speeding up a slow Windows 11 laptop. Instead of guessing keywords off the top of your head, you audit the top three recent videos ranking for that topic. You notice a clear pattern right away: all three winning videos include specific phrases like fix 100 disk usage windows 11, disable startup apps windows 11, and make old laptop faster 2026—while none of them wrote a clear chapter breakdown in their description.",
-          "In five minutes of free research, you just discovered the exact pain points viewers care about AND spotted a packaging gap you can beat by adding clean timestamps, a sharper title, and focused tags. For a broader look at how tags fit into your upload workflow, also check our guide on [how to see the tags on a YouTube video and use them](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
-        ],
-      },
-      {
-        heading: "Step-by-Step: How to Extract Any Competitor's YouTube Tags for Free",
-        paragraphs: [
-          "You do not need to pay $30 a month for bloated browser extensions or dig through messy HTML page source code just to see hidden tags. Our free [YouTube SEO Audit & Video Analyzer](/tools/youtube-seo-audit) pulls live metadata and grades the entire video in seconds:",
-        ],
-        numberedList: [
-          "Open an incognito or private browser window and search YouTube for your target topic so your personal watch history does not bias the rankings.",
-          "Look specifically for smaller or mid-sized channels ranking in the top five results—videos outperforming their subscriber count almost always have strong keyword targeting and packaging.",
-          "Copy the competitor's video URL from the address bar or the Share menu (standard watch links, youtu.be short links, and YouTube Shorts links all work).",
-          "Open our [YouTube SEO Audit Tool](/tools/youtube-seo-audit), paste the URL into the analyzer box, and click Audit Video SEO. Within seconds, you will see every hidden keyword tag, the title length check, full description breakdown, and a 0-to-100 AI SEO scorecard.",
-          "Repeat for two more top videos, highlight the overlapping 2-to-5-word search phrases that genuinely match your planned content, and review the AI-generated metadata improvements to build a stronger package than any single competitor.",
-        ],
-        ctaLink: {
-          text: "Extract Competitor Tags With YouTube SEO Audit",
-          href: "/tools/youtube-seo-audit",
-        },
-      },
-      {
-        heading: "How to Use Extracted Competitor Tags the Right Way (Without Breaking Rules)",
-        image: {
-          src: "/images/blog/youtube-tags-3-column-filter.svg",
-          alt: "Three-column YouTube tag filtering chart sorting extracted competitor tags into Must-Use Phrases, Question Variations, and Noise to Delete",
-          caption:
-            "Sort extracted competitor tags into three clean buckets so you keep proven search phrases while stripping out rival channel names and spam.",
-        },
-        paragraphs: [
-          "One mistake beginners make is clicking Copy All on a competitor's tags and pasting them blindly into YouTube Studio. That backfires because it copies the other creator's channel name and off-topic phrases, which violates YouTube's misleading metadata rules and confuses the algorithm. Use these four clean rules instead:",
-        ],
-        subSections: [
-          {
-            subheading: "The 3-Column Spreadsheet Trick Top Creators Use",
-            paragraphs: [
-              "Whenever we plan a new searchable tutorial, we paste the extracted tags from three top competitors into three quick buckets: Must-Use Exact Phrases (keywords shared by at least two winners), Question Variations (specific problems viewers ask in search), and Noise to Delete (competitor channel names, outdated years like 2022, and unrelated broad words like viral or trending). In under five minutes, you end up with a razor-sharp list of 12 to 18 tags that beats random guessing every single time.",
-            ],
-          },
-        ],
-        bullets: [
-          "Strip out competitor brand names immediately: Never paste another YouTuber's personal name, channel name, or unique series name into your tag box.",
-          "Lead with your exact primary keyword: Place your main target phrase as tag #1, followed by 5 to 8 close long-tail variations and 2 to 3 broader niche anchors—keeping total tags focused between 300 and 450 characters out of the 500-character limit.",
-          "Reinforce top phrases in your title and opening description: Tags work best when they match your title and first two sentences of your description. Draft cohesive titles, chapters, and tags fast inside our [YouTube AI Studio](/tools/youtube-ai-studio) (see our guide on [writing high-CTR YouTube titles and tags with AI](/blog/how-to-write-high-ctr-youtube-titles-and-tags-with-ai)).",
-          "Upgrade your visual click hook too: Better keywords bring impressions, but your thumbnail wins the click. Study winning competitor designs with our [YouTube Thumbnail Downloader](/tools/thumbnail-downloader) or auto-generate an SEO package plus a crisp 1280x720 thumbnail from your clip in our [Video-to-SEO Generator](/tools/video-to-seo).",
-        ],
-      },
-    ],
-    faqs: [
-      {
-        question: "Is it safe and allowed to extract hidden tags from competitor YouTube videos?",
-        answer:
-          "Yes, viewing public watch-page metadata for keyword research is completely safe and standard creator practice. Just treat extracted tags as research inspiration—keep only descriptive keywords that honestly fit your own video, and never copy another creator's brand name or add unrelated trending terms.",
-      },
-      {
-        question: "Why do some viral YouTube videos show zero tags when I run an audit?",
-        answer:
-          "Huge established channels sometimes skip tags because their loyal subscriber base and massive click-through rate already drive millions of views automatically. When you spot a top-ranking video with zero tags and a thin description, that is actually a great opening for a smaller channel to out-optimize it in search.",
-      },
-      {
-        question: "Can I use QuickConvert's YouTube SEO Audit tool on YouTube Shorts and mobile links?",
-        answer:
-          "Yes. Paste any standard youtube.com/watch URL, shortened youtu.be link, or youtube.com/shorts link into our free YouTube SEO Audit tool to view its hidden tags, metadata breakdown, and AI optimization score without logging in or installing any browser extension.",
       },
     ],
   },
@@ -2771,120 +2550,6 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "how-to-convert-heic-to-jpg-for-free-iphone-to-windows-mac",
-    title: "How to Convert HEIC to JPG for Free (iPhone to Windows/Mac)",
-    metaTitle: "Convert HEIC to JPG Free (Windows & Mac) | QuickConvert",
-    metaDescription:
-      "Convert iPhone HEIC photos to JPG free on Windows or Mac in seconds. Learn why HEIC fails to open and convert images 100% locally in your browser.",
-    excerpt:
-      "Copied photos from your iPhone to a Windows laptop only to see files ending in .HEIC that will not open? Here is why that happens and our tested, private way to turn HEIC photos into universal JPGs for free.",
-    focusKeywords: [
-      "convert HEIC to JPG free",
-      "HEIC to JPEG converter",
-      "open iPhone HEIC photos on Windows",
-      "client-side image converter",
-    ],
-    category: "Image Conversion Guides",
-    readTime: "7 min read",
-    publishedAt: "November 20, 2026",
-    author: "QuickConvert Editorial Team",
-    coverImage: {
-      src: "/images/blog/heic-vs-jpg-comparison-hero.svg",
-      alt: "Side-by-side comparison of Apple iPhone HEIC files versus universal locally converted JPG files showing file size and Windows portal compatibility",
-      caption:
-        "HEIC saves iPhone storage, while 85–92% locally converted JPG opens natively on Windows, print kiosks, and every online application form.",
-    },
-    sections: [
-      {
-        heading: "What Are HEIC Photos—And Why Does Your iPhone Save Them?",
-        paragraphs: [
-          "If you have ever plugged an iPhone into a Windows computer or emailed yourself a batch of vacation shots, you have probably bumped into strange files ending in .HEIC instead of normal .JPG images. HEIC stands for High Efficiency Image Container. Apple made it the default iPhone camera format because modern 12MP and 48MP phone cameras take huge, detailed photos that would fill up storage fast if saved as old-school JPGs.",
-          "Under the hood, HEIC uses modern compression similar to 4K streaming video. In our own side-by-side tests of the exact same daylight portrait shot on an iPhone, the HEIC file weighed 1.8MB while the matching JPG copy weighed 3.7MB—nearly double the space for the same crisp look. That is great for saving space on your phone, until you try to open or upload that photo outside Apple's ecosystem.",
-        ],
-        subSections: [
-          {
-            subheading: "HEIC vs. JPG: The Honest Trade-Off",
-            paragraphs: [
-              "Neither format is bad—they were just built for two different jobs. If you want to compare modern image types like WebP and AVIF too, check our full guide on [PNG vs. JPG vs. WebP vs. AVIF image formats](/blog/png-vs-jpg-vs-webp-vs-avif-image-formats-explained):",
-            ],
-            bullets: [
-              "Storage space on your phone: HEIC takes roughly 40% to 50% less room than JPG while keeping rich colors and Portrait depth data.",
-              "Everyday compatibility everywhere else: Standard JPG opens smoothly on every Windows PC, older Android phone, print shop kiosk, university portal, visa form, and email client made in the last thirty years.",
-            ],
-          },
-        ],
-      },
-      {
-        heading: "Why Windows PCs and Online Forms Reject HEIC Files",
-        paragraphs: [
-          "The frustration hits the moment you double-click a .HEIC file on Windows 10 or Windows 11. Instead of showing your photo, Windows Photos often pops up a message asking you to buy the paid HEVC Video Extensions codec from the Microsoft Store. Even if you install an extension to view the picture on your own PC, the compatibility wall returns immediately when you try to upload it to a banking KYC portal, real-estate listing site, job application, or older version of Microsoft Word.",
-          "In a quick test with ten iPhone vacation photos transferred over USB to a fresh Windows 11 laptop, File Explorer refused to show a single thumbnail preview, and two major job-application portals rejected the .HEIC resume photo outright. Instead of paying for codecs or installing clunky desktop apps just to open a few photos, converting your files to standard JPG inside your browser solves the problem in seconds.",
-        ],
-      },
-      {
-        heading: "Step-by-Step: How to Convert HEIC to JPG Free in Your Browser",
-        paragraphs: [
-          "You can convert photos into crisp JPG, PNG, WebP, or PDF files right inside Chrome, Edge, Safari, or Firefox using our [Free Image & File Converter](/tools/file-converter) with zero uploads and zero watermarks:",
-        ],
-        numberedList: [
-          "Open our [Free Image Converter](/tools/file-converter) on your Windows PC, Mac, Chromebook, or smartphone—no account sign-up is needed.",
-          "Drag and drop one photo or an entire folder of iPhone images into the upload box (or click Browse Files). Batch queuing lets you process dozens of snapshots together instead of one by one.",
-          "Choose JPG / JPEG in the Convert to dropdown menu next to your files.",
-          "Optional quality tweak: click the Advanced button on any row to set JPEG Quality between 85% and 92% (the sweet spot where photos look identical to the eye without bloated file sizes) or resize huge 4000px camera shots down to 1920px for fast emailing.",
-          "Click Convert (or Convert All) to process every image locally in your browser, then click Download .JPG to save your universal photos straight to your computer.",
-        ],
-        ctaLink: {
-          text: "Convert Images to JPG Free Now",
-          href: "/tools/file-converter",
-        },
-      },
-      {
-        heading: "Why Private Browser Conversion Protects Personal Camera Rolls",
-        paragraphs: [
-          "Most free online HEIC-to-JPG converters ask you to upload your private photos to a remote cloud server. People often forget that iPhone camera photos carry hidden EXIF data—including exact GPS home coordinates, dates, and device details—plus sensitive pictures of passports, receipts, and family members. You can learn more about upload risks in our article on [the hidden dangers of free online file converters](/blog/hidden-dangers-of-free-online-file-converters-privacy-alert).",
-          "Our [Universal File Converter](/tools/file-converter) processes images strictly inside your browser's local memory with zero server uploads, zero daily file limits, and instant local speed. Need to combine several converted JPG receipts or ID scans into one clean multi-page PDF afterward? Drop them straight into our local [Merge Images Tool](/tools/merge-images).",
-        ],
-      },
-      {
-        heading: "Bonus Tip: How to Stop Your iPhone From Saving HEIC Files Automatically",
-        image: {
-          src: "/images/blog/iphone-heic-settings-guide.svg",
-          alt: "Two built-in iPhone Settings paths to shoot directly in JPG via Camera Formats Most Compatible or auto-convert on USB transfer",
-          caption:
-            "Two built-in iOS toggles to avoid HEIC errors forever: switch Camera Formats to Most Compatible or enable Automatic USB transfer conversion.",
-        },
-        paragraphs: [
-          "If you transfer photos from your iPhone to a Windows PC every week and would rather avoid HEIC completely, Apple gives you two easy built-in switches inside iPhone Settings:",
-        ],
-        bullets: [
-          "Shoot directly in JPG going forward: On your iPhone, open Settings, tap Camera, tap Formats, and switch from High Efficiency to Most Compatible. Every new photo will save as standard JPG automatically.",
-          "Auto-convert only during USB transfer: Prefer keeping space-saving HEIC on your iPhone while getting JPGs on Windows? Open Settings, tap Photos, scroll to Transfer to Mac or PC, and select Automatic so iOS exports JPG copies whenever you plug in a cable.",
-        ],
-        ctaLink: {
-          text: "Open the Free Universal File Converter",
-          href: "/tools/file-converter",
-        },
-      },
-    ],
-    faqs: [
-      {
-        question: "Will converting my iPhone HEIC photos to JPG make them look blurry?",
-        answer:
-          "Not when you use a high quality setting. Exporting JPG at 85% to 92% quality looks virtually identical to the original HEIC photo on phones, laptops, and printed pages while guaranteeing 100% compatibility across Windows, email, and online upload portals.",
-      },
-      {
-        question: "Why does Windows ask me to pay for HEVC Video Extensions to open HEIC files?",
-        answer:
-          "Apple's HEIC format relies on the patented H.265 (HEVC) compression standard, and Microsoft does not bundle the paid HEVC license for free in default Windows 10 or Windows 11 installations. Converting your images to standard JPG lets you open, preview, and edit them natively without buying any Microsoft Store add-on.",
-      },
-      {
-        question: "Are my personal iPhone photos uploaded to a cloud server on QuickConvert?",
-        answer:
-          "No, never. Every image conversion runs 100% locally inside your web browser using client-side processing. Your family photos, scanned documents, and location metadata stay strictly on your own device and vanish from browser memory once you close the tab.",
-      },
-    ],
-  },
-  {
     slug: "how-to-compress-video-files-for-whatsapp-and-discord-without-losing-quality",
     title:
       "How to Compress Video Files for WhatsApp & Discord (Without Losing Quality)",
@@ -2935,16 +2600,16 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: "Real Test: Shrinking a 68MB Gaming Clip Down to 8.4MB for Discord",
         paragraphs: [
           "To prove you do not need to destroy video clarity to fit under Discord's 10MB cap, we tested a 28-second 1080p 60fps gameplay clip weighing 68MB. Instead of crushing 1080p down to a tiny bitrate (which makes fast movement look muddy), we trimmed 4 dead seconds off the loading screen, resized the clip to 720p (1280x720), and encoded it as standard H.264 MP4 at 2 Mbps.",
-          "The finished MP4 dropped from 68MB to 8.4MB—fitting safely under Discord's 10MB free limit and well under WhatsApp's 16MB limit. Text on the game HUD stayed sharp, colors remained punchy, and playback started instantly inside both apps. If you also need email compression rules, see our companion guide on [how to compress video files for email without losing quality](/blog/how-to-compress-video-files-without-losing-quality-free-guide).",
+          "The finished MP4 dropped from 68MB to 8.4MB—fitting safely under Discord's 10MB free limit and well under WhatsApp's 16MB limit. Text on the game HUD stayed sharp, colors remained punchy, and playback started instantly inside both apps. If you also need email compression rules, see our companion guide on [how to compress video files for email without losing quality](/blog/how-to-compress-video-files-for-free-without-losing-quality).",
         ],
       },
       {
         heading: "Step-by-Step: How to Compress Video for WhatsApp & Discord Free",
         paragraphs: [
-          "Our [Free Video Compressor](/tools/file-converter) runs FFmpeg WebAssembly 100% locally inside your browser—zero cloud uploads, zero watermarks, and zero Nitro subscriptions needed. Follow these five quick steps:",
+          "Our [Free Video Compressor](/convert/compress-video) runs FFmpeg WebAssembly 100% locally inside your browser—zero cloud uploads, zero watermarks, and zero Nitro subscriptions needed. Follow these five quick steps:",
         ],
         numberedList: [
-          "Open our [Free Video Compressor](/tools/file-converter) in Chrome, Edge, Firefox, or Safari.",
+          "Open our [Free Video Compressor](/convert/compress-video) in Chrome, Edge, Firefox, or Safari.",
           "Drag and drop your MP4, MOV, WebM, MKV, or AVI clip into the upload box. Because the file stays on your computer, even a 150MB recording opens right away.",
           "Leave MP4 (H.264 Universal) selected as the output format so your video plays inline automatically on iPhone, Android, Windows, Mac, WhatsApp, and Discord.",
           "Click the Advanced button on your file row to set smart size controls: pick 720p for crisp WhatsApp clips (or 480p for longer 45-to-60-second Discord clips under 10MB), choose 2 Mbps or Auto bitrate, and enter Trim Start and Trim End timestamps (like 00:00:03 to 00:00:30) to slice off boring pauses.",
@@ -2952,7 +2617,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Compress Video for WhatsApp & Discord Free",
-          href: "/tools/file-converter",
+          href: "/convert/compress-video",
         },
       },
       {
@@ -3128,9 +2793,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-download-youtube-thumbnails-in-hd-quality",
     title:
       "How to Save Full 1280x720 YouTube Thumbnails & Shorts Covers as Clean JPG (Without Blurry WebP Screenshots)",
-    metaTitle: "Save 1280x720 YouTube & Shorts Thumbnails as JPG Free | QuickConvert",
+    metaTitle: "Download 1280x720 YouTube Thumbnails JPG | QuickConvert",
     metaDescription:
-      "Stop taking blurry screenshots or fighting .WebP right-click saves. Extract the original 1280x720 maxresdefault JPG thumbnail from any YouTube video or Short link free.",
+      "Stop taking blurry screenshots or fighting .WebP saves. Extract the original 1280x720 maxresdefault JPG thumbnail from any YouTube video or Short.",
     excerpt:
       "Ever try right-clicking a YouTube video cover only to get a tiny, blurry .WebP preview or a messy screenshot with YouTube's play bar on top? Learn how to extract the original 1280x720 maxresdefault JPG from any YouTube video or Short in one click.",
     focusKeywords: [
@@ -3247,9 +2912,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-convert-video-to-gif-online-for-free",
     title:
       "How to Convert Video to GIF Online for Free (No Watermark, Without Losing Quality)",
-    metaTitle: "Convert Video to GIF Online Free (No Watermark) | QuickConvert",
+    metaTitle: "Convert Video to GIF Free (No Watermark) | QuickConvert",
     metaDescription:
-      "Learn how to convert video to GIF online for free with no watermark. Turn MP4, MOV, or WebM clips into crisp animated GIFs without losing quality in your browser.",
+      "Learn how to convert video to GIF online for free with no watermark. Turn MP4, MOV, or WebM clips into crisp GIFs privately inside your browser.",
     excerpt:
       "Looking for the best free video to GIF converter without ugly corner watermarks or blurry color banding? Learn how to turn any MP4, MOV, or WebM into a sharp animated GIF locally in your browser with our tested FPS & size playbook.",
     focusKeywords: [
@@ -3341,7 +3006,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             subheading: "When to Use a Compressed MP4 Instead of a Long GIF",
             paragraphs: [
-              "Anytime your highlight runs longer than 10 seconds or depends on voice narration, exporting a compressed 720p H.264 MP4 gives you sharper color and a file 5× smaller than a 20-second GIF. Shrink long clips locally via our [Universal File Converter](/tools/file-converter) (see our [4K & 1080p MP4 compression guide](/blog/how-to-compress-video-files-for-free-without-losing-quality)), or cut out awkward talking-head pauses first with our #1 ranked [AI Video Editor guide](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
+              "Anytime your highlight runs longer than 10 seconds or depends on voice narration, exporting a compressed 720p H.264 MP4 gives you sharper color and a file 5× smaller than a 20-second GIF. Shrink long clips locally via our [Universal File Converter](/convert/compress-video) (see our [4K & 1080p MP4 compression guide](/blog/how-to-compress-video-files-for-free-without-losing-quality)), or cut out awkward talking-head pauses first with our #1 ranked [AI Video Editor guide](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
             ],
           },
         ],
@@ -3378,7 +3043,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-compress-video-files-for-free-without-losing-quality",
     title:
       "How to Compress Large 4K & 1080p MP4 Videos Under 25MB for Gmail & Web Free (No Watermark, Offline in Browser)",
-    metaTitle: "Compress 4K & 1080p MP4 Under 25MB Free (No Watermark) | QuickConvert",
+    metaTitle: "Compress 4K & 1080p MP4 Under 25MB Free | QuickConvert",
     metaDescription:
       "Shrink 240MB–380MB 4K phone & OBS videos under 25MB for Gmail, Outlook, WhatsApp, and web banners locally via FFmpeg WASM—zero uploads, zero watermarks.",
     excerpt:
@@ -3415,7 +3080,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             subheading: "Two Real-World Benchmarks: 240MB iPhone 4K → 14.8MB & 380MB OBS 4K → 34MB",
             paragraphs: [
-              "Before recommending settings, we tested two real heavy files locally inside our browser-based [Free Video Compressor](/tools/file-converter). First, forcing a **240 MB 52-second 4K iPhone `.MOV`** down to 2 Mbps *while keeping 4K* produced waxy faces and blocky tree leaves. Instead, downscaling that exact clip to **1080p H.264 MP4 at 2.2 Mbps** (128 kbps AAC audio) shrank it to **14.8 MB—a 93% reduction**—fitting easily inside Gmail while looking virtually indistinguishable side by side.",
+              "Before recommending settings, we tested two real heavy files locally inside our browser-based [Free Video Compressor](/convert/compress-video). First, forcing a **240 MB 52-second 4K iPhone `.MOV`** down to 2 Mbps *while keeping 4K* produced waxy faces and blocky tree leaves. Instead, downscaling that exact clip to **1080p H.264 MP4 at 2.2 Mbps** (128 kbps AAC audio) shrank it to **14.8 MB—a 93% reduction**—fitting easily inside Gmail while looking virtually indistinguishable side by side.",
               "Second, we tested a **380 MB 2-minute 4K OBS screen recording (`.MOV`)** packed with tiny spreadsheet cells and UI menus. Resizing to **1080p H.264 MP4 at 2.0 Mbps** dropped the file to **34 MB (91% smaller)**, cutting client portal upload time from six minutes down to four seconds while keeping every single spreadsheet digit razor sharp.",
             ],
           },
@@ -3450,10 +3115,10 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step-by-Step: Compress Large Videos Locally in Browser With Zero Watermarks",
         paragraphs: [
-          "Cloud video compressors force you to wait ten minutes uploading a 400 MB private video onto remote servers, sit in queues, and accept corner watermarks (read why that puts confidential footage at risk in [the hidden dangers of free online file converters](/blog/hidden-dangers-of-free-online-file-converters-privacy-alert)). Our [Universal File Converter](/tools/file-converter) executes **FFmpeg WebAssembly** strictly inside your browser RAM—zero upload wait, zero watermarks, zero sign-ups:",
+          "Cloud video compressors force you to wait ten minutes uploading a 400 MB private video onto remote servers, sit in queues, and accept corner watermarks (read why that puts confidential footage at risk in [the hidden dangers of free online file converters](/blog/hidden-dangers-of-free-online-file-converters-privacy-alert)). Our [Universal File Converter](/convert/compress-video) executes **FFmpeg WebAssembly** strictly inside your browser RAM—zero upload wait, zero watermarks, zero sign-ups:",
         ],
         numberedList: [
-          "Open our [Free Video Compressor](/tools/file-converter) in Chrome, Edge, Firefox, or Safari on desktop or mobile.",
+          "Open our [Free Video Compressor](/convert/compress-video) in Chrome, Edge, Firefox, or Safari on desktop or mobile.",
           "Drag and drop one or multiple **MP4, MOV, MKV, AVI, or WebM** videos into the queue.",
           "Pick **MP4 (H.264 Universal)** for email, phones, YouTube, and clients—or **WebM** for ultra-light website embeds.",
           "Click **Advanced** to downscale 4K to **1080p or 720p**, select a balanced **2 Mbps or Auto** bitrate, and optionally set **Trim Start / Trim End** timestamps to slice dead intro seconds before encoding.",
@@ -3461,7 +3126,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Compress Your Video Under 25MB Free Now",
-          href: "/tools/file-converter",
+          href: "/convert/compress-video",
         },
       },
       {
@@ -3483,7 +3148,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Try Our Free Browser Video Compressor Now",
-          href: "/tools/file-converter",
+          href: "/convert/compress-video",
         },
       },
     ],
@@ -3560,7 +3225,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             subheading: "Layer 2: 6 to 10 Specific Long-Tail Search Variations",
             paragraphs: [
-              "Add natural 3-to-6-word phrases viewers actually type when looking for your solution—including common questions, device names, and frequent typos (for instance, change mov file to mp4 on windows 11 or iphone video to mp4 without software). Want to see what exact long-tail phrases top channels in your niche already use? Check our guide on [how to spy on competitor YouTube tags for free](/blog/how-to-spy-on-your-competitors-youtube-tags-for-free) using our [YouTube SEO Audit Tool](/tools/youtube-seo-audit).",
+              "Add natural 3-to-6-word phrases viewers actually type when looking for your solution—including common questions, device names, and frequent typos (for instance, change mov file to mp4 on windows 11 or iphone video to mp4 without software). Want to see what exact long-tail phrases top channels in your niche already use? Check our guide on [how to spy on competitor YouTube tags for free](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them) using our [YouTube SEO Audit Tool](/tools/youtube-seo-audit).",
             ],
           },
           {
@@ -3663,7 +3328,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Two-Way Private Document Conversion Right Inside Your Browser",
         paragraphs: [
-          "We built our [Free PDF & Document Converter](/tools/file-converter) to run 100% locally inside your web browser using trusted open-source JavaScript engines (PDF.js, docx, SheetJS, mammoth.js, and jsPDF). Your files are read strictly in temporary local browser memory—nothing is ever uploaded to a server, and every temporary byte clears the instant you close your tab.",
+          "We built our [Free PDF & Document Converter](/convert/pdf-to-docx) to run 100% locally inside your web browser using trusted open-source JavaScript engines (PDF.js, docx, SheetJS, mammoth.js, and jsPDF). Your files are read strictly in temporary local browser memory—nothing is ever uploaded to a server, and every temporary byte clears the instant you close your tab.",
           "Depending on what you need to do with your document, you can run five everyday workflows inside one clean screen:",
         ],
         bullets: [
@@ -3675,16 +3340,16 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Open the Free PDF & Document Converter",
-          href: "/tools/file-converter",
+          href: "/convert/pdf-to-docx",
         },
       },
       {
         heading: "Step-by-Step: How to Convert PDF to Word (DOCX) or Text Locally",
         paragraphs: [
-          "Imagine you lost the Word version of your resume and need to add a new job role before tonight's deadline. Follow these five quick steps inside our [Universal File Converter](/tools/file-converter):",
+          "Imagine you lost the Word version of your resume and need to add a new job role before tonight's deadline. Follow these five quick steps inside our [Universal File Converter](/convert/pdf-to-docx):",
         ],
         numberedList: [
-          "Open our [Free File & Document Converter](/tools/file-converter) in Chrome, Edge, Safari, or Firefox—no login or desktop software install is required.",
+          "Open our [Free File & Document Converter](/convert/pdf-to-docx) in Chrome, Edge, Safari, or Firefox—no login or desktop software install is required.",
           "Drag and drop your .PDF, .DOCX, .XLSX, or .TXT file into the upload zone. Our built-in file detector identifies the document type automatically and shows matching output formats.",
           "In the Convert to dropdown, pick Word (DOCX) to generate an editable Word file, Excel (XLSX) for spreadsheet tables, TXT for clean plain text, or PDF if you are converting from a Word or Excel document.",
           "Click Convert. Because there is no server upload queue, local browser conversion typically completes in one to three seconds.",
@@ -3692,7 +3357,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Try our Free File Converter",
-          href: "/tools/file-converter",
+          href: "/convert/pdf-to-docx",
         },
       },
       {
@@ -3767,7 +3432,7 @@ export const BLOG_POSTS: BlogPost[] = [
         paragraphs: [
           "Turning an MP4 video into a lightweight MP3 audio file is one of the handiest everyday tricks for students, podcasters, musicians, and busy commuters. Maybe your professor uploaded a 50-minute Zoom class recording as a 450MB MP4, and you just want to listen to it on your phone while walking to campus. Or maybe you filmed a talking-head YouTube episode and want a clean audio track to upload straight to Spotify and Apple Podcasts.",
           "Traditional free MP4-to-MP3 websites make you upload that entire 450MB video over the internet to a remote cloud server just to throw away the video frames and keep the 35MB sound track! That wastes twenty minutes of bandwidth and sends private meetings or unreleased recordings to unknown third-party servers (read our breakdown on [the hidden dangers of free online file converters](/blog/hidden-dangers-of-free-online-file-converters-privacy-alert)).",
-          "With our [Free MP4 to MP3 Converter](/tools/file-converter), FFmpeg WebAssembly runs straight inside your own web browser. Your video never leaves your computer or smartphone, extraction starts immediately with zero upload delay, and you can convert as many clips as you want completely free with zero watermarks.",
+          "With our [Free MP4 to MP3 Converter](/convert/mp4-to-mp3), FFmpeg WebAssembly runs straight inside your own web browser. Your video never leaves your computer or smartphone, extraction starts immediately with zero upload delay, and you can convert as many clips as you want completely free with zero watermarks.",
         ],
       },
       {
@@ -3784,10 +3449,10 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step-by-Step Guide: How to Convert MP4 to MP3 Free in Seconds",
         paragraphs: [
-          "Follow these five quick steps using our 100% browser-based [Universal File Converter](/tools/file-converter):",
+          "Follow these five quick steps using our 100% browser-based [Universal File Converter](/convert/mp4-to-mp3):",
         ],
         numberedList: [
-          "Open our [Free MP4 to MP3 Converter](/tools/file-converter) in Chrome, Edge, Safari, or Firefox—no sign-up or desktop software install is needed.",
+          "Open our [Free MP4 to MP3 Converter](/convert/mp4-to-mp3) in Chrome, Edge, Safari, or Firefox—no sign-up or desktop software install is needed.",
           "Drag and drop your .MP4, .MOV, .WebM, or .MKV video into the upload box (or click Browse Files). Batch queuing lets you drop five recorded lectures at once and extract them together.",
           "Confirm MP3 (Extract Audio) is selected in the Convert to dropdown menu—or switch to lossless WAV, M4A, OGG, or FLAC if you need an uncompressed audio track for editing.",
           "Optional pro tweaks: click the Advanced button on your file row to select your exact audio bitrate (128, 192, or 320 kbps) or enter Trim Start and Trim End timestamps (such as 00:01:10 to 00:04:45) so you only extract the exact song or quote you need.",
@@ -3795,7 +3460,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Try our Free MP4 to MP3 Converter",
-          href: "/tools/file-converter",
+          href: "/convert/mp4-to-mp3",
         },
       },
       {
@@ -3853,9 +3518,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "how-to-write-high-ctr-youtube-titles-and-tags-with-ai",
     title:
       "How to Fix a Low 2% YouTube CTR: Proven Under-60-Character AI Title, Chapter & Tag Formulas",
-    metaTitle: "Fix Low YouTube CTR: Under-60-Char AI Title Formulas | QuickConvert",
+    metaTitle: "Fix Low YouTube CTR: AI Title Formulas | QuickConvert",
     metaDescription:
-      "Stuck at a 2%–3% YouTube Studio CTR? Learn 5 tested under-60-character title rewrite formulas, the 48-hour A/B swap loop, and generate complete metadata free with AI.",
+      "Stuck at 2%–3% YouTube CTR? Learn 5 tested under-60-char title rewrite formulas, the 48-hour A/B test loop, and generate AI metadata free.",
     excerpt:
       "Spending ten hours editing a great video only to watch YouTube Studio flatline at a 2.1% Click-Through Rate? Discover the exact under-60-character title formulas, before-and-after rewrites, and free AI metadata workflow that revive underperforming uploads.",
     focusKeywords: [
@@ -3941,7 +3606,7 @@ export const BLOG_POSTS: BlogPost[] = [
             subheading: "Diagnosing CTR vs. Retention (So You Fix the Right Bottleneck)",
             paragraphs: [
               "Look at two numbers side by side 48 hours after publishing: **CTR** and **Average Percentage Viewed (Retention)**. If retention looks healthy (40%–55%+ on long-form tutorials) while CTR sits stuck below **3.5%–4%**, your video is great—only your packaging is broken. Swap in one of the alternate psychological hook titles from [YouTube AI Studio](/tools/youtube-ai-studio) (or run YouTube's built-in Thumbnail Test & Compare), wait 72 hours, and watch fresh browse impressions restart.",
-              "Want to benchmark your live metadata against the #1 ranking video in your niche? Paste both links into our free [YouTube SEO Audit Tool](/tools/youtube-seo-audit) (see our step-by-step guide on [extracting competitor YouTube tags for free](/blog/how-to-spy-on-your-competitors-youtube-tags-for-free)), or turn a short finished clip straight into matching titles, tags, and a 1280×720 HD thumbnail with our [Video-to-SEO Generator](/tools/video-to-seo).",
+              "Want to benchmark your live metadata against the #1 ranking video in your niche? Paste both links into our free [YouTube SEO Audit Tool](/tools/youtube-seo-audit) (see our step-by-step guide on [extracting competitor YouTube tags for free](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them)), or turn a short finished clip straight into matching titles, tags, and a 1280×720 HD thumbnail with our [Video-to-SEO Generator](/tools/video-to-seo).",
             ],
           },
         ],
@@ -3974,9 +3639,9 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "png-vs-jpg-vs-webp-vs-avif-image-formats-explained",
     title:
       "PNG vs. JPG vs. WebP vs. AVIF for Core Web Vitals: Real 1920x1080 File-Size Test & Website Speed Guide",
-    metaTitle: "PNG vs JPG vs WebP vs AVIF: Core Web Vitals Speed Test | QuickConvert",
+    metaTitle: "PNG vs JPG vs WebP vs AVIF Speed Test | QuickConvert",
     metaDescription:
-      "Fix Google PageSpeed 'Serve images in next-gen formats' warnings. See our real 1920x1080 benchmark (2.84MB PNG vs 148KB AVIF) and batch convert images free locally.",
+      "Fix Google PageSpeed 'Serve images in next-gen formats' warnings. See our 1920x1080 size test (PNG vs WebP vs AVIF) and convert images free.",
     excerpt:
       "Seeing red Largest Contentful Paint (LCP) and 'Serve images in next-gen formats' warnings in Google PageSpeed Insights? Explore our real 1920x1080 file-size benchmark across PNG, JPG, WebP, and AVIF—and learn which format speeds up WordPress and Shopify fastest.",
     focusKeywords: [

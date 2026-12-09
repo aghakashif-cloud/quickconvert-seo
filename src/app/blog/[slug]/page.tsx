@@ -27,13 +27,27 @@ export async function generateStaticParams() {
   }));
 }
 
-function clampMetaText(text: string, maxChars: number): string {
-  const cleaned = text.replace(/\s+/g, " ").trim();
+const SITE_URL = "https://www.quickconvertseo.com";
+
+function cleanMetaTitle(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/(?:\.\.\.|…)+$/, "")
+    .trim();
+}
+
+function clampMetaDescription(text: string, maxChars = 154): string {
+  const cleaned = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/(?:\.\.\.|…)+$/, "")
+    .trim();
   if (cleaned.length <= maxChars) return cleaned;
-  const sliced = cleaned.slice(0, maxChars - 1);
+  const sliced = cleaned.slice(0, maxChars);
   const lastSpace = sliced.lastIndexOf(" ");
   const cut = lastSpace > Math.floor(maxChars * 0.6) ? sliced.slice(0, lastSpace) : sliced;
-  return `${cut.replace(/[,:;|\-—–\s]+$/, "")}…`;
+  return cut.replace(/[,:;|\-—–\s]+$/, "");
 }
 
 export async function generateMetadata({
@@ -48,29 +62,43 @@ export async function generateMetadata({
     };
   }
 
-  const rawTitle = post.metaTitle || post.title;
-  const metaTitle = clampMetaText(rawTitle, 58);
-  const metaDescription = clampMetaText(
+  const metaTitle = cleanMetaTitle(post.metaTitle || post.title);
+  const metaDescription = clampMetaDescription(
     post.metaDescription || post.excerpt,
-    155
+    154
   );
+  const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
+  const ogImage =
+    post.coverImage?.src && !post.coverImage.src.endsWith(".svg")
+      ? post.coverImage.src
+      : "/og-image.png";
 
   return {
     title: metaTitle,
     description: metaDescription,
-    keywords: post.focusKeywords,
     alternates: {
-      canonical: `/blog/${post.slug}`,
+      canonical: canonicalUrl,
     },
     openGraph: {
       title: metaTitle,
       description: metaDescription,
+      url: canonicalUrl,
+      siteName: "QuickConvert",
       type: "article",
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: metaTitle,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: metaTitle,
       description: metaDescription,
+      images: [ogImage],
     },
   };
 }
