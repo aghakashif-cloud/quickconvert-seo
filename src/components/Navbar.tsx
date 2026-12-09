@@ -226,7 +226,7 @@ const NAV_CATEGORIES: NavCategory[] = [
       },
       {
         label: "Currency Converter",
-        description: "Convert 160+ world currencies with live exchange rates",
+        description: "Convert 15+ major currencies with live exchange rates",
         href: "/tools/currency-converter",
         icon: <Globe className="w-4 h-4 text-indigo-400" />,
       },

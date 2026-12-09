@@ -28,6 +28,8 @@ export async function generateStaticParams() {
 }
 
 const SITE_URL = "https://www.quickconvertseo.com";
+const OG_IMAGE_PATH = "/og-image.png";
+const OG_IMAGE_ABS = `${SITE_URL}${OG_IMAGE_PATH}`;
 
 function cleanMetaTitle(text: string): string {
   return text
@@ -37,7 +39,7 @@ function cleanMetaTitle(text: string): string {
     .trim();
 }
 
-function clampMetaDescription(text: string, maxChars = 154): string {
+function clampMetaDescription(text: string, maxChars = 180): string {
   const cleaned = text
     .replace(/\s+/g, " ")
     .trim()
@@ -50,6 +52,15 @@ function clampMetaDescription(text: string, maxChars = 154): string {
   return cut.replace(/[,:;|\-—–\s]+$/, "");
 }
 
+function parseIsoDate(dateStr?: string): string {
+  if (!dateStr) return "2026-11-20";
+  const parsed = new Date(`${dateStr.trim()} UTC`);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return "2026-11-20";
+}
+
 export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
@@ -58,20 +69,16 @@ export async function generateMetadata({
 
   if (!post) {
     return {
-      title: "Article Not Found | QuickConvert & SEO Tools",
+      title: "Article Not Found | QuickConvertSEO",
     };
   }
 
   const metaTitle = cleanMetaTitle(post.metaTitle || post.title);
   const metaDescription = clampMetaDescription(
     post.metaDescription || post.excerpt,
-    154
+    180
   );
   const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
-  const ogImage =
-    post.coverImage?.src && !post.coverImage.src.endsWith(".svg")
-      ? post.coverImage.src
-      : "/og-image.png";
 
   return {
     title: metaTitle,
@@ -83,11 +90,11 @@ export async function generateMetadata({
       title: metaTitle,
       description: metaDescription,
       url: canonicalUrl,
-      siteName: "QuickConvert",
+      siteName: "QuickConvertSEO",
       type: "article",
       images: [
         {
-          url: ogImage,
+          url: OG_IMAGE_PATH,
           width: 1200,
           height: 630,
           alt: metaTitle,
@@ -98,7 +105,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: metaTitle,
       description: metaDescription,
-      images: [ogImage],
+      images: [OG_IMAGE_PATH],
     },
   };
 }
@@ -218,8 +225,46 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
+  const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
+  const isoDate = parseIsoDate(post.publishedAt);
+  const metaDescription = clampMetaDescription(
+    post.metaDescription || post.excerpt,
+    180
+  );
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title,
+    description: metaDescription,
+    image: OG_IMAGE_ABS,
+    author: {
+      "@type": "Person",
+      name: "M. Kash",
+      url: `${SITE_URL}/about`,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "QuickConvertSEO",
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/icons/icon-512x512.png`,
+      },
+    },
+    datePublished: isoDate,
+    dateModified: isoDate,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": canonicalUrl,
+    },
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 py-12 px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       <article className="max-w-3xl mx-auto space-y-8">
         {/* Back to Blog Link */}
         <div>
@@ -245,7 +290,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </span>
             <span className="flex items-center gap-1.5 text-slate-400">
               <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              {post.publishedAt}
+              <time dateTime={isoDate}>Last updated: {post.publishedAt}</time>
             </span>
           </div>
 
@@ -280,7 +325,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <User className="w-3.5 h-3.5" />
             </div>
             <span>
-              Written by <strong className="text-slate-200">{post.author}</strong>
+              Written by <strong className="text-slate-200">M. Kash</strong>
             </span>
           </div>
         </header>
@@ -477,7 +522,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <Link
-                href="/tools/file-converter"
+                href="/"
                 className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 transition"
               >
                 Try our Free File Converter
@@ -491,6 +536,29 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </Link>
             </div>
           </div>
+
+          {/* Author Bio Section */}
+          <aside
+            aria-label="Author Bio"
+            className="mt-6 bg-slate-950/80 border border-slate-800/90 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4"
+          >
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500/25 via-purple-500/25 to-pink-500/25 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-extrabold text-base shrink-0">
+              MK
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm sm:text-base font-bold text-white">
+                  M. Kash
+                </h3>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                  Founder • QuickConvertSEO
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                Founder of QuickConvertSEO, building privacy-first browser tools for fast local file conversion, AI transcription, and YouTube SEO with zero server uploads.
+              </p>
+            </div>
+          </aside>
         </div>
       </article>
     </div>

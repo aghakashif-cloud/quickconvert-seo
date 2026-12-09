@@ -1,18 +1,36 @@
 import type { Metadata } from "next";
 
+const title = "Free Income Tax & Property Tax Calculator (FY 2026-27)";
+const description =
+  "Calculate your annual and monthly income tax, salary take-home, and property tax easily. Includes updated slabs for Pakistan, India, US, UK, and UAE.";
+const url = "https://www.quickconvertseo.com/tools/tax-calculator";
+
 export const metadata: Metadata = {
-  title: "Income & Property Tax Calculator 2024/2025 [Free]",
-  description:
-    "Calculate monthly take-home salary, 2024/2025 income tax slabs, and annual property tax for PK, IN, US, UK & UAE. 100% private. Estimate yours now!",
+  title,
+  description,
   alternates: {
-    canonical: "/tools/tax-calculator",
+    canonical: url,
   },
   openGraph: {
-    title: "Income & Property Tax Calculator 2024/2025 [Free]",
-    description:
-      "Calculate monthly take-home salary, 2024/2025 income tax slabs, and annual property tax for PK, IN, US, UK & UAE. 100% private. Estimate yours now!",
-    url: "https://www.quickconvertseo.com/tools/tax-calculator",
+    title,
+    description,
+    url,
+    siteName: "QuickConvertSEO",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.png"],
   },
 };
 

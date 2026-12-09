@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Calculator,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 
 const POPULAR_CURRENCY_NAMES: Record<string, string> = {
@@ -167,13 +168,23 @@ export default function CurrencyConverterPage() {
 
   const fetchRates = useCallback(async () => {
     setLoading(true);
-    setError("");
+    const fetchWithTimeout = async (url: string, timeoutMs = 10000) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal, cache: "no-store" });
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
     try {
-      const res = await fetch("https://open.er-api.com/v6/latest/USD");
+      const res = await fetchWithTimeout("https://open.er-api.com/v6/latest/USD");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data?.result === "success" && data?.rates) {
         setRates(data.rates);
+        setError("");
         const updatedDate = data.time_last_update_utc
           ? new Date(data.time_last_update_utc).toLocaleString("en-US", {
               year: "numeric",
@@ -197,7 +208,7 @@ export default function CurrencyConverterPage() {
     } catch {
       // Fallback to Frankfurter API if open.er-api.com is unavailable
       try {
-        const fallbackRes = await fetch(
+        const fallbackRes = await fetchWithTimeout(
           "https://api.frankfurter.app/latest?from=USD"
         );
         if (!fallbackRes.ok) throw new Error(`HTTP ${fallbackRes.status}`);
@@ -208,6 +219,7 @@ export default function CurrencyConverterPage() {
             ...fallbackData.rates,
           };
           setRates(mergedRates);
+          setError("");
           setLastUpdated(fallbackData.date || new Date().toISOString().slice(0, 10));
           setRateSource("Frankfurter ECB API (api.frankfurter.app)");
           setLoading(false);
@@ -217,7 +229,7 @@ export default function CurrencyConverterPage() {
         // fall through to error state
       }
       setError(
-        "Unable to fetch live exchange rates right now. Please check your internet connection and click Refresh Rates."
+        "Failed to fetch live exchange rates. Please check your internet connection."
       );
       setLoading(false);
     }
@@ -293,7 +305,7 @@ export default function CurrencyConverterPage() {
         <header className="space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
             <Globe className="w-3.5 h-3.5" />
-            <span>Live Exchange Rates • 160+ World Currencies</span>
+            <span>Live Exchange Rates • 15+ Major Currencies</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
             Live Currency{" "}
@@ -302,8 +314,8 @@ export default function CurrencyConverterPage() {
             </span>
           </h1>
           <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
-            Convert between USD, EUR, GBP, PKR, INR, AED, and over 160 global
-            currencies using live exchange rates calculated directly in your
+            Convert between 15+ major currencies including USD, EUR, GBP, PKR,
+            INR, and AED using live exchange rates calculated directly in your
             browser.
           </p>
         </header>
@@ -311,15 +323,31 @@ export default function CurrencyConverterPage() {
         {/* Main Converter Card */}
         <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 shadow-xl shadow-black/30">
           {error && (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <div className="flex-1">{error}</div>
+            <div
+              role="alert"
+              className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs sm:text-sm"
+            >
+              <div className="flex items-start gap-2.5 flex-1">
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <span className="font-medium">{error}</span>
+              </div>
               <button
                 type="button"
+                disabled={loading}
                 onClick={fetchRates}
-                className="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-bold shrink-0 transition"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-500/25 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-xs font-bold shrink-0 transition disabled:opacity-60 cursor-pointer"
               >
-                Retry
+                {loading ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Retrying...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Retry
+                  </>
+                )}
               </button>
             </div>
           )}
@@ -606,7 +634,7 @@ export default function CurrencyConverterPage() {
         <ToolSeoContent
           toolName="Live Currency Converter"
           aboutParagraphs={[
-            "Whether you are invoicing international freelance clients, planning travel budgets, shopping from overseas stores, or checking remittance values, our free Currency Converter gives you fast, accurate conversions across more than 160 world currencies including USD, EUR, GBP, PKR, INR, AED, and SAR.",
+            "Whether you are invoicing international freelance clients, planning travel budgets, shopping from overseas stores, or checking remittance values, our free Currency Converter gives you fast, accurate conversions across 15+ major currencies including USD, EUR, GBP, PKR, INR, AED, and SAR.",
             "Exchange rates are fetched directly in your browser from live public rate feeds with a clear last-updated timestamp, and every conversion calculation happens locally on your device with zero tracking or account sign-ups.",
           ]}
           howToSteps={[
@@ -627,7 +655,7 @@ export default function CurrencyConverterPage() {
             },
           ]}
           highlights={[
-            "Covers 160+ global currencies including USD, EUR, GBP, PKR, INR, AED, SAR, CAD, AUD, and JPY.",
+            "Covers 15+ major currencies including USD, EUR, GBP, PKR, INR, AED, SAR, CAD, AUD, and JPY.",
             "Displays both direct (1 From = X To) and inverse (1 To = Y From) exchange rates for transparent comparison.",
             "Includes a visible Last Updated date so you always know how fresh the mid-market reference rates are.",
             "Note: Live reference rates reflect mid-market values; banks and card networks may apply their own spread or conversion fee.",

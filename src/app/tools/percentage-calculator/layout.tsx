@@ -1,10 +1,37 @@
 import type { Metadata } from "next";
 
+const title = "Free Percentage Calculator Online - Simple & Fast";
+const description =
+  "Calculate percentages instantly. Find what X is of Y, percentage increase/decrease, and more with our free online percentage calculator.";
+const url = "https://www.quickconvertseo.com/tools/percentage-calculator";
+
 export const metadata: Metadata = {
-  title: "Percentage Calculator - Discounts, Tax & Growth (Free)",
-  description:
-    "Calculate X% of Y, percent of total, and percentage increase or decrease instantly. Free, accurate, and 100% private in your browser. Calculate now!",
-  alternates: { canonical: "/tools/percentage-calculator" },
+  title,
+  description,
+  alternates: {
+    canonical: url,
+  },
+  openGraph: {
+    title,
+    description,
+    url,
+    siteName: "QuickConvertSEO",
+    type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.png"],
+  },
 };
 
 export default function PercentageCalculatorLayout({
@@ -12,5 +39,5 @@ export default function PercentageCalculatorLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <>{children}</>;
 }

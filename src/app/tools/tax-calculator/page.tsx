@@ -5,6 +5,10 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import {
+  PAKISTAN_FY_2026_27_SLABS,
+  calculatePakistanAnnualTax,
+} from "@/lib/pakistanTax";
+import {
   Landmark,
   Calculator,
   AlertTriangle,
@@ -56,15 +60,13 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "PKR",
     currencySymbol: "Rs ",
     sampleMonthlySalary: "200000",
-    incomeRegimeNote: "FY 2024/2025 Basic Salaried Income Tax Slabs (PKR / Year)",
-    slabs: [
-      { min: 0, max: 600000, rate: 0, label: "Tax-free threshold" },
-      { min: 600000, max: 1200000, rate: 5 },
-      { min: 1200000, max: 2200000, rate: 15 },
-      { min: 2200000, max: 3200000, rate: 25 },
-      { min: 3200000, max: 4100000, rate: 30 },
-      { min: 4100000, max: null, rate: 35 },
-    ],
+    incomeRegimeNote: "FY 2026-27 Salaried Income Tax Slabs (PKR / Year)",
+    slabs: PAKISTAN_FY_2026_27_SLABS.map(({ min, max, rate, label }) => ({
+      min,
+      max,
+      rate,
+      label,
+    })),
     property: {
       defaultRate: 2.0,
       minTypicalRate: 1.0,
@@ -252,7 +254,9 @@ function calculateSalaryTax(
         ? slab.min === 0
           ? "All Annual Income"
           : `Above ${formatCurrency(slab.min, country.currencySymbol)}`
-        : `${formatCurrency(slab.min, country.currencySymbol)} – ${formatCurrency(slab.max, country.currencySymbol)}`;
+        : slab.min === 0
+        ? `${formatCurrency(0, country.currencySymbol)} – ${formatCurrency(slab.max, country.currencySymbol)}`
+        : `${formatCurrency(slab.min + 1, country.currencySymbol)} – ${formatCurrency(slab.max, country.currencySymbol)}`;
 
     return {
       rangeText,
@@ -264,6 +268,11 @@ function calculateSalaryTax(
       isActive,
     };
   });
+
+  // Use dedicated FY 2026-27 fixed+rate formula for Pakistan (no surcharge)
+  if (country.code === "PK") {
+    annualTax = calculatePakistanAnnualTax(annualGross);
+  }
 
   const effectiveRate = annualGross > 0 ? (annualTax / annualGross) * 100 : 0;
   const annualNet = Math.max(0, annualGross - annualTax);
@@ -443,13 +452,13 @@ export default function TaxCalculatorPage() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
             <Landmark className="w-3.5 h-3.5" />
             <span>
-              2024/2025 Estimates • Pakistan, India, US, UK &amp; UAE
+              FY 2026-27 Estimates • Pakistan, India, US, UK &amp; UAE
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
             Salary &amp; Property{" "}
             <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
-              Tax Calculator
+              Tax Calculator (FY 2026-27)
             </span>
           </h1>
           <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
@@ -700,7 +709,7 @@ export default function TaxCalculatorPage() {
                 <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm sm:text-base font-bold text-white">
-                      2024/2025 Income Tax Slab Breakdown —{" "}
+                      FY 2026-27 Income Tax Slab Breakdown —{" "}
                       {salaryResult.country.name}
                     </h2>
                     <span className="text-xs text-slate-400">
@@ -1125,9 +1134,7 @@ export default function TaxCalculatorPage() {
               Important Tax Disclaimer
             </h2>
             <p className="text-xs sm:text-sm text-amber-100/95 leading-relaxed font-medium">
-              Note: Tax laws and property tax rates vary by city and change
-              frequently. These calculations are estimates based on national
-              averages. Please consult a local tax professional.
+              Slabs are for FY2026-27 and are an estimate on taxable salary only.
             </p>
           </div>
         </section>
@@ -1171,7 +1178,7 @@ export default function TaxCalculatorPage() {
           toolName="Salary & Property Tax Calculator"
           aboutParagraphs={[
             "Planning a household budget requires estimating both how much income tax is deducted from your monthly paycheck and how much annual property tax applies to real estate you own or plan to buy. Our upgraded client-side Tax Calculator combines both modes into one fast dark-mode utility covering Pakistan, India, the United States, the United Kingdom, and the UAE.",
-            "In Salary Tax mode, simply enter your monthly salary—the calculator automatically multiplies it by 12 to compute your annual taxable income, applies 2024/2025 progressive tax slabs, and displays your monthly take-home pay alongside a complete slab-by-slab breakdown. In Property Tax mode, enter your property value in local currency to estimate annual, quarterly, and monthly property tax using national average benchmarks or your own local municipal rate.",
+            "In Salary Tax mode, simply enter your monthly salary—the calculator automatically multiplies it by 12 to compute your annual taxable income, applies FY 2026-27 progressive tax slabs, and displays your monthly take-home pay alongside a complete slab-by-slab breakdown. In Property Tax mode, enter your property value in local currency to estimate annual, quarterly, and monthly property tax using national average benchmarks or your own local municipal rate.",
           ]}
           howToSteps={[
             {
@@ -1191,7 +1198,7 @@ export default function TaxCalculatorPage() {
             },
           ]}
           highlights={[
-            "Auto-converts Monthly Salary to Annual Salary (Monthly × 12) before applying progressive 2024/2025 income tax slabs.",
+            "Auto-converts Monthly Salary to Annual Salary (Monthly × 12) before applying progressive FY 2026-27 income tax slabs.",
             "Includes country-average Property Tax benchmarks (Pakistan ~1–3%, India ~1–2%, US ~1.1%, UK Council Tax estimate, UAE 0% annual property tax) with editable rate override.",
             "Runs 100% client-side in your browser so your salary and property figures remain completely private.",
             "Supports instant switching between countries with automatic currency formatting and sample defaults.",
