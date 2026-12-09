@@ -39,7 +39,7 @@ function cleanMetaTitle(text: string): string {
     .trim();
 }
 
-function clampMetaDescription(text: string, maxChars = 180): string {
+function clampMetaDescription(text: string, maxChars = 155): string {
   const cleaned = text
     .replace(/\s+/g, " ")
     .trim()
@@ -76,7 +76,7 @@ export async function generateMetadata({
   const metaTitle = cleanMetaTitle(post.metaTitle || post.title);
   const metaDescription = clampMetaDescription(
     post.metaDescription || post.excerpt,
-    180
+    155
   );
   const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
 
@@ -229,7 +229,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const isoDate = parseIsoDate(post.publishedAt);
   const metaDescription = clampMetaDescription(
     post.metaDescription || post.excerpt,
-    180
+    155
   );
 
   const articleJsonLd = {

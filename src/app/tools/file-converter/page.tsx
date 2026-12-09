@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   title: "Free File Converter & Video Compressor - MP4, MP3 & PDF (No Upload)",
   description:
     "Convert and compress MP4, MOV, WebM, MP3, JPG, WebP, and PDF files locally in your browser without losing quality. 100% private, free, and watermark-free.",
-  alternates: { canonical: "/tools/file-converter" },
+  alternates: { canonical: "/" },
 };
 
 export default function FileConverterPage() {

@@ -12,7 +12,6 @@ const STATIC_LEGAL_PAGES_LAST_MOD = new Date("2026-11-20T00:00:00Z");
 const BLOG_FALLBACK_DATE = new Date("2026-11-17T00:00:00Z");
 
 const TOOL_LAST_MOD: Record<string, Date> = {
-  "file-converter": new Date("2026-12-09T00:00:00Z"),
   "subtitle-translator": new Date("2026-12-06T00:00:00Z"),
   "ai-transcriber": new Date("2026-12-04T00:00:00Z"),
   "pdf-to-audiobook": new Date("2026-12-04T00:00:00Z"),
@@ -82,12 +81,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: HOMEPAGE_LAST_MOD,
       changeFrequency: "weekly",
       priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/tools/file-converter`,
-      lastModified: TOOL_LAST_MOD["file-converter"],
-      changeFrequency: "weekly",
-      priority: 0.95,
     },
     {
       url: `${baseUrl}/tools/youtube-ai-studio`,

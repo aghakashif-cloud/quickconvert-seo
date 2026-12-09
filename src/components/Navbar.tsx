@@ -62,7 +62,7 @@ const NAV_CATEGORIES: NavCategory[] = [
       {
         label: "Universal File Converter",
         description: "MP4, WebM, MOV, MP3, PNG, JPG, WebP, PDF & DOCX locally",
-        href: "/tools/file-converter",
+        href: "/",
         icon: <FileVideo className="w-4 h-4 text-indigo-400" />,
       },
       {
@@ -280,8 +280,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openMobileCategory, setOpenMobileCategory] = useState<string | null>("Convert");
 
-  const isConverterActive =
-    pathname === "/" || pathname === "/tools/file-converter";
+  const isConverterActive = pathname === "/";
   const isYouTubeActive = pathname === "/tools/youtube-ai-studio";
   const isBlogActive = pathname === "/blog" || pathname.startsWith("/blog/");
 
@@ -367,7 +366,7 @@ export default function Navbar() {
         {/* Right: Quick Action CTA Buttons (Desktop) */}
         <div className="hidden lg:flex items-center gap-2.5">
           <Link
-            href="/tools/file-converter"
+            href="/"
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
               isConverterActive
                 ? "text-white bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/25"
@@ -403,7 +402,7 @@ export default function Navbar() {
         <div className="lg:hidden fixed inset-x-0 top-16 bottom-0 bg-slate-950/98 backdrop-blur-xl border-t border-slate-800 overflow-y-auto z-50 p-5 space-y-4">
           <div className="grid grid-cols-3 gap-2 pb-2 border-b border-slate-800">
             <Link
-              href="/tools/file-converter"
+              href="/"
               onClick={() => setMobileMenuOpen(false)}
               className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
                 isConverterActive

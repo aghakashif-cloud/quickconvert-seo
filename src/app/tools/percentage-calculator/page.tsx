@@ -127,7 +127,7 @@ export default function PercentageCalculatorPage() {
               Password Generator
             </Link>
             <Link
-              href="/tools/file-converter"
+              href="/"
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" />

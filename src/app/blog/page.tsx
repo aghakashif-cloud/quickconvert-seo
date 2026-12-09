@@ -435,7 +435,7 @@ export default async function BlogIndexPage({
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
-              href="/tools/file-converter"
+              href="/"
               className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-indigo-600/25 transition"
             >
               <ShieldCheck className="w-4 h-4" />

@@ -30,8 +30,8 @@ import {
 
 const TOOL_LINKS = [
   {
-    href: "/tools/file-converter",
-    matchPaths: ["/", "/tools/file-converter"],
+    href: "/",
+    matchPaths: ["/"],
     label: "File Converter",
     icon: ShieldCheck,
     activeClass: "bg-indigo-600 text-white shadow",

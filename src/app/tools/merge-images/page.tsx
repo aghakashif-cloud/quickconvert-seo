@@ -504,7 +504,7 @@ export default function MergeImagesPage() {
               Merge PDF
             </Link>
             <Link
-              href="/tools/file-converter"
+              href="/"
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
             >
               File Converter

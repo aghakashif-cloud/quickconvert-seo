@@ -5,9 +5,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/",
-        has: [{ type: "query", key: "tab", value: "converter" }],
-        destination: "/tools/file-converter",
+        source: "/tools/file-converter",
+        destination: "/",
         statusCode: 301,
       },
       {
