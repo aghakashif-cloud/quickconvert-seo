@@ -829,7 +829,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "Pause for one clean second after any slip-up: If you stumble over a line, stop speaking silently for one second and start the sentence cleanly from the top—silence detection will snip the gap cleanly.",
           "Record without background music first: Loud fans, traffic, or music tracks can mask silent gaps. Always run the [AI Video Editor](/tools/ai-video-editor) on clean voice tracks before adding background music.",
           "Keep clip batches reasonable for browser RAM: Because FFmpeg WebAssembly processes files inside your browser tab, 10 to 20 short clips (or 1-to-8-minute segments) run smoothly and quickly. If your raw camera shoots huge 4K bitrates, shrink them locally first with our [Free Video Compressor](/tools/file-converter) (read our [lossless video compression guide](/blog/how-to-compress-video-files-for-free-without-losing-quality)).",
-          "Complete your full publishing workflow for free: After downloading your smooth edited MP4, turn your funniest 5-second teaser moment into a looping social preview with our [Video to GIF Converter](/tools/video-to-gif), listen back to your PDF script or research notes hands-free with our [PDF to Audio Converter](/tools/pdf-to-audiobook), generate high-CTR titles and descriptions in [YouTube AI Studio](/tools/youtube-ai-studio), design a crisp custom thumbnail in [Video-to-SEO](/tools/video-to-seo), or review our checklist of the [top 5 AI tools every YouTuber needs in 2026](/blog/top-5-ai-tools-every-youtuber-needs-in-2026).",
+          "Complete your full publishing workflow for free: After downloading your smooth edited MP4, turn your funniest 5-second teaser moment into a looping social preview with our [Video to GIF Converter](/convert/video-to-gif), listen back to your PDF script or research notes hands-free with our [PDF to Audio Converter](/tools/pdf-to-audiobook), generate high-CTR titles and descriptions in [YouTube AI Studio](/tools/youtube-ai-studio), design a crisp custom thumbnail in [Video-to-SEO](/tools/video-to-seo), or review our checklist of the [top 5 AI tools every YouTuber needs in 2026](/blog/top-5-ai-tools-every-youtuber-needs-in-2026).",
         ],
       },
     ],
@@ -948,7 +948,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "Trim before you compress: Cutting 20 wasted seconds off a 50-second recording lets you allocate nearly double the bitrate to the actual highlight while still landing under 10 MB.",
           "Avoid adding ultra-thin small fonts: Fast compression blurs hairline fonts first. Use bold sans-serif text with strong contrast if you add captions or promo prices.",
           "Turn off HDR / Dolby Vision for quick Status clips: High-bit-depth HDR footage sometimes looks washed out or overly bright after WhatsApp converts it to standard SDR color space; standard H.264 MP4 keeps skin tones natural.",
-          "Need a 4-second silent promo loop instead of a full Status video? Convert your highlight into a snappy looping animation locally with our [Video to GIF Converter](/tools/video-to-gif) (see our [free Video to GIF guide](/blog/how-to-convert-video-to-gif-online-for-free)), or check our [email video compression cheat sheet](/blog/how-to-compress-video-files-without-losing-quality-free-guide) when sharing longer client demos.",
+          "Need a 4-second silent promo loop instead of a full Status video? Convert your highlight into a snappy looping animation locally with our [Video to GIF Converter](/convert/video-to-gif) (see our [free Video to GIF guide](/blog/how-to-convert-video-to-gif-online-for-free)), or check our [email video compression cheat sheet](/blog/how-to-compress-video-files-without-losing-quality-free-guide) when sharing longer client demos.",
           "Want your Status clips to stand out with eye-catching motion? Preview and record interactive depth clips right in your browser using our free [3D Tilt Video Player](/tools/3d-video-player).",
         ],
       },
@@ -1302,23 +1302,23 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         paragraphs: [
           "Getting your tags right helps YouTube search, but sending fresh viewers to your video during the first 24 hours after publishing gives your video an early boost in the recommendation engine. Sharing a plain link on X, Reddit, LinkedIn, or in an email newsletter rarely gets clicks because people scroll right past static text. A short 4-to-6-second looping GIF showing the coolest moment of your video catches eyes instantly.",
-          "Learning how to convert video to GIF takes less than a minute using our browser-based [Video to GIF Converter](/tools/video-to-gif) (you can also check our full tutorial on [converting video to GIF online for free](/blog/how-to-convert-video-to-gif-online-for-free)). Here is how to make a clean teaser GIF right after exporting your YouTube edit:",
+          "Learning how to convert video to GIF takes less than a minute using our browser-based [Video to GIF Converter](/convert/video-to-gif) (you can also check our full tutorial on [converting video to GIF online for free](/blog/how-to-convert-video-to-gif-online-for-free)). Here is how to make a clean teaser GIF right after exporting your YouTube edit:",
         ],
         numberedList: [
-          "Open our [Video to GIF Converter](/tools/video-to-gif) and drop a short MP4 or WebM clip from your finished video edit.",
+          "Open our [Video to GIF Converter](/convert/video-to-gif) and drop a short MP4 or WebM clip from your finished video edit.",
           "Set the start and end time to capture 4 to 6 seconds of high-action visual payoff—like a before-and-after reveal, a recipe stretch, or a software trick.",
           "Choose 12 to 15 frames per second and a width around 480px to 640px so the GIF stays smooth yet lightweight enough to load instantly on mobile data.",
           "Click Convert and download your clean, watermark-free GIF locally, then post it alongside your YouTube link on social media or embed it inside your companion blog post.",
         ],
         ctaLink: {
           text: "Convert Video Clips to GIF Free",
-          href: "/tools/video-to-gif",
+          href: "/convert/video-to-gif",
         },
       },
       {
         heading: "A Simple 10-Minute Pre-Publish Checklist for Every Video",
         paragraphs: [
-          "Consistency beats guesswork on YouTube. Before you hit Publish on your next upload, run this quick 10-minute routine: inspect two top competitors in [YouTube SEO Audit](/tools/youtube-seo-audit), build a focused 3-layer tag list under 450 characters, align your title and opening description lines with [YouTube AI Studio](/tools/youtube-ai-studio), and cut one punchy teaser loop with our [Video to GIF Converter](/tools/video-to-gif) to spark immediate clicks.",
+          "Consistency beats guesswork on YouTube. Before you hit Publish on your next upload, run this quick 10-minute routine: inspect two top competitors in [YouTube SEO Audit](/tools/youtube-seo-audit), build a focused 3-layer tag list under 450 characters, align your title and opening description lines with [YouTube AI Studio](/tools/youtube-ai-studio), and cut one punchy teaser loop with our [Video to GIF Converter](/convert/video-to-gif) to spark immediate clicks.",
         ],
       },
     ],
@@ -1531,7 +1531,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "SaaS and App Launch Teasers: Recording a 12-second screen capture of a website or app inside the glowing 3D frame immediately makes a simple product demo look like a custom motion-graphics ad.",
           "Portfolio and Design Showcases: UI designers and video editors can preview motion reels against dark neon lighting before sending them to clients.",
           "Gaming and Drone Highlights: High-contrast night scenes, neon cyberpunk clips, and aerial landscapes look especially dramatic with the Cyber Cyan or Indigo Glow backdrop turned on.",
-          "Pairing 3D Videos With True 3D Photos: If you also want to turn flat still photos into true AI depth-extruded 3D models you can orbit in 360 degrees, check out our [Image to 3D Parallax Generator](/tools/image-to-3d) and read our companion tutorial on [how to turn any image into 3D for free](/blog/how-to-turn-any-image-into-3d-free-private). Need a lightweight loop for an email? Convert short clips using our [Video to GIF Converter](/tools/video-to-gif).",
+          "Pairing 3D Videos With True 3D Photos: If you also want to turn flat still photos into true AI depth-extruded 3D models you can orbit in 360 degrees, check out our [Image to 3D Parallax Generator](/tools/image-to-3d) and read our companion tutorial on [how to turn any image into 3D for free](/blog/how-to-turn-any-image-into-3d-free-private). Need a lightweight loop for an email? Convert short clips using our [Video to GIF Converter](/convert/video-to-gif).",
         ],
       },
     ],
@@ -2977,12 +2977,12 @@ export const BLOG_POSTS: BlogPost[] = [
         bullets: [
           "Always trim before you shrink: Cutting 10 wasted seconds off a 40-second recording frees up 25% more bitrate for the actual highlight without losing a drop of sharpness.",
           "Match resolution to the screen: On a smartphone WhatsApp chat or small Discord embed, clean 720p video looks virtually identical to 4K while cutting file size by 65% to 75%.",
-          "Turn 3-to-6-second silent moments into auto-looping GIFs: For memes, quick UI bugs, or funny reactions, convert the short clip locally using our [Video to GIF Converter](/tools/video-to-gif) (check our [MP4 to GIF tutorial](/blog/how-to-convert-video-to-gif-online-for-free)) so it loops immediately in Discord.",
+          "Turn 3-to-6-second silent moments into auto-looping GIFs: For memes, quick UI bugs, or funny reactions, convert the short clip locally using our [Video to GIF Converter](/convert/video-to-gif) (check our [MP4 to GIF tutorial](/blog/how-to-convert-video-to-gif-online-for-free)) so it loops immediately in Discord.",
           "Keep private videos off remote servers: Personal family moments and unreleased gameplay stay strictly in your browser memory—and if you ever need written captions from a clip, run it locally through our [AI Audio/Video Transcriber](/tools/ai-transcriber).",
         ],
         ctaLink: {
           text: "Try Our Free Video to GIF Converter",
-          href: "/tools/video-to-gif",
+          href: "/convert/video-to-gif",
         },
       },
     ],
@@ -3283,7 +3283,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How to Convert MP4 to GIF Without Losing Quality (Real File-Size Benchmark)",
         paragraphs: [
-          "Most users who try to **make GIF from video online** run into two opposite extremes: either the exported GIF turns grainy and color-banded, or it explodes into a massive 25 MB file that fails Discord's 10 MB upload cap and slows down web pages. To **convert MP4 to GIF without losing quality**, we tested a real 6-second 1080p screen recording (`2.9 MB` MP4) inside our local [Video to GIF Converter](/tools/video-to-gif):",
+          "Most users who try to **make GIF from video online** run into two opposite extremes: either the exported GIF turns grainy and color-banded, or it explodes into a massive 25 MB file that fails Discord's 10 MB upload cap and slows down web pages. To **convert MP4 to GIF without losing quality**, we tested a real 6-second 1080p screen recording (`2.9 MB` MP4) inside our local [Video to GIF Converter](/convert/video-to-gif):",
         ],
         bullets: [
           "**Unoptimized generic export (1080px wide at 30 FPS):** Ballooned to a sluggish **`28.4 MB`** GIF that stalled in email previews and bounced off Discord's free limit.",
@@ -3301,10 +3301,10 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Step-by-Step: How to Convert Video to GIF Online for Free in 5 Quick Steps",
         paragraphs: [
-          "Follow these five tested steps inside our browser-based [Video to GIF Converter](/tools/video-to-gif) to turn any MP4, MOV, WebM, AVI, or MKV clip into a smooth loop:",
+          "Follow these five tested steps inside our browser-based [Video to GIF Converter](/convert/video-to-gif) to turn any MP4, MOV, WebM, AVI, or MKV clip into a smooth loop:",
         ],
         numberedList: [
-          "Open our free [Video to GIF Converter](/tools/video-to-gif) in Chrome, Edge, Firefox, or Safari—no account sign-up or desktop install required.",
+          "Open our free [Video to GIF Converter](/convert/video-to-gif) in Chrome, Edge, Firefox, or Safari—no account sign-up or desktop install required.",
           "Drag and drop your MP4, MOV, WebM, AVI, or MKV clip into the upload box. Your browser reads the clip directly in local memory with zero upload wait.",
           "Trim long videos down to the exact highlight using **Start Time** (for example, `00:00:02` or `00:01:15`) and **Clip Duration** (`3` to `6` seconds is the sweet spot for punchy loops).",
           "Choose optimal output settings: pick **12 FPS** for smooth, lightweight motion (`8 FPS` for tiny stickers, `15 FPS` for fast gameplay) and **480px width** for blogs and Discord (`640px` for crisp UI walkthroughs).",
@@ -3312,7 +3312,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Open the Free Video to GIF Converter Online",
-          href: "/tools/video-to-gif",
+          href: "/convert/video-to-gif",
         },
       },
       {
@@ -3347,7 +3347,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         ctaLink: {
           text: "Convert Video to GIF Free (No Watermark)",
-          href: "/tools/video-to-gif",
+          href: "/convert/video-to-gif",
         },
       },
     ],
@@ -3355,7 +3355,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         question: "How can I convert video to GIF online for free?",
         answer:
-          "Open QuickConvert's Free Video to GIF Converter (/tools/video-to-gif), drop your MP4, MOV, or WebM clip into the browser, set your Start Time, Duration (3–6 seconds), Frame Rate (12 FPS recommended), and Width (480px), and click Convert to GIF. Everything processes locally with zero sign-up or fees.",
+          "Open QuickConvert's Free Video to GIF Converter (/convert/video-to-gif), drop your MP4, MOV, or WebM clip into the browser, set your Start Time, Duration (3–6 seconds), Frame Rate (12 FPS recommended), and Width (480px), and click Convert to GIF. Everything processes locally with zero sign-up or fees.",
       },
       {
         question: "What is the best free video to GIF converter without a watermark?",
@@ -3818,7 +3818,7 @@ export const BLOG_POSTS: BlogPost[] = [
             bullets: [
               "Choose MP3 for almost everything everyday: Works natively on every smartphone, car stereo, podcast host, WhatsApp chat, and laptop ever built.",
               "Choose WAV for heavy audio editing and mastering: WAV is completely uncompressed (roughly 10MB per minute), making it ideal if you plan to remove noise or mix tracks in Adobe Audition, Audacity, or Logic Pro.",
-              "Want written notes from your extracted audio too? Drop your fresh MP3 straight into our 100% private [AI Audio/Video Transcriber](/tools/ai-transcriber) (see our [free private transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private)) to turn lectures and interviews into searchable text with timestamps—or create short visual loops from your video using our [Video to GIF Converter](/tools/video-to-gif).",
+              "Want written notes from your extracted audio too? Drop your fresh MP3 straight into our 100% private [AI Audio/Video Transcriber](/tools/ai-transcriber) (see our [free private transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private)) to turn lectures and interviews into searchable text with timestamps—or create short visual loops from your video using our [Video to GIF Converter](/convert/video-to-gif).",
             ],
           },
           {

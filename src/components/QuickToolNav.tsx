@@ -46,8 +46,8 @@ const TOOL_LINKS = [
     iconClass: "text-rose-400",
   },
   {
-    href: "/tools/video-to-gif",
-    matchPaths: ["/tools/video-to-gif"],
+    href: "/convert/video-to-gif",
+    matchPaths: ["/convert/video-to-gif", "/tools/video-to-gif"],
     label: "Video to GIF",
     icon: Film,
     activeClass: "bg-purple-600 text-white shadow",

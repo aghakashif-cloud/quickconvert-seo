@@ -755,7 +755,7 @@ export default function ThreeDVideoPlayerPage() {
               Image to 3D
             </Link>
             <Link
-              href="/tools/video-to-gif"
+              href="/convert/video-to-gif"
               className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5"
             >
               <Film className="w-3.5 h-3.5 text-cyan-400" />

@@ -78,6 +78,12 @@ const NAV_CATEGORIES: NavCategory[] = [
         icon: <FileImage className="w-4 h-4 text-emerald-400" />,
       },
       {
+        label: "Compress Image",
+        description: "Reduce JPG, PNG & WebP image file size locally with zero uploads",
+        href: "/convert/compress-image",
+        icon: <Minimize2 className="w-4 h-4 text-emerald-400" />,
+      },
+      {
         label: "Document Converter",
         description: "PDF to DOCX/Word, DOCX to PDF, PNG/JPG & TXT locally",
         href: "/convert/pdf-to-docx",
@@ -86,7 +92,7 @@ const NAV_CATEGORIES: NavCategory[] = [
       {
         label: "Video to GIF Converter",
         description: "Convert MP4, MOV & WebM clips into animated GIFs",
-        href: "/tools/video-to-gif",
+        href: "/convert/video-to-gif",
         icon: <Film className="w-4 h-4 text-purple-400" />,
       },
       {

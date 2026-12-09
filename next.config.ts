@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
         destination: "/blog/how-to-compress-video-files-for-free-without-losing-quality",
         statusCode: 301,
       },
+      {
+        source: "/tools/video-to-gif",
+        destination: "/convert/video-to-gif",
+        statusCode: 301,
+      },
     ];
   },
   async headers() {

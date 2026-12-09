@@ -29,6 +29,8 @@ export default function Footer() {
               alt="QuickConvert & SEO Tools - Free Online File Converter & AI YouTube Metadata Generator | Product Hunt"
               width={250}
               height={54}
+              loading="lazy"
+              decoding="async"
               src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1321214&theme=light&t=1795065974584"
               className="h-10 w-auto"
             />
@@ -48,6 +50,8 @@ export default function Footer() {
               alt="Featured on LaunchBuff"
               width={256}
               height={80}
+              loading="lazy"
+              decoding="async"
               className="h-10 w-auto"
             />
           </a>

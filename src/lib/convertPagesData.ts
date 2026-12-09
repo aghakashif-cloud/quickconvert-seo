@@ -3,12 +3,19 @@ export interface ConvertFaqItem {
   answer: string;
 }
 
+export interface ConvertStepItem {
+  title: string;
+  detail: string;
+}
+
 export interface ConvertPageData {
   slug: string;
   title: string;
   metaDescription: string;
   h1: string;
   subtitle: string;
+  howToHeading: string;
+  howToSteps: [ConvertStepItem, ConvertStepItem, ConvertStepItem];
   content: string[];
   faqs: ConvertFaqItem[];
   defaultOutputFormat: "mp3" | "jpg" | "webp" | "docx" | "pdf" | "mp4" | "gif";
@@ -28,10 +35,30 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Extract high-quality MP3 audio from any MP4 video directly inside your browser—no uploads, no limits, and instant downloads.",
     badgeLabel: "Audio Extraction • Pre-selected to MP3",
     defaultOutputFormat: "mp3",
+    howToHeading: "How to Convert MP4 to MP3 Online",
+    howToSteps: [
+      {
+        title: "Upload Your MP4 Video",
+        detail:
+          "Drag and drop one or multiple MP4 video files into the converter above. Your video stays completely on your own device.",
+      },
+      {
+        title: "Confirm MP3 Format & Bitrate",
+        detail:
+          "MP3 is pre-selected automatically. Open Advanced Options if you want to set 128k, 192k, or 320k bitrate or trim exact timestamps.",
+      },
+      {
+        title: "Convert & Download Locally",
+        detail:
+          "Click Convert to extract the MP3 audio track locally via FFmpeg WebAssembly, then save your finished file instantly.",
+      },
+    ],
     content: [
-      "Extracting clean audio from an MP4 video is essential when you want to turn recorded lectures, podcast interviews, webinars, or music clips into lightweight MP3 tracks you can play anywhere. Traditional online converters force you to upload bulky video files to third-party servers, wait in slow processing queues, and wonder who still has access to your private recordings afterward.",
-      "QuickConvert solves both speed and privacy with client-side FFmpeg WebAssembly conversion. When you drop an MP4 file into the converter above, your browser automatically pre-selects MP3 as the output format and extracts the audio track locally inside your device's memory. Not a single byte of your video is ever uploaded over the internet, making this tool 100% private even for confidential client meetings, voice journals, or unreleased creator footage.",
-      "You can also fine-tune audio bitrate (128k, 192k, or 320k) or trim specific start and end timestamps before converting, giving you broadcast-ready MP3 files in seconds with zero watermarks, zero sign-ups, and zero daily conversion caps.",
+      "Extracting clean, portable audio from an MP4 video is one of the most common daily tasks for students, podcasters, YouTube creators, journalists, and remote professionals. Whether you want to listen back to a recorded university lecture during your commute, pull a podcast interview track out of a Zoom recording, isolate a voice memo from smartphone footage, or repurpose video dialogue into an audio clip, converting MP4 to MP3 cuts file size by up to 90% while making the audio playable on every phone, car stereo, smart speaker, and media player on earth.",
+      "The biggest problem with traditional online MP4 to MP3 websites is how they handle your files behind the scenes. Nearly every legacy converter requires you to upload a multi-hundred-megabyte video file across your home internet connection to a remote cloud server, wait in an unpredictable processing queue, sit through pop-up ads, and hope the site deletes your recording afterward. If your video contains confidential business meetings, legal interviews, personal family memories, or unreleased YouTube creator footage, sending raw video to a third-party server creates an unnecessary privacy risk and wastes valuable minutes waiting for slow uploads.",
+      "QuickConvert takes a fundamentally faster, safer approach using modern FFmpeg WebAssembly running directly inside your own web browser. The moment you land on this page and drop an MP4 video into the converter above, MP3 is automatically pre-selected as the target output format. Instead of uploading your video to our servers, your browser loads the lightweight FFmpeg engine on demand and extracts the audio stream strictly inside your device's local memory. Zero bytes of your footage ever cross the network, and all temporary workspace data clears cleanly the moment you close the browser tab.",
+      "Beyond complete zero-upload privacy, you also retain full technical control over your exported MP3 file. Open the Advanced Settings drawer on any queued video to choose your preferred audio bitrate—128kbps for lightweight voice lectures, 192kbps for balanced podcasts, or 320kbps for maximum studio clarity. Need only a specific 45-second highlight from a one-hour webinar? Enter your exact Start Time and End Time in the Trim fields so QuickConvert extracts just the clip you need without forcing you to open a heavy desktop audio editor.",
+      "Because QuickConvert processes everything on your own hardware, there are no artificial file-count paywalls, no daily conversion caps, no forced account sign-ups, and no watermarks. Drop one MP4 or batch-convert an entire folder of videos into crisp MP3 tracks in seconds—completely free and 100% private.",
     ],
     faqs: [
       {
@@ -63,10 +90,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Turn Apple iPhone HEIC images into universal JPG photos that open cleanly on Windows 11, Android, web forms, and photo printers.",
     badgeLabel: "Image Conversion • Pre-selected to JPG",
     defaultOutputFormat: "jpg",
+    howToHeading: "How to Convert HEIC to JPG Online",
+    howToSteps: [
+      {
+        title: "Select Your HEIC Photos",
+        detail:
+          "Drag and drop one or a full batch of iPhone .heic or .heif images into the dropzone above.",
+      },
+      {
+        title: "Verify JPG Format & Quality",
+        detail:
+          "JPG is pre-selected automatically. Optionally expand Advanced Options to adjust JPG quality or resize pixel dimensions.",
+      },
+      {
+        title: "Download Universal JPG Files",
+        detail:
+          "Click Convert to transform every photo locally inside your browser and download standard JPG files immediately.",
+      },
+    ],
     content: [
-      "Apple iPhones save photos in the HEIC (High Efficiency Image Container) format by default to save storage space. While HEIC looks great on iOS, it regularly breaks when you transfer photos to Windows PCs, attach ID scans to government portals, upload product images to marketplaces, or share files with older apps that only accept standard JPG files.",
-      "Instead of sending personal family photos, passport scans, or confidential work screenshots to an unknown cloud server, QuickConvert performs HEIC to JPG conversion 100% privately inside your own browser. Our converter automatically pre-selects JPG output, supports drag-and-drop batch conversion of multiple photos at once, and preserves sharp color accuracy without adding watermarks or requiring an account.",
-      "Need smaller file sizes for email attachments or web uploads? Open Advanced Options to adjust JPG quality or set exact pixel dimensions so every converted photo fits upload limits effortlessly while staying strictly on your own device.",
+      "Since iOS 11, Apple iPhones and iPads save camera photos in the HEIC (High Efficiency Image Container) format by default. While HEIC uses modern HEVC compression to save valuable iPhone storage space, it constantly causes compatibility headaches the moment those photos leave the Apple ecosystem. Transfer an iPhone photo to a Windows 10 or Windows 11 PC and Windows Photos often demands a paid Microsoft Store codec extension. Try uploading a HEIC picture of your passport, ID card, receipt, or product photo to a government visa portal, banking app, university form, or e-commerce marketplace, and the form immediately rejects the file and asks for a standard JPG or JPEG.",
+      "When you search online for a quick HEIC to JPG converter, almost every top result uploads your personal photos to remote third-party servers for conversion. That is a serious privacy concern whenever you are converting family portraits, medical documents, driver's licenses, bank statements, or private client work. Even when a cloud site promises automatic deletion after an hour, your sensitive images have still traveled across the internet and landed on someone else's hard drive.",
+      "QuickConvert solves the HEIC compatibility problem with 100% private client-side conversion right inside your web browser. When you open this page, JPG is automatically pre-selected as the output format. Drop a single iPhone photo or an entire vacation batch into the dropzone above, and your browser decodes and converts every image locally inside your own device's memory. Zero image bytes are uploaded to any server, no account registration is required, and no watermarks are ever stamped onto your pictures.",
+      "Our converter also makes it effortless to meet strict website upload limits in the same step. Many passport portals, job application sites, and real-estate listing tools require JPG files under 500KB or 1MB and cap image widths at 1920px or 1280px. Simply expand Advanced Settings on any queued image to dial in the exact JPG quality percentage (from 1 to 100) and optional target width or height. Your converted JPG retains sharp color accuracy and clean detail while fitting comfortably inside email attachments and online upload forms.",
+      "Whether you are fixing stubborn iPhone photos on Windows 11, preparing product listings for Amazon or Etsy, or sharing snapshots with friends on Android devices, QuickConvert turns HEIC files into universally compatible JPGs in seconds—completely free, unlimited, and strictly private on your device.",
+      "Pro tip for iPhone photographers: if you regularly transfer photos to a Windows PC, batch-converting HEIC to JPG at 90% quality keeps crisp skin tones, sharp text on receipts, and balanced file sizes while ensuring instant compatibility with Microsoft Word, PowerPoint, Photoshop, and online print shops without installing paid third-party Windows extensions.",
     ],
     faqs: [
       {
@@ -85,7 +133,7 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
           "Yes. Standard JPG files generated by QuickConvert open natively on Windows 10/11, macOS, Android, iOS, Microsoft Office, and virtually every website upload form.",
       },
     ],
-    relatedSlugs: ["webp-to-jpg", "png-to-webp", "compress-image"],
+    relatedSlugs: ["webp-to-jpg", "compress-image", "png-to-webp"],
   },
 
   "png-to-webp": {
@@ -98,10 +146,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Shrink heavy PNG graphics into ultra-lightweight WebP images with full alpha transparency for faster websites and better Core Web Vitals.",
     badgeLabel: "Web Optimization • Pre-selected to WebP",
     defaultOutputFormat: "webp",
+    howToHeading: "How to Convert PNG to WebP Online",
+    howToSteps: [
+      {
+        title: "Drop Your PNG Images",
+        detail:
+          "Upload one or dozens of PNG screenshots, logos, or transparent graphics into the dropzone above.",
+      },
+      {
+        title: "Keep WebP Selected & Tune Quality",
+        detail:
+          "WebP is automatically pre-selected. Open Advanced Options to adjust quality (80–92% is ideal) or resize width/height.",
+      },
+      {
+        title: "Download Lightweight WebP Assets",
+        detail:
+          "Click Convert to encode crisp, transparent WebP images directly in your browser for instant website deployment.",
+      },
+    ],
     content: [
-      "Large uncompressed PNG files are one of the most common reasons websites fail Google Core Web Vitals and suffer slow Largest Contentful Paint (LCP) scores. Converting PNG graphics, hero banners, UI screenshots, and transparent logos to modern WebP typically reduces file size by 45% to 75% while keeping sharp edges and full transparent backgrounds intact.",
-      "QuickConvert makes PNG to WebP optimization effortless and completely private. Built on native HTML5 Canvas rendering right inside your web browser, the tool pre-selects WebP automatically and converts single images or entire batches locally without transmitting proprietary brand assets, client mockups, or unreleased UI designs to any external server.",
-      "With adjustable quality sliders and optional width/height resizing built into Advanced Options, web developers, bloggers, and e-commerce store owners can produce lightweight, SEO-ready WebP assets in seconds—completely free, watermark-free, and supported by every modern browser.",
+      "Uncompressed PNG images are one of the top culprits behind sluggish web pages, failed Google PageSpeed Insights audits, and poor Largest Contentful Paint (LCP) Core Web Vitals scores. A single 1920x1080 dashboard screenshot, hero banner, or e-commerce product cutout saved as PNG routinely weighs between 800KB and 3MB—forcing mobile visitors on cellular connections to wait several extra seconds before the page finishes painting. Converting those PNG files to Google's modern WebP format routinely slashes file weight by 50% to 75% while preserving crisp typography, vibrant gradients, and full alpha transparency.",
+      "Unlike older image formats such as JPG—which destroy transparent backgrounds by filling them with a solid white or black box—WebP natively supports full 8-bit alpha channel transparency alongside far superior compression math. That makes WebP the universal gold standard for SaaS landing pages, WordPress blogs, Shopify storefronts, Next.js web apps, and online portfolios. Every modern browser including Chrome, Safari, Edge, Firefox, and mobile iOS/Android webviews supports WebP natively, and Google Search explicitly recommends serving next-gen formats like WebP to improve crawl efficiency and user experience.",
+      "With QuickConvert, optimizing your site's PNG assets is both instantaneous and 100% private. Many developers and agency designers hesitate to upload unreleased client mockups, proprietary UI screenshots, or paid brand logos to cloud image optimization sites. QuickConvert eliminates that security risk completely by executing every PNG to WebP conversion inside your browser's native HTML5 Canvas engine. Your design files never touch an external server, no cookies track your assets, and there are zero upload bottlenecks even when converting dozens of high-resolution screenshots at once.",
+      "WebP is automatically pre-selected on this page so your workflow takes just two clicks. Want even tighter file-size budgets for hero banners or blog thumbnails? Expand Advanced Settings on any queued image to dial in the exact quality slider (85% delivers nearly lossless visual clarity at a fraction of the bytes) and optionally resize oversized 4K screenshots down to exact web dimensions like 1200px or 800px wide before encoding.",
+      "Skip bloated desktop plugins, paid CDN image plans, and daily conversion limits. Drop your PNG images above and export crisp, SEO-ready, transparent WebP files locally in seconds—completely free and watermark-free.",
+      "For maximum SEO performance on blog posts and landing pages, pair your PNG-to-WebP conversion with responsive sizing: resize wide desktop hero banners to 1200px or 1600px width at 85% quality, and keep article inline illustrations under 80KB. Doing both inside QuickConvert before publishing eliminates Lighthouse 'Serve images in next-gen formats' and 'Properly size images' warnings on the very first deploy, helping your pages rank faster and load smoothly on budget mobile devices.",
     ],
     faqs: [
       {
@@ -133,10 +202,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Turn read-only PDF reports, resumes, and contracts into editable Microsoft Word (.docx) files locally in your browser.",
     badgeLabel: "Document Conversion • Pre-selected to DOCX",
     defaultOutputFormat: "docx",
+    howToHeading: "How to Convert PDF to Word (DOCX)",
+    howToSteps: [
+      {
+        title: "Upload Your PDF Document",
+        detail:
+          "Drag and drop your PDF resume, report, or contract into the converter box above with zero server upload.",
+      },
+      {
+        title: "Confirm Word (DOCX) Output",
+        detail:
+          "Word (DOCX) is automatically pre-selected as the target format—you can also switch to XLSX, PNG, JPG, or TXT anytime.",
+      },
+      {
+        title: "Download Your Editable DOCX",
+        detail:
+          "Click Convert to parse the PDF locally in your browser and immediately download a clean Microsoft Word (.docx) file.",
+      },
+    ],
     content: [
-      "Receiving a resume, legal contract, research paper, or business proposal locked inside a PDF makes editing frustrating when you do not have the original Word document. Yet uploading sensitive resumes, tax statements, or client agreements to random cloud PDF converters exposes private personal and corporate data to external servers.",
-      "QuickConvert's client-side PDF to DOCX converter eliminates that privacy risk entirely. Powered by local PDF.js text extraction and the browser-native docx builder, our tool parses your PDF pages directly inside your device's RAM and compiles a clean, editable Word (.docx) file with DOCX automatically pre-selected as the output format. Nothing is uploaded, stored, or shared.",
-      "Once downloaded, your converted DOCX opens cleanly in Microsoft Word, Google Docs, and LibreOffice Writer so you can update wording, fix typos, or reuse structured paragraphs immediately—with zero subscriptions, zero email gates, and unlimited free conversions.",
+      "PDF files are wonderful for sharing finalized documents, but they become an immediate roadblock the moment you need to update an outdated resume, revise clauses in a client contract, fix typos in a university thesis, or reuse sections from a quarterly business report when you no longer have the original Word file. Copying and pasting text manually out of a PDF viewer almost always breaks paragraph flow, inserts awkward hard line breaks in the middle of sentences, and turns clean reports into an unformatted mess.",
+      "Unfortunately, almost every mainstream online PDF to Word converter requires uploading your document to a remote cloud server—and then locks your converted download behind a free-trial credit card wall or limits you to two documents per day. Worse still, uploading personal CVs containing your home address and phone number, legal agreements under NDA, medical records, or corporate financial statements to third-party servers violates basic data privacy and workplace compliance rules.",
+      "QuickConvert removes both paywalls and privacy risks by converting PDF to DOCX 100% locally inside your web browser. Powered by client-side PDF.js text extraction paired with a browser-native OpenXML docx generator, our tool reads your PDF pages strictly inside your own computer's or smartphone's RAM. Not a single page, paragraph, or word is transmitted to our servers. When you land on this page, Word (DOCX) is pre-selected automatically so you can drop your PDF and start converting in one click.",
+      "Once downloaded, your converted .docx file opens seamlessly in Microsoft Word, Google Docs, Apple Pages, and LibreOffice Writer, letting you edit wording, update formatting, adjust headings, and collaborate with colleagues immediately. Need more flexibility from the same PDF? Because QuickConvert is a full local PDF studio, you can switch the output dropdown right inside the queue to extract structured tables into Excel (XLSX), save individual PDF pages as sharp PNG or JPG images, or export clean plain text (TXT) without leaving the page.",
+      "Whether you are updating a job application late at night, editing research notes, or preparing a client proposal under strict confidentiality, QuickConvert gives you fast, unlimited, watermark-free PDF to DOCX conversion that stays 100% private on your own device.",
+      "Keep in mind that text-based PDFs exported from Word, Google Docs, or design software convert cleanest into editable paragraphs because every character is stored as selectable text inside the PDF layer. If you are working with multi-page reports, QuickConvert processes each page sequentially right inside your browser tab without timing out or truncating long documents, giving you a clean starting point for instant editing in Word or Google Docs.",
     ],
     faqs: [
       {
@@ -168,10 +258,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Lock in your formatting and convert Word (.docx) resumes, invoices, and essays into universal PDF files locally in seconds.",
     badgeLabel: "Document Conversion • Pre-selected to PDF",
     defaultOutputFormat: "pdf",
+    howToHeading: "How to Convert Word (DOCX) to PDF",
+    howToSteps: [
+      {
+        title: "Upload Your DOCX File",
+        detail:
+          "Drag and drop one or multiple Microsoft Word (.docx) or text files into the local converter box above.",
+      },
+      {
+        title: "Keep PDF Selected",
+        detail:
+          "PDF is pre-selected automatically so your Word document is ready to export as a clean, locked PDF immediately.",
+      },
+      {
+        title: "Convert & Save Instantly",
+        detail:
+          "Click Convert to generate your portable PDF inside browser memory and download it with zero uploads or watermarks.",
+      },
+    ],
     content: [
-      "Sending an editable Word (.docx) resume, invoice, or academic assignment often leads to broken margins, shifted fonts, or accidental edits depending on which device the recipient uses. Converting DOCX to PDF ensures your document looks identical across Windows, macOS, iPhones, Android tablets, and office printers.",
-      "With QuickConvert, you never have to upload private CVs, salary letters, or business agreements to cloud servers just to create a PDF. Powered by mammoth.js and jsPDF running directly inside your browser tab, our converter automatically pre-selects PDF output, reads your Word document locally in memory, and builds a clean, portable PDF file in seconds.",
-      "Because zero bytes travel over the internet, your confidential documents remain 100% private from start to finish. Drop one or multiple DOCX files into the box above and download clean PDFs immediately with no Microsoft Office license, no login, and no watermarks.",
+      "Sending an editable Microsoft Word (.docx) file directly to a hiring manager, university professor, government office, or freelance client is risky. Different computers have different fonts installed, mobile document viewers reflow margins unpredictably, and recipients can accidentally edit or delete lines while scrolling. Converting DOCX to PDF locks your text and layout into a clean, universally readable document that looks consistent on Windows, macOS, Linux, iPhones, Android tablets, and office printers.",
+      "Many people assume they need a paid Microsoft 365 subscription or desktop Word installation to export a PDF—or they turn to free online Word-to-PDF websites that upload private documents to unknown cloud servers. If your DOCX file is a resume with your personal contact details, a client invoice with banking details, an employment offer letter, or an unpublished manuscript, sending it over the internet to an outside conversion server creates needless privacy exposure.",
+      "QuickConvert lets you convert DOCX to PDF 100% privately right inside Chrome, Edge, Safari, or Firefox—no Microsoft Word license and no server uploads required. Powered by browser-local mammoth.js parsing and jsPDF document generation, every file is read and converted strictly inside your own device's memory. When you drop a .docx file above, PDF is pre-selected automatically, and zero bytes of your text ever leave your computer or phone.",
+      "Because all processing executes on your own device rather than on rate-limited cloud servers, conversions finish in moments with zero upload queues, zero file-count paywalls, zero email sign-ups, and zero promotional watermarks stamped across your pages. You can even drag and drop multiple Word documents at once to batch-convert an entire folder of essays, reports, or client invoices into ready-to-send PDFs in a single pass.",
+      "Need to combine multiple exported PDFs into one final packet afterward? QuickConvert's local Merge PDF tool works right alongside this converter—giving students, freelancers, and office teams a complete, privacy-first browser document suite completely free of charge.",
+      "Before sending an important job application or client contract, always open the downloaded PDF once in your browser tab to verify headings, bullet lists, and page breaks look crisp from page one to the final signature block. Because QuickConvert generates standard PDF files locally in seconds with zero branding stamps, your resumes, academic essays, business proposals, and receipts are ready to email, print, or upload to applicant tracking systems immediately—even when working offline or on a locked work laptop where installing desktop software is restricted. Every exported PDF stays 100% private on your device from start to finish.",
     ],
     faqs: [
       {
@@ -195,19 +306,40 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
 
   "compress-image": {
     slug: "compress-image",
-    title: "Free Online Image Compressor — Reduce JPG, PNG & WebP Size | QuickConvert",
+    title: "Free Image Compressor - Reduce Image Size Online | QuickConvert",
     metaDescription:
-      "Compress JPG, PNG, and WebP images online for free without losing visible quality. Fast 100% private client-side image compression with custom quality & resize controls.",
+      "Compress JPG, PNG, and WebP images online for free without losing visible quality. Reduce image file size locally in your browser with 100% privacy and zero uploads.",
     h1: "Compress Images Online for Free",
     subtitle:
-      "Shrink bulky JPG, PNG, and WebP photos by up to 80% for faster websites, email attachments, and forms—100% privately in your browser.",
-    badgeLabel: "Image Compression • Quality Controls Ready",
+      "Shrink bulky JPG, PNG, and WebP photos by up to 80% for faster websites, email attachments, and upload forms—100% privately in your browser.",
+    badgeLabel: "Image Compression • Quality & Resize Ready",
     defaultOutputFormat: "jpg",
     defaultCompressMode: true,
+    howToHeading: "How to Compress an Image Online",
+    howToSteps: [
+      {
+        title: "Upload Your Images",
+        detail:
+          "Drag and drop one or multiple JPG, PNG, WebP, or HEIC images into the local compressor dropzone above.",
+      },
+      {
+        title: "Adjust Quality & Dimensions",
+        detail:
+          "Advanced Compression Settings open automatically—dial in the quality slider (70–82% is ideal), pick JPG or WebP, or set a target width.",
+      },
+      {
+        title: "Compress & Download Locally",
+        detail:
+          "Click Convert to shrink every photo locally in your browser and download crisp, lightweight images immediately.",
+      },
+    ],
     content: [
-      "Oversized photos slow down websites, bounce back from email servers, and get rejected by job portals, university applications, and visa upload forms with strict 200KB or 1MB file limits. Reducing image size manually in heavy desktop software wastes time, while cloud compressors force you to upload personal photos and ID cards to unknown servers.",
-      "QuickConvert gives you instant, 100% private browser-side image compression. The moment you drop your PNG, JPG, or WebP images above, our converter automatically opens Advanced Compression Settings with an optimized quality slider and custom pixel width/height controls so you can dial in the exact file size you need while keeping photos crisp and sharp.",
-      "Every single pixel is processed locally via your browser's HTML5 Canvas engine—zero uploads, zero server queues, and instant batch downloads. Switch between JPG for universal compatibility or WebP for maximum web compression and lightning-fast Core Web Vitals.",
+      "Modern smartphones and DSLR cameras capture stunning high-resolution photos—often 4MB to 12MB per image—which immediately become a headache the moment you try to use them online. Heavy unoptimized images wreck website loading speeds and Google Core Web Vitals, bounce back from email attachment size limits, and trigger instant rejection errors on visa portals, scholarship applications, job boards, and government ID upload forms that strictly cap images at 200KB, 500KB, or 1MB.",
+      "Opening heavy desktop software like Photoshop just to shrink a few photos wastes valuable time, while typical online image compressors force you to upload personal photographs, passport scans, receipts, or proprietary product photography to remote third-party servers. Worse still, many cloud compression sites impose strict 20-image daily limits, shrink dimensions without asking, or require paid accounts to unlock batch downloads.",
+      "QuickConvert's Free Image Compressor gives you fast, surgical file-size reduction 100% privately inside your web browser. Using your browser's native HTML5 Canvas engine, every single pixel is compressed and re-encoded strictly on your own device—meaning zero bytes ever leave your computer or smartphone. The moment you drop your images into the tool above, Advanced Compression Settings automatically expand with a preset balanced quality level (78%) and optional pixel width and height fields so you can shrink both file weight and resolution in one effortless step.",
+      "You also get total format flexibility right inside the same workspace. Keep JPG selected when uploading photos to government forms, email attachments, or marketplaces that demand universal compatibility. Or switch the output dropdown to WebP when optimizing blog banners, Shopify product photos, or landing page heroes—cutting file sizes by 65% to 85% while keeping edges, skin tones, and product details crisp and sharp for mobile and desktop visitors.",
+      "Whether you are compressing a single passport photo under 200KB, shrinking 30 e-commerce product shots for faster storefront SEO, or trimming high-res screenshots before emailing a client, QuickConvert handles single and batch image compression completely free with zero uploads, zero watermarks, and instant local downloads. You can also access our full Universal File Converter anytime to convert documents, audio, and videos in the same private browser studio.",
+      "As a quick practical rule of thumb for web and mobile publishing: set image quality to 75–80% and cap maximum width at 1600px for full-width hero photos, 1000px for blog post graphics, and 800px for email newsletters or online application forms. That simple two-step combination routinely reduces a 5MB smartphone photo down to 120KB–250KB while keeping textures, colors, and small text crystal clear on Retina displays.",
     ],
     faqs: [
       {
@@ -240,10 +372,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     badgeLabel: "Video Compression • Bitrate & Scale Ready",
     defaultOutputFormat: "mp4",
     defaultCompressMode: true,
+    howToHeading: "How to Compress a Video Without Losing Quality",
+    howToSteps: [
+      {
+        title: "Drop Your Video File",
+        detail:
+          "Add any MP4, MOV, WebM, MKV, or AVI clip into the converter box above—zero server upload wait time.",
+      },
+      {
+        title: "Pick Resolution & Bitrate",
+        detail:
+          "Advanced Compression Settings open automatically with MP4 pre-selected. Choose 1080p, 720p, or 480p and set a clean bitrate or trim range.",
+      },
+      {
+        title: "Compress & Download MP4",
+        detail:
+          "Click Convert to compress locally with FFmpeg WebAssembly and download a crisp, watermark-free MP4 under 25MB.",
+      },
+    ],
     content: [
-      "Trying to send a crisp 1080p or 4K smartphone video through Gmail (25MB limit), Discord, WhatsApp, or Slack almost always ends with a frustrating file-size error. Uploading a 300MB video to a cloud compression website can take 15 minutes just to transfer—only to hand you back a blurry file stamped with a giant watermark.",
-      "QuickConvert compresses videos directly on your own computer using local FFmpeg WebAssembly. Your raw footage never leaves your device, so private family videos, screen recordings, and unreleased client edits stay 100% secure. Advanced Compression Settings open automatically when you add a clip, allowing you to lower resolution (e.g., 1080p to 720p or 480p), set a clean H.264 target bitrate, or trim unnecessary footage from the start and end.",
-      "The result is a lightweight, universal MP4 file that plays smoothly on every phone and browser—with zero upload wait times, zero watermarks, and zero file-count paywalls.",
+      "Modern smartphones, action cameras, and OBS screen recorders shoot crisp 4K and 60fps 1080p video—meaning even a 30-second clip can easily balloon past 100MB to 300MB. The moment you try to share that recording via Gmail (25MB attachment limit), Outlook (20MB cap), WhatsApp (16MB inline video limit), Discord free tier (10MB cap), or Slack, you hit a brick wall. Turning to traditional online video compression websites usually feels even worse: uploading a 250MB clip on standard home Wi-Fi takes 10 to 15 minutes before compression even begins, only for the site to return a blurry video with a giant corner watermark unless you pay for a monthly subscription.",
+      "QuickConvert flips that entire experience upside down by running FFmpeg WebAssembly directly inside your own web browser. Because compression runs locally on your own computer or phone, there is zero upload delay—processing starts immediately the second you click Convert. Just as importantly, your private family videos, screen recordings showing internal dashboards, client review drafts, and unreleased YouTube edits never leave your device, guaranteeing 100% end-to-end privacy.",
+      "The secret to compressing video without turning it into a blocky, pixelated mess is pairing the right resolution with the right bitrate. When you drop a video on this page, MP4 (H.264 Universal) is automatically pre-selected and Advanced Compression Settings open right away. Downscaling a massive 4K phone clip to clean 1080p or 720p at a balanced 2 Mbps H.264 bitrate routinely shrinks file weight by 70% to 90% while keeping faces, colors, and on-screen UI text razor-sharp on phones and laptops.",
+      "You can also combine compression with precision trimming right inside the same panel. Cutting 10 seconds of dead air off the beginning and end of a 40-second recording frees up 25% more file-size budget for the actual footage you care about—making it effortless to slip a crisp video comfortably beneath Gmail's 25MB limit or Discord's 10MB cap without paying for Nitro or cloud storage links.",
+      "With zero watermarks, zero account walls, zero file-count paywalls, and full support for MP4, MOV, WebM, MKV, and AVI inputs, QuickConvert is the fastest, safest way to compress videos online completely free.",
+      "For best results on longer 2-to-5-minute recordings, close extra heavy browser tabs while FFmpeg WebAssembly encodes your clip so your computer's CPU finishes quickly. Use 720p at 2 Mbps when targeting WhatsApp's 16MB or Gmail's 25MB limit, and choose 480p when squeezing longer clips under Discord's strict 10MB cap—giving you smooth motion and crisp dialogue without paying for monthly compression subscriptions.",
     ],
     faqs: [
       {
@@ -275,10 +428,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Turn iPhone, iPad, and Mac QuickTime (.mov) videos into universal H.264 MP4 files that play smoothly on Windows, Android, and every social platform.",
     badgeLabel: "Video Conversion • Pre-selected to MP4",
     defaultOutputFormat: "mp4",
+    howToHeading: "How to Convert MOV to MP4 Online",
+    howToSteps: [
+      {
+        title: "Add Your MOV Video",
+        detail:
+          "Drag and drop any Apple QuickTime .mov clip from your iPhone, iPad, or Mac into the box above.",
+      },
+      {
+        title: "Keep MP4 Selected & Customize",
+        detail:
+          "MP4 (H.264 Universal) is automatically pre-selected. Optionally open Advanced Options to downscale 4K or trim timestamps.",
+      },
+      {
+        title: "Convert & Download Locally",
+        detail:
+          "Click Convert to transcode MOV to MP4 privately in your browser using FFmpeg WebAssembly and save immediately.",
+      },
+    ],
     content: [
-      "Apple devices record screen captures and camera clips in the QuickTime MOV format, which often causes playback glitches, missing audio, or upload errors on Windows 11 media players, Android phones, PowerPoint presentations, and web portals. Converting MOV to universal H.264 MP4 solves compatibility issues immediately while often cutting file size dramatically.",
-      "Traditional online MOV converters force you to upload massive raw camera clips over slow Wi-Fi and wait in server queues. QuickConvert runs FFmpeg WebAssembly right inside your web browser with MP4 automatically pre-selected, converting your MOV footage locally on your own hardware so private videos never leave your device.",
-      "You can also scale down 4K iPhone recordings to 1080p or 720p, set a web-friendly bitrate, or trim the clip before exporting—all completely free with zero watermarks, zero sign-ups, and instant local downloads.",
+      "Apple iPhones, iPads, and macOS QuickTime Screen Recorder save video files inside the QuickTime .MOV container by default. While MOV files play smoothly inside Apple's own ecosystem, they frequently cause black screens, missing audio tracks, codec errors, or outright upload rejections the moment you transfer them to Windows 10/11 PCs, Android smartphones, Microsoft PowerPoint slides, learning management systems, or older smart TVs. Converting MOV to universal H.264 MP4 eliminates playback errors across every operating system and website while often cutting file size dramatically.",
+      "Most online MOV converters force you to upload huge raw camera files over slow internet connections to external servers—a painful wait when a single 60-second iPhone clip weighs 150MB or more. Worse, uploading personal family videos, confidential client screen recordings, or unreleased product demos to cloud servers puts private footage outside your control and frequently results in watermarked exports or frustrating 100MB free-tier file caps.",
+      "QuickConvert converts MOV to MP4 100% locally inside your own web browser using on-demand FFmpeg WebAssembly. The moment you drop your .mov file into the converter above, MP4 (H.264 Universal) is automatically pre-selected as the output format. Your browser loads FFmpeg on demand and transcodes the video right inside local device memory—meaning zero bytes are ever uploaded to a remote server, processing starts immediately without upload queues, and your footage stays strictly private from start to finish.",
+      "Need to make a massive 4K iPhone recording easier to share at the same time? Expand Advanced Settings on your queued MOV clip to downscale from 4K to crisp 1080p or 720p, pick a web-friendly bitrate, or enter exact Start and End timestamps to trim away awkward pauses before exporting. You can also switch the output format to MP3 if you only need the spoken audio track, or GIF if you want a short looping preview.",
+      "Whether you are sending an iPhone video to a Windows coworker, embedding a Mac screen capture inside PowerPoint, or uploading footage to YouTube, LinkedIn, or TikTok, QuickConvert produces clean, universal, watermark-free MP4 files completely free with zero sign-up.",
+      "If your iPhone records in HDR or 4K at 60fps, a one-minute .MOV clip can easily exceed 200MB and stutter on older laptops. Converting MOV to standard H.264 MP4 inside QuickConvert while optionally scaling to 1080p produces a lightweight, universally playable video that opens smoothly in Windows Media Player, VLC, Chrome, Safari, Android Gallery, and every social video editor without installing extra codec packs.",
     ],
     faqs: [
       {
@@ -310,10 +484,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Turn saved .webp web images into universal JPG files that open cleanly in Photoshop, Word, PowerPoint, Windows Photos, and every upload form.",
     badgeLabel: "Image Conversion • Pre-selected to JPG",
     defaultOutputFormat: "jpg",
+    howToHeading: "How to Convert WebP to JPG Online",
+    howToSteps: [
+      {
+        title: "Upload Your WebP Files",
+        detail:
+          "Drag and drop one or a whole batch of .webp images into the converter dropzone above.",
+      },
+      {
+        title: "Confirm JPG Output & Quality",
+        detail:
+          "JPG is pre-selected automatically. Expand Advanced Options if you want to set JPG quality or resize image dimensions.",
+      },
+      {
+        title: "Download Standard JPGs",
+        detail:
+          "Click Convert to transform every WebP into a clean, universally compatible JPG right in your browser.",
+      },
+    ],
     content: [
-      "Modern websites serve almost all images in Google's WebP format to load pages faster. When you right-click and save an image from the web, however, that .webp file frequently refuses to open in older versions of Photoshop, Microsoft Word, PowerPoint, video editors, or marketplace upload forms that strictly require JPG or PNG files.",
-      "QuickConvert turns any WebP image into a clean, high-resolution JPG in under a second—completely locally inside your web browser. JPG is automatically pre-selected when you drop one or dozens of WebP files into the dropzone above, and your browser's native HTML5 Canvas converts everything without uploading a single image to external servers.",
-      "Want to control exact file size or resize dimensions at the same time? Expand Advanced Options to fine-tune JPG quality (up to 100%) or set custom pixel widths, then download crisp, universally compatible JPGs with zero watermarks and zero limits.",
+      "Almost every modern website—including Google Images, news outlets, e-commerce stores, and social platforms—now serves photos in the WebP format to speed up web browsing. That is great for website load times, but the moment you right-click and save an image to your computer, that .webp file becomes surprisingly frustrating to work with. Older versions of Adobe Photoshop, Microsoft Word, PowerPoint, desktop video editors, email clients, and marketplace listing forms routinely refuse to open or upload .webp files, demanding a standard JPG or PNG instead.",
+      "Taking a blurry screenshot of the image just to get a JPG ruins resolution and crops pixels inaccurately, while uploading saved graphics or client assets to cloud WebP converter websites wastes time with ads, slow transfers, and unnecessary privacy exposure. Even simple batch conversions often hit artificial 5-file limits on ad-heavy online tools.",
+      "QuickConvert solves WebP compatibility in under a second using your browser's native HTML5 Canvas engine—100% locally with zero server uploads. When you open this page, JPG is automatically pre-selected as the target format. Drop a single WebP thumbnail or 30 saved reference images at once, click Convert All, and your browser decodes and saves crisp, high-resolution JPGs directly on your computer or phone. Not a single image leaves your device, no sign-up is required, and zero watermarks are ever added.",
+      "Want to control exact file weight or dimensions while converting? Click Advanced Options on any queued file to adjust JPG quality all the way up to 100% for maximum detail—or dial it down to 78% with a custom pixel width to keep presentations and email attachments lightweight. Working with a WebP sticker, logo, or icon that has a transparent background? Simply flip the output dropdown from JPG to PNG in one click to preserve crisp transparency without leaving the page.",
+      "Fast, unlimited, watermark-free, and completely private—QuickConvert turns stubborn .webp downloads into clean, universal JPG photos ready for every desktop app, presentation deck, and upload form.",
+      "This is especially useful for digital marketers, teachers, students, and e-commerce sellers who frequently save product photos, reference charts, or YouTube thumbnails from the browser only to discover that PowerPoint, Canva offline workflows, older Photoshop builds, or government portals strictly require .jpg files. Keeping quality around 90–95% ensures converted JPGs preserve sharp text and vibrant color fidelity while opening effortlessly on Windows, Mac, iOS, and Android. Because conversion happens locally inside your own browser, even confidential product photography and internal presentation graphics stay completely off remote servers.",
     ],
     faqs: [
       {
@@ -332,7 +527,7 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
           "Because JPG does not support transparency, transparent areas are cleanly rendered onto a crisp background—or you can switch the output dropdown to PNG to preserve full transparency.",
       },
     ],
-    relatedSlugs: ["heic-to-jpg", "png-to-webp", "compress-image"],
+    relatedSlugs: ["heic-to-jpg", "compress-image", "png-to-webp"],
   },
 
   "video-to-gif": {
@@ -345,10 +540,31 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Turn MP4, MOV, or WebM moments into smooth, shareable animated GIFs directly in your browser—zero watermarks and zero uploads.",
     badgeLabel: "GIF Maker • Pre-selected to GIF",
     defaultOutputFormat: "gif",
+    howToHeading: "How to Convert Video to GIF Online",
+    howToSteps: [
+      {
+        title: "Upload Your Video Clip",
+        detail:
+          "Drag and drop any MP4, MOV, WebM, MKV, or AVI clip into the local converter box above—zero upload wait.",
+      },
+      {
+        title: "Keep GIF Selected & Trim Clip",
+        detail:
+          "GIF is pre-selected automatically. Open Advanced Options to set Start/End trim timestamps (3–6 seconds works best) and target resolution.",
+      },
+      {
+        title: "Convert & Download GIF",
+        detail:
+          "Click Convert to build a crisp, watermark-free animated GIF locally via FFmpeg WebAssembly and download immediately.",
+      },
+    ],
     content: [
-      "Animated GIFs are the universal language of Discord servers, Slack channels, GitHub pull requests, tutorials, and social media reactions—they loop automatically everywhere without requiring a video player or sound. Unfortunately, most online video-to-GIF makers stamp ugly logos in the corner, compress colors into muddy pixels, and force you to upload private screen recordings to remote servers.",
-      "QuickConvert makes turning any video clip into a crisp animated GIF completely private and watermark-free. With GIF automatically pre-selected as your target format, our browser-local FFmpeg WebAssembly engine converts MP4, MOV, WebM, MKV, or AVI files directly on your own device with zero server uploads.",
-      "Use Advanced Options to trim the exact start and end timestamps of the moment you want to loop and choose a clean resolution so your GIF stays lightweight and snappy. For additional frame-rate (FPS) and custom width sliders, you can also explore our dedicated Video to GIF Studio anytime.",
+      "Animated GIFs remain the most effortless way to share short visual moments across Discord servers, Slack channels, GitHub pull requests, email newsletters, product documentation, and social media threads. Unlike MP4 videos—which require recipients to click play, load a media player, or deal with unexpected audio—an animated GIF plays immediately inline and loops seamlessly on every phone, desktop browser, and chat app in the world.",
+      "Creating a high-quality GIF from an MP4 or screen recording online, however, is usually a frustrating experience. Most free video-to-GIF websites force you to upload your entire video file to remote servers, wait in slow processing queues, accept ugly muddy color banding, and download a GIF stamped with a giant brand logo in the corner unless you upgrade to a paid plan. If you are turning an internal software bug demo, private work tutorial, or family clip into a looping GIF, uploading raw footage to third-party servers is also an unnecessary privacy risk.",
+      "QuickConvert delivers clean, watermark-free video to GIF conversion 100% privately inside your own web browser. Powered by on-demand FFmpeg WebAssembly, our converter automatically pre-selects GIF when you drop an MP4, MOV, WebM, MKV, or AVI file into the workspace above. Your browser decodes the clip and encodes the animated GIF right inside local memory—so zero bytes of your video ever touch an external server, and conversion begins the instant you click Convert.",
+      "To get the crispest, smallest looping GIF that slides effortlessly beneath Discord's 10MB limit and loads fast inside blog posts or Notion docs, use the built-in Advanced Options panel before converting. Enter exact Start Time and End Time timestamps to isolate the tightest 3-to-6-second highlight from a longer video, and pick a web-friendly resolution (such as 480p or 720p) so motion stays smooth without bloated file sizes.",
+      "Whether you are building reaction GIFs from YouTube edits, showcasing UI interactions inside a GitHub README, or creating punchy silent teasers for email marketing, QuickConvert lets you convert video to GIF online completely free—no watermarks, no account registration, no file limits, and 100% local browser privacy.",
+      "Keep one golden rule in mind when crafting shareable GIFs: shorter loops almost always look sharper and load dramatically faster than 20-second clips. Trimming your video down to the punchiest 3 to 6 seconds at 480p or 720p produces a clean, fluid animated GIF that stays well below Discord's 10MB cap, embeds cleanly inside Notion or Slack, and loops smoothly across both mobile and desktop screens.",
     ],
     faqs: [
       {

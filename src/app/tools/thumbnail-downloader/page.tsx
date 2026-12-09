@@ -270,7 +270,7 @@ export default function ThumbnailDownloaderPage() {
               File Converter
             </Link>
             <Link
-              href="/tools/video-to-gif"
+              href="/convert/video-to-gif"
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
             >
               Video to GIF

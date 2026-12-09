@@ -13,18 +13,6 @@ const homeDescription =
 export const metadata: Metadata = {
   title: homeTitle,
   description: homeDescription,
-  keywords: [
-    "free online file converter",
-    "convert video to mp3",
-    "free pdf converter",
-    "100% secure file converter",
-    "convert videos audio and pdfs without uploading",
-    "fast and secure client-side conversion",
-    "online video converter",
-    "audio converter",
-    "image converter",
-    "QuickConvert",
-  ],
   alternates: {
     canonical: "https://www.quickconvertseo.com",
   },
@@ -34,11 +22,20 @@ export const metadata: Metadata = {
     url: "https://www.quickconvertseo.com",
     siteName: "QuickConvert",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "QuickConvert — Free Online File Converter & AI Tools",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: homeTitle,
     description: homeDescription,
+    images: ["/og-image.png"],
   },
 };
 
@@ -214,7 +211,7 @@ export default function HomePage() {
                 complete browser-based AI and media toolkit in one clean
                 workspace. Turn short clips into crisp animations with our{" "}
                 <Link
-                  href="/tools/video-to-gif"
+                  href="/convert/video-to-gif"
                   className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2"
                 >
                   Video to GIF Converter

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useDropzone } from "react-dropzone";
 import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -1457,69 +1458,6 @@ export default function FileConverter({
 
   return (
     <div className="space-y-6">
-      {/* Top Capabilities Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <FileImage className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-              Images & Icons
-            </h3>
-            <p className="text-xs text-slate-300 font-medium mt-0.5">
-              PNG, JPG, WebP, AVIF, BMP, ICO, PDF
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">HTML5 Canvas + Resize</p>
-          </div>
-        </div>
-
-        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            <FileVideo className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400">
-              Video & Audio
-            </h3>
-            <p className="text-xs text-slate-300 font-medium mt-0.5">
-              MP4, WebM, GIF, AVI, MKV, MP3, WAV, FLAC
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">FFmpeg WASM + Trim/Scale</p>
-          </div>
-        </div>
-
-        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
-            <FileSpreadsheet className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400">
-              PDF Studio
-            </h3>
-            <p className="text-xs text-slate-300 font-medium mt-0.5">
-              PDF to Word/Excel/PNG/JPG/TXT &amp; Images to PDF
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">PDF.js, docx &amp; SheetJS</p>
-          </div>
-        </div>
-
-        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-              Documents &amp; Excel
-            </h3>
-            <p className="text-xs text-slate-300 font-medium mt-0.5">
-              DOCX &amp; Excel/CSV to PDF Table, TXT, HTML
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">mammoth.js, SheetJS &amp; jsPDF</p>
-          </div>
-        </div>
-      </div>
-
       {/* Prominent Zero-Upload Security Trust Banner */}
       <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3.5 flex flex-wrap items-center justify-center gap-2.5 text-center shadow-sm">
         <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 hidden sm:inline" />
@@ -2050,6 +1988,81 @@ export default function FileConverter({
           </div>
         </div>
       )}
+
+      {/* Clickable Category Cards Grid (Below Main Dropzone & Queue) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <Link
+          href="/convert/heic-to-jpg"
+          className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-all duration-200 hover:border-indigo-500/50 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <FileImage className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              Images &amp; Icons
+            </h3>
+            <p className="text-xs text-slate-300 font-medium mt-0.5">
+              PNG, JPG, WebP, AVIF, BMP, ICO, PDF
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">HTML5 Canvas + Resize</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/convert/mp4-to-mp3"
+          className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-all duration-200 hover:border-indigo-500/50 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <FileVideo className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+              Video &amp; Audio
+            </h3>
+            <p className="text-xs text-slate-300 font-medium mt-0.5">
+              MP4, WebM, GIF, AVI, MKV, MP3, WAV, FLAC
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">FFmpeg WASM + Trim/Scale</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/convert/pdf-to-docx"
+          className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-all duration-200 hover:border-indigo-500/50 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <div className="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
+            <FileSpreadsheet className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-rose-400">
+              PDF Studio
+            </h3>
+            <p className="text-xs text-slate-300 font-medium mt-0.5">
+              PDF to Word/Excel/PNG/JPG/TXT &amp; Images to PDF
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">PDF.js, docx &amp; SheetJS</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/convert/docx-to-pdf"
+          className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-all duration-200 hover:border-indigo-500/50 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <div className="p-2.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+            <FileText className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+              Documents &amp; Excel
+            </h3>
+            <p className="text-xs text-slate-300 font-medium mt-0.5">
+              DOCX &amp; Excel/CSV to PDF Table, TXT, HTML
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">mammoth.js, SheetJS &amp; jsPDF</p>
+          </div>
+        </Link>
+      </div>
     </div>
   );
 }

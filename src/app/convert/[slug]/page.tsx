@@ -8,9 +8,9 @@ import {
   HelpCircle,
   ArrowRight,
   Sparkles,
+  ListChecks,
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
-import QuickToolNav from "@/components/QuickToolNav";
 import ClientFileConverter from "@/components/ClientFileConverter";
 import {
   CONVERT_PAGE_SLUGS,
@@ -52,11 +52,20 @@ export async function generateMetadata({
       url: canonicalUrl,
       siteName: "QuickConvert",
       type: "website",
+      images: [
+        {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: pageData.title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: pageData.title,
       description: pageData.metaDescription,
+      images: ["/og-image.png"],
     },
   };
 }
@@ -94,10 +103,12 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
       />
 
       <main className="w-full flex-1 flex flex-col min-w-0">
-        {/* Top Hero Header */}
+        {/* Clean Focused Header — Tool Dropzone Appears Immediately Below H1 */}
         <div className="border-b border-slate-800/80 bg-slate-950/60">
-          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4">
-            <BackButton />
+          <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-3">
+            <div>
+              <BackButton />
+            </div>
 
             <div className="flex flex-col gap-2 min-w-0 w-full">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-400">
@@ -111,12 +122,10 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
                 {pageData.subtitle}
               </p>
             </div>
-
-            <QuickToolNav />
           </div>
         </div>
 
-        {/* Main Tool + Unique SEO Content + FAQs */}
+        {/* Main Tool (First Interactive Element) + 3-Step Guide + 400+ Word Copy + FAQs */}
         <div className="px-4 py-6 sm:px-6 md:p-8 max-w-5xl w-full mx-auto flex-1 space-y-10">
           {/* Lazy-loaded Client Tool pre-selected to defaultOutputFormat */}
           <ClientFileConverter
@@ -124,7 +133,44 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
             defaultCompressMode={pageData.defaultCompressMode}
           />
 
-          {/* Unique 150-200 Word SEO Guide Section */}
+          {/* 3-Step "How to Convert" Section */}
+          <section
+            aria-labelledby="how-to-convert-heading"
+            className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex items-center gap-2.5 border-b border-slate-800/80 pb-4">
+              <ListChecks className="w-5 h-5 text-indigo-400 shrink-0" />
+              <h2
+                id="how-to-convert-heading"
+                className="text-xl sm:text-2xl font-bold text-white tracking-tight"
+              >
+                {pageData.howToHeading}
+              </h2>
+            </div>
+
+            <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {pageData.howToSteps.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-5 flex flex-col gap-2.5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <h3 className="text-sm sm:text-base font-bold text-white">
+                      {step.title}
+                    </h3>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {step.detail}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* Unique 400+ Word SEO Guide Section */}
           <section
             aria-labelledby="convert-about-heading"
             className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5"

@@ -119,7 +119,7 @@ export default function FileConverterPage() {
                 </Link>{" "}
                 or turn a 5-second highlight into an instant loop with our{" "}
                 <Link
-                  href="/tools/video-to-gif"
+                  href="/convert/video-to-gif"
                   className="text-indigo-400 hover:text-indigo-300 underline underline-offset-4 font-semibold"
                 >
                   Video to GIF Converter
