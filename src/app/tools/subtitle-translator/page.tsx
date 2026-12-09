@@ -6,6 +6,7 @@ import { useDropzone } from "react-dropzone";
 import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   Languages,
   Upload,
@@ -1454,6 +1455,8 @@ export default function SubtitleTranslatorPage() {
         </section>
 
         {/* SEO Content Section */}
+        <RelatedToolsStrip currentTool="subtitle-translator" />
+
         <ToolSeoContent
           toolName="QuickConvert Video Subtitle & Voiceover Translator"
           aboutParagraphs={[

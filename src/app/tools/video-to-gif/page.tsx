@@ -3,7 +3,9 @@
 import React, { useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone } from "react-dropzone";
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
@@ -312,15 +314,13 @@ export default function VideoToGifPage() {
 
         {/* Upload Dropzone */}
         {!videoFile ? (
-          <div
-            {...getRootProps()}
-            className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 p-10 md:p-14 text-center ${
-              isDragActive
-                ? "border-indigo-400 bg-indigo-500/10 scale-[0.995]"
-                : "border-slate-700/80 hover:border-indigo-500/70 bg-slate-900/50 hover:bg-slate-900/80"
-            }`}
+          <SharedDropzone
+            rootProps={getRootProps()}
+            inputProps={getInputProps({
+              "aria-label": "Upload video to convert to GIF",
+            })}
+            isDragActive={isDragActive}
           >
-            <input {...getInputProps({ "aria-label": "Upload video to convert to GIF" })} />
             <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
               <Upload className="w-8 h-8 text-indigo-400" />
             </div>
@@ -337,7 +337,7 @@ export default function VideoToGifPage() {
                 Choose Video File
               </span>
             </div>
-          </div>
+          </SharedDropzone>
         ) : (
           /* Selected Video Configuration & Conversion Card */
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6">
@@ -679,6 +679,8 @@ export default function VideoToGifPage() {
             ))}
           </div>
         </section>
+
+        <RelatedToolsStrip currentTool="video-to-gif" />
 
         <ToolSeoContent
           toolName="Free Video to GIF Converter Online"

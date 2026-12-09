@@ -3,7 +3,9 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone } from "react-dropzone";
 import type { Canvas as FabricCanvas, FabricObject } from "fabric";
 import {
@@ -703,15 +705,13 @@ export default function BackgroundRemoverPhotoEditorPage() {
         {!cutoutUrl ? (
           <div className="max-w-5xl mx-auto bg-slate-900/70 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl shadow-black/25">
             {!sourceFile ? (
-              <div
-                {...getRootProps()}
-                className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition ${
-                  isDragActive
-                    ? "border-indigo-400 bg-indigo-500/10"
-                    : "border-slate-700 hover:border-indigo-500/60 bg-slate-950/60"
-                }`}
+              <SharedDropzone
+                rootProps={getRootProps()}
+                inputProps={getInputProps({
+                  "aria-label": "Upload image for background removal",
+                })}
+                isDragActive={isDragActive}
               >
-                <input {...getInputProps({ "aria-label": "Upload image for background removal" })} />
                 <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
                   <Upload className="w-7 h-7 text-indigo-400" />
                 </div>
@@ -728,7 +728,7 @@ export default function BackgroundRemoverPhotoEditorPage() {
                   <ImageIcon className="w-4 h-4" />
                   Select Image File
                 </span>
-              </div>
+              </SharedDropzone>
             ) : (
               <div className="space-y-6">
                 {/* Loaded File Header */}
@@ -1192,6 +1192,8 @@ export default function BackgroundRemoverPhotoEditorPage() {
         </div>
 
         <div className="max-w-5xl mx-auto">
+          <RelatedToolsStrip currentTool="background-remover" />
+
           <ToolSeoContent
             toolName="Free AI Background Remover & Interactive Photo Editor"
             aboutParagraphs={[

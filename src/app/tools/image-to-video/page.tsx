@@ -3,7 +3,9 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
   Clapperboard,
@@ -930,18 +932,15 @@ export default function ImageToVideoBRollPage() {
             className="sr-only"
           />
 
-          <label
+          <SharedDropzone
+            as="label"
             htmlFor="broll-image-upload"
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`block border-2 border-dashed rounded-2xl ${
-              images.length > 0 ? "p-6" : "p-12"
-            } text-center cursor-pointer transition ${
-              isDragActive
-                ? "border-indigo-400 bg-indigo-500/10"
-                : "border-slate-700 hover:border-indigo-500/60 bg-slate-950/60"
-            }`}
+            rootProps={{
+              onDragOver: handleDragOver,
+              onDragLeave: handleDragLeave,
+              onDrop: handleDrop,
+            }}
+            isDragActive={isDragActive}
           >
             <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
               <Upload className="w-6 h-6 text-indigo-400" />
@@ -963,7 +962,7 @@ export default function ImageToVideoBRollPage() {
                 ? "Add More Images"
                 : "Select Multiple Images"}
             </span>
-          </label>
+          </SharedDropzone>
 
           {/* Uploaded Images Thumbnail Grid */}
           {images.length > 0 && (
@@ -1444,6 +1443,8 @@ export default function ImageToVideoBRollPage() {
             Read B-Roll Guide
           </Link>
         </div>
+
+        <RelatedToolsStrip currentTool="image-to-video" />
 
         <ToolSeoContent
           toolName="AI Image to Video (B-Roll) Slideshow Generator"

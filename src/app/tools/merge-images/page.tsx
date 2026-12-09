@@ -3,7 +3,9 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { PDFDocument } from "pdf-lib";
 import {
@@ -537,15 +539,11 @@ export default function MergeImagesPage() {
         </div>
 
         {/* Multi-Image Drag-and-Drop Zone */}
-        <div
-          {...getRootProps()}
-          className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 p-8 md:p-12 text-center ${
-            isDragActive
-              ? "border-emerald-400 bg-emerald-500/10 scale-[0.995]"
-              : "border-slate-700/80 hover:border-emerald-500/70 bg-slate-900/50 hover:bg-slate-900/80"
-          }`}
+        <SharedDropzone
+          rootProps={getRootProps()}
+          inputProps={getInputProps({ "aria-label": "Upload images to merge" })}
+          isDragActive={isDragActive}
         >
-          <input {...getInputProps({ "aria-label": "Upload images to merge" })} />
           <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-cyan-500/20 to-indigo-500/20 border border-emerald-500/30 flex items-center justify-center mb-4">
             <Upload className="w-7 h-7 text-emerald-400" />
           </div>
@@ -565,7 +563,7 @@ export default function MergeImagesPage() {
               {imageItems.length > 0 ? "Add More Images" : "Select Images"}
             </span>
           </div>
-        </div>
+        </SharedDropzone>
 
         {/* Uploaded Images List & Action Buttons */}
         {imageItems.length > 0 && (
@@ -853,6 +851,8 @@ export default function MergeImagesPage() {
         )}
 
         {/* SEO Content Section */}
+        <RelatedToolsStrip currentTool="merge-images" />
+
         <ToolSeoContent
           toolName="Merge Images to JPG or PDF Tool"
           aboutParagraphs={[

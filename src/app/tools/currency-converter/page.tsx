@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   ArrowLeftRight,
   RefreshCw,
@@ -631,6 +632,8 @@ export default function CurrencyConverterPage() {
         </section>
 
         {/* Rich SEO Content */}
+        <RelatedToolsStrip currentTool="currency-converter" />
+
         <ToolSeoContent
           toolName="Live Currency Converter"
           aboutParagraphs={[

@@ -3,6 +3,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import { Upload, ShieldCheck } from "lucide-react";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 
 export interface ClientFileConverterProps {
   defaultOutputFormat?: string;
@@ -20,7 +21,7 @@ const LazyFileConverter = dynamic(() => import("@/components/FileConverter"), {
         </p>
       </div>
 
-      <div className="rounded-2xl border-2 border-dashed border-slate-700/80 bg-slate-900/50 p-8 md:p-12 text-center flex flex-col items-center justify-center min-h-[268px] md:min-h-[296px]">
+      <SharedDropzone isLoading>
         <div className="w-16 h-16 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mb-4">
           <Upload className="w-8 h-8 text-indigo-400" />
         </div>
@@ -30,7 +31,7 @@ const LazyFileConverter = dynamic(() => import("@/components/FileConverter"), {
         <p className="text-xs sm:text-sm text-slate-400 mt-1.5">
           Loading interactive client-side converter…
         </p>
-      </div>
+      </SharedDropzone>
 
       <div
         aria-hidden="true"

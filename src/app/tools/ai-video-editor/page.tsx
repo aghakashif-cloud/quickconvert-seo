@@ -4,6 +4,7 @@ import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
   Scissors,
@@ -2816,6 +2817,8 @@ export default function SmartJumpCutEditorPage() {
             Read Auto-Edit Guide
           </Link>
         </div>
+
+        <RelatedToolsStrip currentTool="ai-video-editor" />
 
         <ToolSeoContent
           toolName="AI Video Editor — Smart Jump-Cut & Silence Remover"

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   Percent,
   Calculator,
@@ -485,6 +486,8 @@ export default function PercentageCalculatorPage() {
             )}
           </div>
         </div>
+
+        <RelatedToolsStrip currentTool="percentage-calculator" />
 
         <ToolSeoContent
           toolName="Percentage Calculator"

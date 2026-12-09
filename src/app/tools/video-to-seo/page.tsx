@@ -4,6 +4,7 @@ import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
@@ -1507,6 +1508,8 @@ export default function VideoToSeoPage() {
             </div>
           </div>
         )}
+
+        <RelatedToolsStrip currentTool="video-to-seo" />
 
         <ToolSeoContent
           toolName="Video-to-SEO Generator"

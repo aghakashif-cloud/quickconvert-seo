@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   Volume2,
   Mic,
@@ -578,6 +579,8 @@ export default function AiVoiceoverPage() {
             Read Voiceover Guide
           </Link>
         </div>
+
+        <RelatedToolsStrip currentTool="ai-voiceover" />
 
         <ToolSeoContent
           toolName="AI Voiceover Generator (Free Text-to-Speech MP3)"

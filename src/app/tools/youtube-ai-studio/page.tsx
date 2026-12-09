@@ -2,8 +2,8 @@ import React from "react";
 import type { Metadata } from "next";
 import { Layers } from "lucide-react";
 import BackButton from "@/components/BackButton";
-import QuickToolNav from "@/components/QuickToolNav";
 import YouTubeGenerator from "@/components/YouTubeGenerator";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
 
 export const metadata: Metadata = {
@@ -23,26 +23,24 @@ export default function YouTubeAiStudioPage() {
               <BackButton />
             </div>
 
-            <div className="flex flex-col gap-4 w-full min-w-0">
-              <div className="flex flex-col gap-2 min-w-0 w-full">
-                <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-rose-400 leading-snug">
-                  <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
-                  <span className="break-words">
-                    Gemini AI Creator Metadata &amp; High-CTR SEO Studio
-                  </span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
-                  YouTube AI Studio &amp; Metadata Generator
-                </h1>
+            <div className="flex flex-col gap-2 min-w-0 w-full">
+              <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-rose-400 leading-snug">
+                <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                <span className="break-words">
+                  Gemini AI Creator Metadata &amp; High-CTR SEO Studio
+                </span>
               </div>
-
-              <QuickToolNav />
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
+                YouTube AI Studio &amp; Metadata Generator
+              </h1>
             </div>
           </div>
         </div>
 
         <div className="px-4 py-6 sm:px-6 md:p-8 max-w-5xl w-full mx-auto flex-1">
           <YouTubeGenerator />
+
+          <RelatedToolsStrip currentTool="youtube-ai-studio" />
 
           <ToolSeoContent
             toolName="YouTube AI Studio & Metadata Generator"

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone } from "react-dropzone";
 import {
   Headphones,
@@ -988,6 +989,8 @@ export default function PdfToAudiobookPage() {
             ))}
           </div>
         </section>
+
+        <RelatedToolsStrip currentTool="pdf-to-audiobook" />
 
         <ToolSeoContent
           toolName="PDF to Audiobook Converter (Free TTS)"

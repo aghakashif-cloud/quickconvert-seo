@@ -3,7 +3,9 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone } from "react-dropzone";
 import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
@@ -1312,15 +1314,13 @@ export default function AudioTranscriberPage() {
             )}
           </div>
         ) : !mediaFile ? (
-          <div
-            {...getRootProps()}
-            className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 p-10 md:p-14 text-center ${
-              isDragActive
-                ? "border-cyan-400 bg-cyan-500/10 scale-[0.995]"
-                : "border-slate-700/80 hover:border-cyan-500/70 bg-slate-900/50 hover:bg-slate-900/80"
-            }`}
+          <SharedDropzone
+            rootProps={getRootProps()}
+            inputProps={getInputProps({
+              "aria-label": "Upload audio or video file to transcribe",
+            })}
+            isDragActive={isDragActive}
           >
-            <input {...getInputProps({ "aria-label": "Upload audio or video file to transcribe" })} />
             <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-purple-500/20 border border-cyan-500/30 flex items-center justify-center mb-4">
               <Upload className="w-8 h-8 text-cyan-400" />
             </div>
@@ -1337,7 +1337,7 @@ export default function AudioTranscriberPage() {
                 Choose Audio or Video File
               </span>
             </div>
-          </div>
+          </SharedDropzone>
         ) : (
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 md:p-7 space-y-6 shadow-xl">
             {/* File Summary Row */}
@@ -1746,6 +1746,8 @@ export default function AudioTranscriberPage() {
             ))}
           </div>
         </section>
+
+        <RelatedToolsStrip currentTool="ai-transcriber" />
 
         <ToolSeoContent
           toolName="AI Audio & Video Transcriber"

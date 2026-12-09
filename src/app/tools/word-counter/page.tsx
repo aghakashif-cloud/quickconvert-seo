@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   FileText,
   Copy,
@@ -332,6 +333,8 @@ export default function WordCounterPage() {
             })}
           </div>
         </div>
+
+        <RelatedToolsStrip currentTool="word-counter" />
 
         <ToolSeoContent
           toolName="Word & Character Counter"

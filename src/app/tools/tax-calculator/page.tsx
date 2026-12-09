@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   PAKISTAN_FY_2026_27_SLABS,
   PAKISTAN_TAX_YEAR_OPTIONS,
@@ -1505,6 +1506,8 @@ export default function TaxCalculatorPage() {
         </section>
 
         {/* Rich SEO Guide */}
+        <RelatedToolsStrip currentTool="tax-calculator" />
+
         <ToolSeoContent
           toolName="Salary & Property Tax Calculator"
           aboutParagraphs={[

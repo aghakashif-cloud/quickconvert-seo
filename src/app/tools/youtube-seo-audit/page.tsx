@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   Youtube,
   Search,
@@ -826,6 +827,8 @@ export default function YouTubeAuditPage() {
             </div>
           </div>
         )}
+
+        <RelatedToolsStrip currentTool="youtube-seo-audit" />
 
         <ToolSeoContent
           toolName="YouTube SEO Audit & Video Analyzer"

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Layers, HelpCircle, BookOpen } from "lucide-react";
 import BackButton from "@/components/BackButton";
-import QuickToolNav from "@/components/QuickToolNav";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import FileConverterWorkspace from "./FileConverterWorkspace";
 
@@ -55,26 +55,24 @@ export default function FileConverterPage() {
               <BackButton />
             </div>
 
-            <div className="flex flex-col gap-4 w-full min-w-0">
-              <div className="flex flex-col gap-2 min-w-0 w-full">
-                <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-indigo-400 leading-snug">
-                  <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
-                  <span className="break-words">
-                    100% Client-Side Browser Media &amp; Document Studio
-                  </span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
-                  Universal Client-Side File Converter
-                </h1>
+            <div className="flex flex-col gap-2 min-w-0 w-full">
+              <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-indigo-400 leading-snug">
+                <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                <span className="break-words">
+                  100% Client-Side Browser Media &amp; Document Studio
+                </span>
               </div>
-
-              <QuickToolNav />
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
+                Universal Client-Side File Converter
+              </h1>
             </div>
           </div>
         </div>
 
         <div className="px-4 py-6 sm:px-6 md:p-8 max-w-5xl w-full mx-auto flex-1">
           <FileConverterWorkspace />
+
+          <RelatedToolsStrip currentTool="file-converter" />
 
           {/* FAQPage Structured Data */}
           <script

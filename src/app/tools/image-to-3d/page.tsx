@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useDropzone } from "react-dropzone";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   Box,
   Upload,
@@ -859,6 +860,8 @@ export default function ImageTo3DPage() {
         </section>
 
         {/* Rich SEO Guide */}
+        <RelatedToolsStrip currentTool="image-to-3d" />
+
         <ToolSeoContent
           toolName="Image to 3D Parallax Generator"
           aboutParagraphs={[

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   KeyRound,
   RefreshCw,
@@ -639,6 +640,8 @@ export default function PasswordGeneratorPage() {
         </section>
 
         {/* Rich SEO Guide */}
+        <RelatedToolsStrip currentTool="password-generator" />
+
         <ToolSeoContent
           toolName="Strong Password Generator"
           aboutParagraphs={[

@@ -5,7 +5,9 @@ import Link from "next/link";
 import Tilt from "react-parallax-tilt";
 import { useDropzone } from "react-dropzone";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   MonitorPlay,
   Upload,
@@ -431,15 +433,13 @@ export default function ThreeDVideoPlayerPage() {
         {/* Upload Zone (when no video is loaded) */}
         {!videoUrl ? (
           <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-xl shadow-black/30">
-            <div
-              {...getRootProps()}
-              className={`border-2 border-dashed rounded-2xl p-8 sm:p-14 text-center cursor-pointer transition-all ${
-                isDragActive
-                  ? "border-indigo-400 bg-indigo-500/10 scale-[1.01]"
-                  : "border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 hover:bg-slate-950"
-              }`}
+            <SharedDropzone
+              rootProps={getRootProps()}
+              inputProps={getInputProps({
+                "aria-label": "Upload MP4 or WebM video for 3D playback",
+              })}
+              isDragActive={isDragActive}
             >
-              <input {...getInputProps({ "aria-label": "Upload MP4 or WebM video for 3D playback" })} />
               <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
                 <Upload className="w-8 h-8 text-indigo-400" />
               </div>
@@ -456,7 +456,7 @@ export default function ThreeDVideoPlayerPage() {
                 <FileVideo className="w-4 h-4" />
                 Choose MP4 / WebM Video
               </div>
-            </div>
+            </SharedDropzone>
           </section>
         ) : (
           /* Active 3D Tilt Cinema Stage */
@@ -771,6 +771,8 @@ export default function ThreeDVideoPlayerPage() {
         </section>
 
         {/* Rich SEO Guide */}
+        <RelatedToolsStrip currentTool="3d-video-player" />
+
         <ToolSeoContent
           toolName="3D Tilt Video Player"
           aboutParagraphs={[

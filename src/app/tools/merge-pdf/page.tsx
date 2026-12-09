@@ -3,7 +3,9 @@
 import React, { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { PDFDocument } from "pdf-lib";
 import {
@@ -317,15 +319,11 @@ export default function MergePdfPage() {
         </div>
 
         {/* Drag-and-Drop Upload Zone */}
-        <div
-          {...getRootProps()}
-          className={`cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 p-8 md:p-12 text-center ${
-            isDragActive
-              ? "border-rose-400 bg-rose-500/10 scale-[0.995]"
-              : "border-slate-700/80 hover:border-rose-500/70 bg-slate-900/50 hover:bg-slate-900/80"
-          }`}
+        <SharedDropzone
+          rootProps={getRootProps()}
+          inputProps={getInputProps({ "aria-label": "Upload PDF files to merge" })}
+          isDragActive={isDragActive}
         >
-          <input {...getInputProps({ "aria-label": "Upload PDF files to merge" })} />
           <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/20 via-indigo-500/20 to-purple-500/20 border border-rose-500/30 flex items-center justify-center mb-4">
             <Upload className="w-7 h-7 text-rose-400" />
           </div>
@@ -345,7 +343,7 @@ export default function MergePdfPage() {
               {pdfItems.length > 0 ? "Add More PDFs" : "Select PDF Files"}
             </span>
           </div>
-        </div>
+        </SharedDropzone>
 
         {/* Uploaded PDF Queue & Reordering Controls */}
         {pdfItems.length > 0 && (
@@ -582,6 +580,8 @@ export default function MergePdfPage() {
         )}
 
         {/* SEO Content Section */}
+        <RelatedToolsStrip currentTool="merge-pdf" />
+
         <ToolSeoContent
           toolName="Merge PDF Online Tool"
           aboutParagraphs={[

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
   Youtube,
   Download,
@@ -507,6 +508,8 @@ export default function ThumbnailDownloaderPage() {
             </div>
           </div>
         )}
+
+        <RelatedToolsStrip currentTool="thumbnail-downloader" />
 
         <ToolSeoContent
           toolName="YouTube Thumbnail Downloader (HD & 4K)"

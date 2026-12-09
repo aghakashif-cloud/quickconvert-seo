@@ -3,6 +3,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useDropzone } from "react-dropzone";
+import SharedDropzone from "@/components/ui/SharedDropzone";
 import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
 import {
   Upload,
@@ -1475,19 +1476,14 @@ export default function FileConverter({
       </div>
 
       {/* Universal Drag & Drop Zone */}
-      <div
-        {...getRootProps()}
-        className={`relative group cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 p-8 md:p-12 text-center min-h-[268px] md:min-h-[296px] flex flex-col items-center justify-center ${
-          isDragActive
-            ? "border-indigo-400 bg-indigo-500/10 scale-[0.995]"
-            : "border-slate-700/80 hover:border-indigo-500/70 bg-slate-900/50 hover:bg-slate-900/80"
-        }`}
+      <SharedDropzone
+        rootProps={getRootProps()}
+        inputProps={getInputProps({
+          "aria-label": "Select files to convert",
+        })}
+        isDragActive={isDragActive}
+        className="relative group"
       >
-        <input
-          {...getInputProps({
-            "aria-label": "Select files to convert",
-          })}
-        />
         <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/20 border border-indigo-500/30 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
           <Upload className="w-8 h-8 text-indigo-400" />
         </div>
@@ -1508,7 +1504,7 @@ export default function FileConverter({
             100% Client-Side • Zero Uploads
           </span>
         </div>
-      </div>
+      </SharedDropzone>
 
       {/* One-Click Test Sample Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-3">
