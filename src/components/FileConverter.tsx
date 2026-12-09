@@ -4,7 +4,7 @@ import React, { useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useDropzone } from "react-dropzone";
 import SharedDropzone from "@/components/ui/SharedDropzone";
-import type { FFmpeg as FFmpegInstance } from "@ffmpeg/ffmpeg";
+import type { FFmpeg as FFmpegInstance, FFFSType } from "@ffmpeg/ffmpeg";
 import {
   Upload,
   FileVideo,
@@ -686,120 +686,217 @@ export default function FileConverter({
     };
   };
 
-  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with Resolution, Bitrate & Trim)
+  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with WORKERFS, Resolution, Bitrate & Trim)
   const convertMediaWithFFmpeg = async (
     item: QueueItem
   ): Promise<{ url: string; size: number; outputName: string }> => {
+    const WASM_SAFE_MEMORY_LIMIT = 2 * 1024 * 1024 * 1024; // 2 GB
+    const LARGE_FILE_ERROR_MSG =
+      "File is too large for browser-based processing. For videos over 2GB, please use a desktop application.";
+    const mountDir = "/input";
+
     setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
     const ffmpeg = await ensureFFmpegLoaded();
-    const { fetchFile } = await import("@ffmpeg/util");
     activeItemIdRef.current = item.id;
 
     const inputExt = item.file.name.split(".").pop()?.toLowerCase() || "dat";
     const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
-    const inputFileName = `in_${safeId}.${inputExt}`;
+    const fallbackInputName = `in_${safeId}.${inputExt}`;
     const outputFileName = `out_${safeId}.${item.targetFormat}`;
 
-    setItemProgress(item.id, 20, "Writing media buffer to local WASM filesystem...");
-    await ffmpeg.writeFile(inputFileName, await fetchFile(item.file));
-
-    const args: string[] = [];
-
-    // Optional Trim Start
-    if (item.advanced.trimStart.trim()) {
-      args.push("-ss", item.advanced.trimStart.trim());
-    }
-
-    args.push("-i", inputFileName);
-
-    // Optional Trim End
-    if (item.advanced.trimEnd.trim()) {
-      args.push("-to", item.advanced.trimEnd.trim());
-    }
-
-    const isAudioOutput = ["mp3", "wav", "ogg", "m4a", "flac"].includes(
-      item.targetFormat
-    );
-
-    if (isAudioOutput) {
-      args.push("-vn");
-      if (item.targetFormat === "mp3") {
-        args.push("-acodec", "libmp3lame");
-      } else if (item.targetFormat === "wav") {
-        args.push("-acodec", "pcm_s16le");
-      } else if (item.targetFormat === "ogg") {
-        args.push("-acodec", "libvorbis");
-      } else if (item.targetFormat === "m4a") {
-        args.push("-acodec", "aac");
-      } else if (item.targetFormat === "flac") {
-        args.push("-acodec", "flac");
-      }
-
-      if (
-        item.advanced.bitrate !== "auto" &&
-        ["128k", "192k", "320k"].includes(item.advanced.bitrate)
-      ) {
-        args.push("-b:a", item.advanced.bitrate);
-      }
-    } else {
-      // Video / GIF output
-      if (item.targetFormat === "gif") {
-        const scaleFilter =
-          item.advanced.resolution !== "original"
-            ? `fps=10,scale=${item.advanced.resolution}:flags=lanczos`
-            : "fps=10,scale=480:-1:flags=lanczos";
-        args.push("-vf", scaleFilter);
-      } else {
-        if (item.advanced.resolution !== "original") {
-          args.push("-vf", `scale=${item.advanced.resolution}`);
-        }
-        if (item.targetFormat === "mp4" || item.targetFormat === "mkv") {
-          args.push(
-            "-c:v",
-            "libx264",
-            "-preset",
-            "ultrafast",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac"
-          );
-        }
-        if (item.advanced.bitrate !== "auto") {
-          args.push("-b:v", item.advanced.bitrate);
-        }
-      }
-    }
-
-    args.push(outputFileName);
-
-    setItemProgress(item.id, 30, `Transcoding to .${item.targetFormat.toUpperCase()}...`);
-    const exitCode = await ffmpeg.exec(args);
-    if (exitCode !== 0) {
-      throw new Error(`FFmpeg exited with code ${exitCode}`);
-    }
-
-    const data = await ffmpeg.readFile(outputFileName);
+    // Defensively clear any leftover /input mount from an aborted run
     try {
-      await ffmpeg.deleteFile(inputFileName);
-      await ffmpeg.deleteFile(outputFileName);
+      await ffmpeg.unmount(mountDir);
     } catch {
-      // ignore virtual fs cleanup errors
+      // not previously mounted
+    }
+    try {
+      await ffmpeg.deleteDir(mountDir);
+    } catch {
+      // directory did not exist
     }
 
-    const formatList = [...FORMAT_OPTIONS.video, ...FORMAT_OPTIONS.audio];
-    const matchedMime =
-      formatList.find((f) => f.value === item.targetFormat)?.mime ||
-      "application/octet-stream";
+    let inputPath = "";
+    let mountedWorkerFS = false;
 
-    const uint8 =
-      data instanceof Uint8Array ? data : new TextEncoder().encode(String(data));
-    const blob = new Blob([uint8.buffer as ArrayBuffer], { type: matchedMime });
-    const baseName = item.file.name.replace(/\.[^/.]+$/, "");
-    const outputName = `${baseName}-converted.${item.targetFormat}`;
+    setItemProgress(
+      item.id,
+      20,
+      "Mounting media file via WORKERFS (zero-copy)..."
+    );
+    try {
+      await ffmpeg.createDir(mountDir);
+      await ffmpeg.mount(
+        "WORKERFS" as FFFSType,
+        { files: [item.file] },
+        mountDir
+      );
+      inputPath = `${mountDir}/${item.file.name}`;
+      mountedWorkerFS = true;
+    } catch {
+      try {
+        await ffmpeg.deleteDir(mountDir);
+      } catch {
+        // ignore partial directory cleanup error
+      }
 
-    activeItemIdRef.current = null;
-    return { url: URL.createObjectURL(blob), size: blob.size, outputName };
+      // If WORKERFS fails on large files (>2GB), do not attempt arrayBuffer copy
+      if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
+        activeItemIdRef.current = null;
+        throw new Error(LARGE_FILE_ERROR_MSG);
+      }
+
+      try {
+        setItemProgress(
+          item.id,
+          20,
+          "Writing media buffer to local WASM filesystem..."
+        );
+        const { fetchFile } = await import("@ffmpeg/util");
+        await ffmpeg.writeFile(fallbackInputName, await fetchFile(item.file));
+        inputPath = fallbackInputName;
+      } catch {
+        activeItemIdRef.current = null;
+        throw new Error(LARGE_FILE_ERROR_MSG);
+      }
+    }
+
+    try {
+      const args: string[] = [];
+
+      // Optional Trim Start
+      if (item.advanced.trimStart.trim()) {
+        args.push("-ss", item.advanced.trimStart.trim());
+      }
+
+      args.push("-i", inputPath);
+
+      // Optional Trim End
+      if (item.advanced.trimEnd.trim()) {
+        args.push("-to", item.advanced.trimEnd.trim());
+      }
+
+      const isAudioOutput = ["mp3", "wav", "ogg", "m4a", "flac"].includes(
+        item.targetFormat
+      );
+
+      if (isAudioOutput) {
+        args.push("-vn");
+        if (item.targetFormat === "mp3") {
+          args.push("-acodec", "libmp3lame");
+        } else if (item.targetFormat === "wav") {
+          args.push("-acodec", "pcm_s16le");
+        } else if (item.targetFormat === "ogg") {
+          args.push("-acodec", "libvorbis");
+        } else if (item.targetFormat === "m4a") {
+          args.push("-acodec", "aac");
+        } else if (item.targetFormat === "flac") {
+          args.push("-acodec", "flac");
+        }
+
+        if (
+          item.advanced.bitrate !== "auto" &&
+          ["128k", "192k", "320k"].includes(item.advanced.bitrate)
+        ) {
+          args.push("-b:a", item.advanced.bitrate);
+        }
+      } else {
+        // Video / GIF output
+        if (item.targetFormat === "gif") {
+          const scaleFilter =
+            item.advanced.resolution !== "original"
+              ? `fps=10,scale=${item.advanced.resolution}:flags=lanczos`
+              : "fps=10,scale=480:-1:flags=lanczos";
+          args.push("-vf", scaleFilter);
+        } else {
+          if (item.advanced.resolution !== "original") {
+            args.push("-vf", `scale=${item.advanced.resolution}`);
+          }
+          if (item.targetFormat === "mp4" || item.targetFormat === "mkv") {
+            args.push(
+              "-c:v",
+              "libx264",
+              "-preset",
+              "ultrafast",
+              "-pix_fmt",
+              "yuv420p",
+              "-c:a",
+              "aac"
+            );
+          }
+          if (item.advanced.bitrate !== "auto") {
+            args.push("-b:v", item.advanced.bitrate);
+          }
+        }
+      }
+
+      args.push(outputFileName);
+
+      setItemProgress(
+        item.id,
+        30,
+        `Transcoding to .${item.targetFormat.toUpperCase()}...`
+      );
+      const exitCode = await ffmpeg.exec(args);
+      if (exitCode !== 0) {
+        if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
+          throw new Error(LARGE_FILE_ERROR_MSG);
+        }
+        throw new Error(`FFmpeg exited with code ${exitCode}`);
+      }
+
+      const data = await ffmpeg.readFile(outputFileName);
+
+      const formatList = [...FORMAT_OPTIONS.video, ...FORMAT_OPTIONS.audio];
+      const matchedMime =
+        formatList.find((f) => f.value === item.targetFormat)?.mime ||
+        "application/octet-stream";
+
+      const uint8 =
+        data instanceof Uint8Array
+          ? data
+          : new TextEncoder().encode(String(data));
+      const blob = new Blob([uint8.buffer as ArrayBuffer], {
+        type: matchedMime,
+      });
+      const baseName = item.file.name.replace(/\.[^/.]+$/, "");
+      const outputName = `${baseName}-converted.${item.targetFormat}`;
+
+      return { url: URL.createObjectURL(blob), size: blob.size, outputName };
+    } catch (err) {
+      if (
+        item.file.size >= WASM_SAFE_MEMORY_LIMIT &&
+        (!(err instanceof Error) || err.message !== LARGE_FILE_ERROR_MSG)
+      ) {
+        throw new Error(LARGE_FILE_ERROR_MSG);
+      }
+      throw err;
+    } finally {
+      activeItemIdRef.current = null;
+      if (mountedWorkerFS) {
+        try {
+          await ffmpeg.unmount(mountDir);
+        } catch {
+          // ignore unmount cleanup errors
+        }
+        try {
+          await ffmpeg.deleteDir(mountDir);
+        } catch {
+          // ignore deleteDir cleanup errors
+        }
+      } else if (inputPath) {
+        try {
+          await ffmpeg.deleteFile(inputPath);
+        } catch {
+          // ignore virtual fs cleanup errors
+        }
+      }
+      try {
+        await ffmpeg.deleteFile(outputFileName);
+      } catch {
+        // ignore output cleanup errors
+      }
+    }
   };
 
   // 3. PDF CONVERSIONS (PDF to DOCX / XLSX / PNG / JPG / TXT using pdfjs-dist, docx, xlsx & Canvas)
