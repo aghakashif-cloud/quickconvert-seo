@@ -12,6 +12,16 @@ import {
   type PakistanTaxYear,
 } from "@/lib/pakistanTax";
 import {
+  US_2026_SINGLE_SLABS,
+  INDIA_FY_2026_27_SLABS,
+  UK_2026_27_TAXABLE_SLABS,
+  UAE_TAX_SLABS,
+  calculateUSTaxDetails,
+  calculateIndiaTaxDetails,
+  calculateUKTaxDetails,
+  calculateUAETaxDetails,
+} from "@/lib/internationalTax";
+import {
   Landmark,
   Calculator,
   AlertTriangle,
@@ -51,7 +61,10 @@ interface CountryTaxConfig {
   currencyCode: string;
   currencySymbol: string;
   sampleMonthlySalary: string;
-  incomeRegimeNote: string;
+  taxYearLabel: string;
+  officialSourceName: string;
+  officialSourceUrl: string;
+  countryNote?: string;
   slabs: TaxSlab[];
   property: PropertyTaxConfig;
 }
@@ -63,7 +76,9 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "PKR",
     currencySymbol: "Rs ",
     sampleMonthlySalary: "200000",
-    incomeRegimeNote: "FY 2026-27 Salaried Income Tax Slabs (PKR / Year)",
+    taxYearLabel: "FY 2026-27",
+    officialSourceName: "FBR (Pakistan)",
+    officialSourceUrl: "https://www.fbr.gov.pk/",
     slabs: PAKISTAN_FY_2026_27_SLABS.map(({ min, max, rate, label }) => ({
       min,
       max,
@@ -87,15 +102,10 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "INR",
     currencySymbol: "₹",
     sampleMonthlySalary: "125000",
-    incomeRegimeNote: "Basic New Tax Regime Slabs Estimate (INR / Year)",
-    slabs: [
-      { min: 0, max: 300000, rate: 0, label: "Tax-free threshold" },
-      { min: 300000, max: 700000, rate: 5 },
-      { min: 700000, max: 1000000, rate: 10 },
-      { min: 1000000, max: 1200000, rate: 15 },
-      { min: 1200000, max: 1500000, rate: 20 },
-      { min: 1500000, max: null, rate: 30 },
-    ],
+    taxYearLabel: "FY 2026-27",
+    officialSourceName: "Income Tax Dept (India)",
+    officialSourceUrl: "https://www.incometax.gov.in/",
+    slabs: INDIA_FY_2026_27_SLABS,
     property: {
       defaultRate: 1.5,
       minTypicalRate: 1.0,
@@ -113,16 +123,11 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "USD",
     currencySymbol: "$",
     sampleMonthlySalary: "7000",
-    incomeRegimeNote: "Basic Federal Single-Filer Brackets Estimate (USD / Year)",
-    slabs: [
-      { min: 0, max: 11925, rate: 10 },
-      { min: 11925, max: 48475, rate: 12 },
-      { min: 48475, max: 103350, rate: 22 },
-      { min: 103350, max: 197300, rate: 24 },
-      { min: 197300, max: 250525, rate: 32 },
-      { min: 250525, max: 626350, rate: 35 },
-      { min: 626350, max: null, rate: 37 },
-    ],
+    taxYearLabel: "Tax Year 2026",
+    officialSourceName: "IRS (US)",
+    officialSourceUrl: "https://www.irs.gov/",
+    countryNote: "Federal income tax only. FICA and state tax are not included.",
+    slabs: US_2026_SINGLE_SLABS,
     property: {
       defaultRate: 1.1,
       minTypicalRate: 0.3,
@@ -140,13 +145,11 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "GBP",
     currencySymbol: "£",
     sampleMonthlySalary: "4500",
-    incomeRegimeNote: "Basic UK Income Tax Bands Estimate (GBP / Year)",
-    slabs: [
-      { min: 0, max: 12570, rate: 0, label: "Personal Allowance" },
-      { min: 12570, max: 50270, rate: 20, label: "Basic Rate" },
-      { min: 50270, max: 125140, rate: 40, label: "Higher Rate" },
-      { min: 125140, max: null, rate: 45, label: "Additional Rate" },
-    ],
+    taxYearLabel: "2026/27",
+    officialSourceName: "HMRC (UK)",
+    officialSourceUrl: "https://www.gov.uk/income-tax-rates",
+    countryNote: "Scotland tax rates are different.",
+    slabs: UK_2026_27_TAXABLE_SLABS,
     property: {
       defaultRate: 0.75,
       minTypicalRate: 0.5,
@@ -164,15 +167,10 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "AED",
     currencySymbol: "AED ",
     sampleMonthlySalary: "20000",
-    incomeRegimeNote: "Personal Employment Income Tax Estimate (0% in UAE)",
-    slabs: [
-      {
-        min: 0,
-        max: null,
-        rate: 0,
-        label: "No personal income tax",
-      },
-    ],
+    taxYearLabel: "",
+    officialSourceName: "Federal Tax Authority (UAE)",
+    officialSourceUrl: "https://tax.gov.ae/",
+    slabs: UAE_TAX_SLABS,
     property: {
       defaultRate: 0,
       minTypicalRate: 0,
@@ -201,9 +199,16 @@ interface SalaryTaxResult {
   taxYearLabel: string;
   monthlyGross: number;
   annualGross: number;
+  deductionOrAllowance: number;
+  deductionLabel: string;
+  taxableIncome: number;
   baseAnnualTax: number;
   surchargeAmount: number;
   surchargeApplied: boolean;
+  rebateAmount: number;
+  rebateApplied: boolean;
+  cessAmount: number;
+  cessRate: number;
   annualTax: number;
   monthlyTax: number;
   effectiveRate: number;
@@ -236,90 +241,126 @@ function formatCurrency(
   })}`;
 }
 
+function formatSlabRangeText(
+  min: number,
+  max: number | null,
+  currencySymbol: string
+): string {
+  if (max === null) {
+    return min === 0
+      ? "All Annual Income"
+      : `Above ${formatCurrency(min, currencySymbol)}`;
+  }
+  if (min === 0) {
+    return `${formatCurrency(0, currencySymbol)} – ${formatCurrency(max, currencySymbol)}`;
+  }
+  return `${formatCurrency(min + 1, currencySymbol)} – ${formatCurrency(max, currencySymbol)}`;
+}
+
 function calculateSalaryTax(
   country: CountryTaxConfig,
   monthlyGross: number,
   pakistanTaxYear: PakistanTaxYear = "2026-27"
 ): SalaryTaxResult {
   const annualGross = monthlyGross * 12;
-  let annualTax = 0;
-  let marginalRate = 0;
 
-  const activeSlabs: TaxSlab[] =
-    country.code === "PK"
-      ? getPakistanSlabsForYear(pakistanTaxYear).map(
-          ({ min, max, rate, label }) => ({ min, max, rate, label })
-        )
-      : country.slabs;
+  // Pakistan: untouched dedicated FY 2026-27 / FY 2025-26 formula
+  if (country.code === "PK") {
+    const activeSlabs: TaxSlab[] = getPakistanSlabsForYear(pakistanTaxYear).map(
+      ({ min, max, rate, label }) => ({ min, max, rate, label })
+    );
 
-  const breakdown: SlabBreakdownRow[] = activeSlabs.map((slab) => {
-    const upperBound = slab.max === null ? Infinity : slab.max;
-    const taxableAmount =
-      annualGross > slab.min ? Math.min(annualGross, upperBound) - slab.min : 0;
-    const annualTaxAmount = (taxableAmount * slab.rate) / 100;
-    const isActive = taxableAmount > 0;
+    const breakdown: SlabBreakdownRow[] = activeSlabs.map((slab) => {
+      const upperBound = slab.max === null ? Infinity : slab.max;
+      const taxableAmount =
+        annualGross > slab.min ? Math.min(annualGross, upperBound) - slab.min : 0;
+      const annualTaxAmount = (taxableAmount * slab.rate) / 100;
+      const isActive = taxableAmount > 0;
 
-    if (isActive) {
-      annualTax += annualTaxAmount;
-      marginalRate = slab.rate;
-    }
+      return {
+        rangeText: formatSlabRangeText(slab.min, slab.max, country.currencySymbol),
+        label: slab.label,
+        rate: slab.rate,
+        taxableAmount,
+        annualTaxAmount,
+        monthlyTaxAmount: annualTaxAmount / 12,
+        isActive,
+      };
+    });
 
-    const rangeText =
-      slab.max === null
-        ? slab.min === 0
-          ? "All Annual Income"
-          : `Above ${formatCurrency(slab.min, country.currencySymbol)}`
-        : slab.min === 0
-        ? `${formatCurrency(0, country.currencySymbol)} – ${formatCurrency(slab.max, country.currencySymbol)}`
-        : `${formatCurrency(slab.min + 1, country.currencySymbol)} – ${formatCurrency(slab.max, country.currencySymbol)}`;
+    const pk = calculatePakistanTaxDetails(annualGross, pakistanTaxYear);
+    const annualTax = pk.totalAnnualTax;
+    const effectiveRate = annualGross > 0 ? (annualTax / annualGross) * 100 : 0;
+    const annualNet = Math.max(0, annualGross - annualTax);
 
     return {
-      rangeText,
-      label: slab.label,
-      rate: slab.rate,
-      taxableAmount,
-      annualTaxAmount,
-      monthlyTaxAmount: annualTaxAmount / 12,
-      isActive,
+      country,
+      taxYearLabel: pakistanTaxYear === "2025-26" ? "FY 2025-26" : "FY 2026-27",
+      monthlyGross,
+      annualGross,
+      deductionOrAllowance: 0,
+      deductionLabel: "",
+      taxableIncome: annualGross,
+      baseAnnualTax: pk.baseAnnualTax,
+      surchargeAmount: pk.surchargeAmount,
+      surchargeApplied: pk.surchargeApplied,
+      rebateAmount: 0,
+      rebateApplied: false,
+      cessAmount: 0,
+      cessRate: 0,
+      annualTax,
+      monthlyTax: annualTax / 12,
+      effectiveRate,
+      marginalRate: pk.marginalRate,
+      annualNet,
+      monthlyNet: annualNet / 12,
+      breakdown,
     };
-  });
-
-  let baseAnnualTax = annualTax;
-  let surchargeAmount = 0;
-  let surchargeApplied = false;
-
-  // Use dedicated FY 2026-27 / FY 2025-26 formula for Pakistan (with 9% surcharge > 10M only in FY 2025-26)
-  if (country.code === "PK") {
-    const pk = calculatePakistanTaxDetails(annualGross, pakistanTaxYear);
-    baseAnnualTax = pk.baseAnnualTax;
-    surchargeAmount = pk.surchargeAmount;
-    surchargeApplied = pk.surchargeApplied;
-    annualTax = pk.totalAnnualTax;
-    marginalRate = pk.marginalRate;
   }
 
-  const taxYearLabel =
-    country.code === "PK"
-      ? pakistanTaxYear === "2025-26"
-        ? "FY 2025-26"
-        : "FY 2026-27"
-      : "";
+  // US (Tax Year 2026), India (FY 2026-27), UK (2026/27), UAE (0%)
+  const intl =
+    country.code === "US"
+      ? calculateUSTaxDetails(annualGross)
+      : country.code === "IN"
+      ? calculateIndiaTaxDetails(annualGross)
+      : country.code === "UK"
+      ? calculateUKTaxDetails(annualGross)
+      : calculateUAETaxDetails(annualGross);
 
+  const breakdown: SlabBreakdownRow[] = intl.breakdown.map((row) => ({
+    rangeText: formatSlabRangeText(row.min, row.max, country.currencySymbol),
+    label: row.label,
+    rate: row.rate,
+    taxableAmount: row.taxableAmount,
+    annualTaxAmount: row.annualTaxAmount,
+    monthlyTaxAmount: row.annualTaxAmount / 12,
+    isActive: row.taxableAmount > 0,
+  }));
+
+  const annualTax = intl.totalAnnualTax;
   const effectiveRate = annualGross > 0 ? (annualTax / annualGross) * 100 : 0;
   const annualNet = Math.max(0, annualGross - annualTax);
 
   return {
     country,
-    taxYearLabel,
+    taxYearLabel: intl.taxYearLabel,
     monthlyGross,
     annualGross,
-    baseAnnualTax,
-    surchargeAmount,
-    surchargeApplied,
+    deductionOrAllowance: intl.deductionOrAllowance,
+    deductionLabel: intl.deductionLabel,
+    taxableIncome: intl.taxableIncome,
+    baseAnnualTax: intl.slabAnnualTax,
+    surchargeAmount: 0,
+    surchargeApplied: false,
+    rebateAmount: intl.rebateAmount,
+    rebateApplied: intl.rebateApplied,
+    cessAmount: intl.cessAmount,
+    cessRate: intl.cessRate,
     annualTax,
     monthlyTax: annualTax / 12,
     effectiveRate,
-    marginalRate,
+    marginalRate: intl.marginalRate,
     annualNet,
     monthlyNet: annualNet / 12,
     breakdown,
@@ -491,6 +532,13 @@ export default function TaxCalculatorPage() {
       : 0;
   const netSharePercent = 100 - taxSharePercent;
 
+  const activeTaxYearLabel =
+    selectedCountryCode === "PK"
+      ? pakistanTaxYear === "2025-26"
+        ? "FY 2025-26"
+        : "FY 2026-27"
+      : activeCountry.taxYearLabel;
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-8 sm:py-10 px-4">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -501,20 +549,16 @@ export default function TaxCalculatorPage() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
             <Landmark className="w-3.5 h-3.5" />
             <span>
-              {selectedCountryCode === "PK"
-                ? `${
-                    pakistanTaxYear === "2025-26" ? "FY 2025-26" : "FY 2026-27"
-                  } Estimates • Pakistan`
-                : `Basic Tax Estimates • ${activeCountry.name}`}
+              {activeTaxYearLabel
+                ? `${activeTaxYearLabel} • ${activeCountry.name}`
+                : `0% Personal Income Tax • ${activeCountry.name}`}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
             Income &amp; Property{" "}
             <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
-              {selectedCountryCode === "PK"
-                ? `Tax Calculator (${
-                    pakistanTaxYear === "2025-26" ? "FY 2025-26" : "FY 2026-27"
-                  })`
+              {activeTaxYearLabel
+                ? `Tax Calculator (${activeTaxYearLabel})`
                 : "Tax Calculator"}
             </span>
           </h1>
@@ -681,31 +725,22 @@ export default function TaxCalculatorPage() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="submit"
-                      className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-600/20 transition flex items-center gap-2"
-                    >
-                      <Calculator className="w-4 h-4" />
-                      Calculate Salary Tax
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetSalary}
-                      className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      Reset
-                    </button>
-                  </div>
-                  <span className="text-[11px] text-slate-400">
-                    {activeCountry.code === "PK"
-                      ? PAKISTAN_TAX_YEAR_OPTIONS.find(
-                          (o) => o.value === pakistanTaxYear
-                        )?.regimeNote
-                      : activeCountry.incomeRegimeNote}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-600/20 transition flex items-center gap-2"
+                  >
+                    <Calculator className="w-4 h-4" />
+                    Calculate Salary Tax
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetSalary}
+                    className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset
+                  </button>
                 </div>
               </form>
             </section>
@@ -713,21 +748,40 @@ export default function TaxCalculatorPage() {
             {/* Salary Tax Results */}
             {salaryResult && (
               <section className="space-y-5">
-                {/* Active Selected Tax Year Label — Shown ONLY for Pakistan */}
-                {salaryResult.country.code === "PK" && salaryResult.taxYearLabel && (
+                {/* Active Country Tax Year Label Banner */}
+                {salaryResult.taxYearLabel && (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
                     <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-300">
                       <Calendar className="w-4 h-4 shrink-0" />
                       <span>
-                        Selected Tax Year: {salaryResult.taxYearLabel} —{" "}
-                        {salaryResult.country.name}
+                        {salaryResult.taxYearLabel} — {salaryResult.country.name}
                       </span>
                     </div>
-                    {salaryResult.surchargeApplied && (
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200">
-                        9% Surcharge Applied (&gt; Rs 10,000,000/yr)
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {salaryResult.surchargeApplied && (
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200">
+                          9% Surcharge Applied (&gt; Rs 10,000,000/yr)
+                        </span>
+                      )}
+                      {salaryResult.rebateApplied && (
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-200">
+                          Section 87A Rebate Applied (Zero Tax)
+                        </span>
+                      )}
+                      {salaryResult.cessAmount > 0 && (
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-200">
+                          Includes {salaryResult.cessRate}% Health &amp; Education Cess
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Country-Specific Note (US / UK) */}
+                {salaryResult.country.countryNote && (
+                  <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm text-slate-300">
+                    <Info className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>{salaryResult.country.countryNote}</span>
                   </div>
                 )}
 
@@ -735,8 +789,12 @@ export default function TaxCalculatorPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="bg-slate-900/90 border border-emerald-500/35 rounded-2xl p-5 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-                      <Wallet className="w-4 h-4" />
-                      <span>Monthly Take-Home</span>
+                      <Wallet className="w-4 h-4 shrink-0" />
+                      <span>
+                        {salaryResult.country.code === "UK"
+                          ? "Take-home (after income tax, NI not included)"
+                          : "Monthly Take-Home"}
+                      </span>
                     </div>
                     <p className="text-2xl sm:text-3xl font-extrabold text-emerald-300 break-all">
                       {formatCurrency(
@@ -802,7 +860,9 @@ export default function TaxCalculatorPage() {
                 <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-2.5">
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="text-emerald-400">
-                      Take-Home Salary ({netSharePercent.toFixed(1)}%)
+                      {salaryResult.country.code === "UK"
+                        ? `Take-home (after income tax, NI not included) (${netSharePercent.toFixed(1)}%)`
+                        : `Take-Home Salary (${netSharePercent.toFixed(1)}%)`}
                     </span>
                     <span className="text-rose-400">
                       Estimated Income Tax ({taxSharePercent.toFixed(1)}%)
@@ -824,8 +884,7 @@ export default function TaxCalculatorPage() {
                 <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm sm:text-base font-bold text-white">
-                      {salaryResult.country.code === "PK" &&
-                      salaryResult.taxYearLabel
+                      {salaryResult.taxYearLabel
                         ? `${salaryResult.taxYearLabel} Income Tax Slab Breakdown — ${salaryResult.country.name}`
                         : `Income Tax Slab Breakdown — ${salaryResult.country.name}`}
                     </h2>
@@ -841,12 +900,47 @@ export default function TaxCalculatorPage() {
                     </span>
                   </div>
 
+                  {/* Deduction / Personal Allowance Summary Strip (US, India, UK) */}
+                  {(salaryResult.country.code === "US" ||
+                    salaryResult.country.code === "IN" ||
+                    salaryResult.country.code === "UK") && (
+                    <div className="px-5 py-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+                      <div>
+                        <span className="text-slate-400">
+                          {salaryResult.deductionLabel}:{" "}
+                        </span>
+                        <strong className="font-mono text-emerald-300">
+                          −
+                          {formatCurrency(
+                            salaryResult.deductionOrAllowance,
+                            salaryResult.country.currencySymbol,
+                            0
+                          )}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Taxable Income: </span>
+                        <strong className="font-mono text-white">
+                          {formatCurrency(
+                            salaryResult.taxableIncome,
+                            salaryResult.country.currencySymbol,
+                            2
+                          )}
+                        </strong>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
                         <tr className="bg-slate-950/70 text-slate-400 uppercase text-[11px] tracking-wider border-b border-slate-800">
                           <th className="py-3 px-4 font-semibold">
-                            Annual Income Slab
+                            {salaryResult.country.code === "US" ||
+                            salaryResult.country.code === "IN" ||
+                            salaryResult.country.code === "UK"
+                              ? "Taxable Income Slab"
+                              : "Annual Income Slab"}
                           </th>
                           <th className="py-3 px-4 font-semibold">Rate</th>
                           <th className="py-3 px-4 font-semibold text-right">
@@ -950,13 +1044,73 @@ export default function TaxCalculatorPage() {
                             </td>
                           </tr>
                         )}
+                        {salaryResult.rebateApplied && (
+                          <tr className="bg-emerald-500/10 border-t border-emerald-500/30 text-emerald-200 text-xs sm:text-sm font-semibold">
+                            <td className="py-3 px-4" colSpan={2}>
+                              Section 87A Rebate (Taxable Income ≤ ₹12,00,000)
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-emerald-300">
+                              {formatCurrency(
+                                salaryResult.taxableIncome,
+                                salaryResult.country.currencySymbol,
+                                2
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-emerald-300">
+                              −
+                              {formatCurrency(
+                                salaryResult.rebateAmount,
+                                salaryResult.country.currencySymbol,
+                                2
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-emerald-300">
+                              −
+                              {formatCurrency(
+                                salaryResult.rebateAmount / 12,
+                                salaryResult.country.currencySymbol,
+                                2
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                        {salaryResult.cessAmount > 0 && (
+                          <tr className="bg-amber-500/10 border-t border-amber-500/30 text-amber-200 text-xs sm:text-sm font-semibold">
+                            <td className="py-3 px-4" colSpan={2}>
+                              Health &amp; Education Cess ({salaryResult.cessRate}% on Tax)
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-amber-300">
+                              {formatCurrency(
+                                salaryResult.baseAnnualTax,
+                                salaryResult.country.currencySymbol,
+                                2
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-amber-300">
+                              +
+                              {formatCurrency(
+                                salaryResult.cessAmount,
+                                salaryResult.country.currencySymbol,
+                                2
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-amber-300">
+                              +
+                              {formatCurrency(
+                                salaryResult.cessAmount / 12,
+                                salaryResult.country.currencySymbol,
+                                2
+                              )}
+                            </td>
+                          </tr>
+                        )}
                         <tr className="bg-slate-950/90 border-t border-slate-700 font-bold text-white">
                           <td className="py-3.5 px-4" colSpan={2}>
                             Total Estimated Income Tax
                           </td>
                           <td className="py-3.5 px-4 text-right font-mono text-slate-300">
                             {formatCurrency(
-                              salaryResult.annualGross,
+                              salaryResult.taxableIncome,
                               salaryResult.country.currencySymbol,
                               2
                             )}
@@ -982,7 +1136,17 @@ export default function TaxCalculatorPage() {
                 </div>
 
                 <p className="text-sm text-slate-400 mt-4">
-                  Slabs estimate hain, FBR/HMRC/IRS/Income Tax Dept ki official site se confirm karein.
+                  This is an estimate based on taxable income. Please verify with
+                  official sources:{" "}
+                  <a
+                    href={salaryResult.country.officialSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-amber-300 hover:text-amber-200 underline underline-offset-2"
+                  >
+                    {salaryResult.country.officialSourceName}
+                  </a>
+                  .
                 </p>
               </section>
             )}
@@ -1271,7 +1435,17 @@ export default function TaxCalculatorPage() {
                 </div>
 
                 <p className="text-sm text-slate-400 mt-4">
-                  Slabs estimate hain, FBR/HMRC/IRS/Income Tax Dept ki official site se confirm karein.
+                  This is an estimate based on taxable income and property
+                  benchmarks. Please verify with official sources:{" "}
+                  <a
+                    href={propertyResult.country.officialSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2"
+                  >
+                    {propertyResult.country.officialSourceName}
+                  </a>
+                  .
                 </p>
               </section>
             )}
@@ -1289,7 +1463,9 @@ export default function TaxCalculatorPage() {
               Important Tax Disclaimer
             </h2>
             <p className="text-xs sm:text-sm text-amber-100/95 leading-relaxed font-medium">
-              Sirf estimate hai, taxable salary par. Final hisaab ke liye FBR ya tax adviser se confirm karein.
+              This is an estimate based on taxable income. Please verify with
+              official sources: IRS (US), HMRC (UK), Income Tax Dept (India), or
+              FBR (Pakistan).
             </p>
           </div>
         </section>
@@ -1333,7 +1509,7 @@ export default function TaxCalculatorPage() {
           toolName="Salary & Property Tax Calculator"
           aboutParagraphs={[
             "Planning a household budget requires estimating both how much income tax is deducted from your monthly paycheck and how much annual property tax applies to real estate you own or plan to buy. Our upgraded client-side Tax Calculator combines both modes into one fast dark-mode utility covering Pakistan, India, the United States, the United Kingdom, and the UAE.",
-            "In Salary Tax mode, simply enter your monthly salary—the calculator automatically multiplies it by 12 to compute your annual taxable income, applies updated FY 2026-27 (or FY 2025-26) slabs for Pakistan and basic progressive estimates for India, the US, the UK, and the UAE, and displays your monthly take-home pay alongside a complete slab-by-slab breakdown. In Property Tax mode, enter your property value in local currency to estimate annual, quarterly, and monthly property tax using national average benchmarks or your own local municipal rate.",
+            "In Salary Tax mode, simply enter your monthly salary—the calculator automatically multiplies it by 12 to compute your annual taxable income, applies updated tax slabs for Pakistan (FY 2026-27 & FY 2025-26), the US (Tax Year 2026 with $16,100 standard deduction), India (FY 2026-27 New Regime with ₹75,000 standard deduction, Section 87A rebate, and 4% cess), the UK (2026/27 England/Wales/NI with Personal Allowance tapering), and the UAE (0%), and displays your take-home pay alongside a complete slab-by-slab breakdown. In Property Tax mode, enter your property value in local currency to estimate annual, quarterly, and monthly property tax using national average benchmarks or your own local municipal rate.",
           ]}
           howToSteps={[
             {
@@ -1353,7 +1529,7 @@ export default function TaxCalculatorPage() {
             },
           ]}
           highlights={[
-            "Auto-converts Monthly Salary to Annual Salary (Monthly × 12) before applying updated FY 2026-27 slabs for Pakistan and basic progressive estimates for India, US, UK, and UAE.",
+            "Auto-converts Monthly Salary to Annual Salary (Monthly × 12) before applying updated tax slabs for Pakistan (FY 2026-27), US (Tax Year 2026), India (FY 2026-27 New Regime), UK (2026/27), and UAE (0%).",
             "Includes country-average Property Tax benchmarks (Pakistan ~1–3%, India ~1–2%, US ~1.1%, UK Council Tax estimate, UAE 0% annual property tax) with editable rate override.",
             "Runs 100% client-side in your browser so your salary and property figures remain completely private.",
             "Supports instant switching between countries with automatic currency formatting and sample defaults.",
