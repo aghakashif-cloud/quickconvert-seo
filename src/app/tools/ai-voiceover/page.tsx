@@ -435,7 +435,7 @@ export default function AiVoiceoverPage() {
               Select Narrator Voice &amp; Language
             </label>
             <select
-              id="voice-preset-select"
+              id="voice-preset-select" aria-label="Select AI voice preset"
               value={selectedVoiceId}
               onChange={(e) => setSelectedVoiceId(e.target.value)}
               disabled={status === "generating"}

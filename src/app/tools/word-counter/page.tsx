@@ -209,7 +209,7 @@ export default function WordCounterPage() {
                 Text Input
               </span>
               <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-slate-500" />
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
                 Read: <strong className="text-slate-200">{stats.readingTime}</strong>
               </span>
               <span className="flex items-center gap-1">

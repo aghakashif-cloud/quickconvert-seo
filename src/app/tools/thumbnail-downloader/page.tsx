@@ -314,7 +314,7 @@ export default function ThumbnailDownloaderPage() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
             />
             <button
               type="submit"
@@ -409,7 +409,7 @@ export default function ThumbnailDownloaderPage() {
                   key={activeHeroResolution.url}
                   src={activeHeroResolution.url}
                   onLoad={handleHeroImageLoad}
-                  onError={handleHeroImageError}
+                  onError={handleHeroImageError} width={1280} height={720}
                   alt={`YouTube Thumbnail ${activeHeroResolution.filenameSuffix} for video ${videoId}`}
                   className="w-full h-full object-contain"
                 />
@@ -447,7 +447,7 @@ export default function ThumbnailDownloaderPage() {
                             }
                             onError={() =>
                               !isUnavailable && handleCardImageError(res.id)
-                            }
+                            } width={480} height={270}
                             alt={`${res.label} thumbnail`}
                             className="w-full h-full object-cover"
                           />
@@ -483,7 +483,7 @@ export default function ThumbnailDownloaderPage() {
                           type="button"
                           onClick={() => handleDownloadImage(res)}
                           disabled={isUnavailable || downloadingId === res.id}
-                          className="flex-1 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                          className="flex-1 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
                         >
                           <Download className="w-3.5 h-3.5" />
                           {isUnavailable ? "Unavailable" : "Download"}

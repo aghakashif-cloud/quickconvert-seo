@@ -594,7 +594,7 @@ export default function PdfToAudiobookPage() {
               : "border-slate-700/80 hover:border-indigo-500/70 bg-slate-900/50 hover:bg-slate-900/80"
           }`}
         >
-          <input {...getInputProps()} />
+          <input {...getInputProps({ "aria-label": "Upload PDF file to convert to audiobook" })} />
           <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-cyan-500/20 border border-indigo-500/30 flex items-center justify-center mb-3.5">
             {extracting ? (
               <Loader2 className="w-7 h-7 text-cyan-400 animate-spin" />
@@ -723,7 +723,7 @@ export default function PdfToAudiobookPage() {
                 {voices.length === 1 ? "" : "s"})
               </label>
               <select
-                id="tts-voice-select"
+                id="tts-voice-select" aria-label="Select narrator voice"
                 value={selectedVoiceURI}
                 onChange={(e) => handleVoiceChange(e.target.value)}
                 disabled={voices.length === 0}

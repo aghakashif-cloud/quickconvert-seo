@@ -32,7 +32,7 @@ export default function Footer() {
               loading="lazy"
               decoding="async"
               src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1321214&theme=light&t=1795065974584"
-              className="h-10 w-auto"
+              className="h-10 w-auto aspect-[250/54]"
             />
           </a>
 
@@ -52,7 +52,7 @@ export default function Footer() {
               height={80}
               loading="lazy"
               decoding="async"
-              className="h-10 w-auto"
+              className="h-10 w-auto aspect-[256/80]"
             />
           </a>
 
@@ -115,7 +115,7 @@ export default function Footer() {
       {/* Canonical Brand & Generic Keyword Summary for Search Clarity */}
       <div className="border-t border-slate-800/60">
         <div className="max-w-6xl mx-auto px-6 py-4 text-center lg:text-left">
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-400 leading-relaxed">
             <strong className="text-slate-300 font-semibold">QuickConvert</strong>{" "}
             is your free online file converter and AI tool suite for fast and
             secure client-side conversion—convert videos to MP3, use our free

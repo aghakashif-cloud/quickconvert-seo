@@ -5,8 +5,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import { useDropzone } from "react-dropzone";
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
   Film,
   Upload,
@@ -95,7 +94,11 @@ export default function VideoToGifPage() {
     }
 
     setStatusLog("Loading local FFmpeg WebAssembly engine...");
-    const ffmpeg = new FFmpeg();
+    const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
+      import("@ffmpeg/ffmpeg"),
+      import("@ffmpeg/util"),
+    ]);
+    const ffmpeg = new FFmpegClass();
     ffmpegRef.current = ffmpeg;
 
     ffmpeg.on("progress", ({ progress: p }) => {
@@ -181,6 +184,7 @@ export default function VideoToGifPage() {
 
       setStatusLog("Reading video clip into local memory...");
       setProgress(22);
+      const { fetchFile } = await import("@ffmpeg/util");
       await ffmpeg.writeFile(inputName, await fetchFile(videoFile));
 
       const args: string[] = [];
@@ -316,7 +320,7 @@ export default function VideoToGifPage() {
                 : "border-slate-700/80 hover:border-indigo-500/70 bg-slate-900/50 hover:bg-slate-900/80"
             }`}
           >
-            <input {...getInputProps()} />
+            <input {...getInputProps({ "aria-label": "Upload video to convert to GIF" })} />
             <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
               <Upload className="w-8 h-8 text-indigo-400" />
             </div>
@@ -529,7 +533,9 @@ export default function VideoToGifPage() {
                   <img
                     src={gifUrl}
                     alt="convert video to gif online preview"
-                    className="max-h-96 rounded-lg object-contain"
+                    width={640}
+                    height={360}
+                    className="max-h-96 w-auto rounded-lg object-contain"
                   />
                 </div>
               </div>

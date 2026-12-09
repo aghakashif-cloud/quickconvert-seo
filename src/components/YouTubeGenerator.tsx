@@ -166,7 +166,7 @@ export default function YouTubeGenerator() {
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="Describe what your video is about, or paste your full video transcript here..."
-            className="w-full bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-y"
+            className="w-full bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-y"
           />
         </div>
 
@@ -203,7 +203,7 @@ export default function YouTubeGenerator() {
               value={targetAudience}
               onChange={(e) => setTargetAudience(e.target.value)}
               placeholder="e.g., Gamers, Students, Tech Enthusiasts..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
             />
           </div>
 
@@ -280,7 +280,7 @@ export default function YouTubeGenerator() {
                 {result.angleUsed || "High-CTR Viral Framing"}
               </span>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-400">
               Variation #{generationCount} • Freshly generated
             </span>
           </div>
@@ -335,7 +335,7 @@ export default function YouTubeGenerator() {
                       {copiedField === `alt-${i}` ? (
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 shrink-0" />
+                        <Copy className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-300 shrink-0" />
                       )}
                     </button>
                   ))}

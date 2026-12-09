@@ -3,8 +3,7 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useDropzone } from "react-dropzone";
-import { FFmpeg, type FFFSType } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import {
@@ -586,7 +585,9 @@ export default function SubtitleTranslatorPage() {
     setProgress(5);
     setStatusText("Loading FFmpeg WebAssembly locally...");
 
-    const ffmpeg = new FFmpeg();
+    const [{ FFmpeg: FFmpegClass }, { fetchFile, toBlobURL }] =
+      await Promise.all([import("@ffmpeg/ffmpeg"), import("@ffmpeg/util")]);
+    const ffmpeg = new FFmpegClass();
     ffmpegRef.current = ffmpeg;
 
     ffmpeg.on("progress", ({ progress: p }) => {
@@ -1074,7 +1075,7 @@ export default function SubtitleTranslatorPage() {
                     : "border-slate-700 hover:border-indigo-500/60 bg-slate-950/60 hover:bg-slate-950/90"
                 }`}
               >
-                <input {...getInputProps()} />
+                <input {...getInputProps({ "aria-label": "Upload video or audio file for subtitle translation" })} />
                 <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mx-auto mb-4">
                   <Upload className="w-7 h-7 text-indigo-400" />
                 </div>
@@ -1131,7 +1132,7 @@ export default function SubtitleTranslatorPage() {
                 Video Spoken Language
               </label>
               <select
-                id="source-lang-select"
+                id="source-lang-select" aria-label="Source spoken language"
                 value={sourceLang}
                 disabled={isRunning}
                 onChange={(e) => setSourceLang(e.target.value)}
@@ -1153,7 +1154,7 @@ export default function SubtitleTranslatorPage() {
                 Target Language
               </label>
               <select
-                id="target-lang-select"
+                id="target-lang-select" aria-label="Target translation language"
                 value={targetLang}
                 disabled={isRunning}
                 onChange={(e) =>
@@ -1179,7 +1180,7 @@ export default function SubtitleTranslatorPage() {
                 AI Voice (Male / Female)
               </label>
               <select
-                id="ai-voice-select"
+                id="ai-voice-select" aria-label="Select AI voiceover speaker"
                 value={selectedVoice.id}
                 disabled={isRunning || regeneratingVoice}
                 onChange={(e) => handleSwitchVoiceAndRegenerate(e.target.value)}
@@ -1250,7 +1251,7 @@ export default function SubtitleTranslatorPage() {
                           ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300"
                           : isActive
                           ? "bg-indigo-500/15 border-indigo-500/50 text-indigo-200"
-                          : "bg-slate-900/70 border-slate-800 text-slate-500"
+                          : "bg-slate-900/70 border-slate-800 text-slate-400"
                       }`}
                     >
                       {isCompleted ? (

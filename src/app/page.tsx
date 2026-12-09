@@ -79,9 +79,9 @@ export default function HomePage() {
   const brandSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "QuickConvert",
-    alternateName: "QuickConvert & SEO Tools",
-    url: "https://www.quickconvertseo.com",
+    name: "QuickConvert & SEO Tools",
+    alternateName: "QuickConvert",
+    url: "https://www.quickconvertseo.com/",
   };
 
   return (

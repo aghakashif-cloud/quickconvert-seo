@@ -5,8 +5,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import { useDropzone } from "react-dropzone";
-import { FFmpeg, type FFFSType } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
   Mic,
   Upload,
@@ -541,7 +540,11 @@ export default function AudioTranscriberPage() {
     setFileStatusText("Loading FFmpeg WebAssembly engine to extract video audio...");
     setFileProgress(8);
 
-    const ffmpeg = new FFmpeg();
+    const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
+      import("@ffmpeg/ffmpeg"),
+      import("@ffmpeg/util"),
+    ]);
+    const ffmpeg = new FFmpegClass();
     ffmpegRef.current = ffmpeg;
 
     ffmpeg.on("progress", ({ progress }) => {
@@ -611,6 +614,7 @@ export default function AudioTranscriberPage() {
           );
         }
         setFileStatusText("Reading media file into local WebAssembly memory...");
+        const { fetchFile } = await import("@ffmpeg/util");
         await ffmpeg.writeFile(fallbackInputName, await fetchFile(file));
         inputPath = fallbackInputName;
       }
@@ -1118,7 +1122,7 @@ export default function AudioTranscriberPage() {
                 </label>
                 <div className="flex flex-col md:flex-row gap-3">
                   <div className="relative flex-1">
-                    <Link2 className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Link2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="media-link-input"
                       type="url"
@@ -1126,7 +1130,7 @@ export default function AudioTranscriberPage() {
                       onChange={(e) => setLinkUrl(e.target.value)}
                       disabled={isBusy}
                       placeholder="https://www.youtube.com/watch?v=... or https://www.facebook.com/..."
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 hover:border-cyan-500/60 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 text-sm text-slate-100 placeholder:text-slate-500 disabled:opacity-50 transition"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 hover:border-cyan-500/60 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 text-sm text-slate-100 placeholder:text-slate-400 disabled:opacity-50 transition"
                     />
                   </div>
 
@@ -1316,7 +1320,7 @@ export default function AudioTranscriberPage() {
                 : "border-slate-700/80 hover:border-cyan-500/70 bg-slate-900/50 hover:bg-slate-900/80"
             }`}
           >
-            <input {...getInputProps()} />
+            <input {...getInputProps({ "aria-label": "Upload audio or video file to transcribe" })} />
             <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-purple-500/20 border border-cyan-500/30 flex items-center justify-center mb-4">
               <Upload className="w-8 h-8 text-cyan-400" />
             </div>

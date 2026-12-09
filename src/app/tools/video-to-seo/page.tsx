@@ -5,8 +5,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import { useDropzone, type FileRejection } from "react-dropzone";
-import { FFmpeg, type FFFSType } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
   Sparkles,
   Upload,
@@ -589,7 +588,9 @@ export default function VideoToSeoPage() {
     setStatusMessage("Loading FFmpeg WebAssembly engine to extract audio...");
     setOverallProgress(5);
 
-    const ffmpeg = new FFmpeg();
+    const [{ FFmpeg: FFmpegClass }, { fetchFile, toBlobURL }] =
+      await Promise.all([import("@ffmpeg/ffmpeg"), import("@ffmpeg/util")]);
+    const ffmpeg = new FFmpegClass();
     ffmpegRef.current = ffmpeg;
 
     ffmpeg.on("progress", ({ progress }) => {
@@ -1029,7 +1030,7 @@ export default function VideoToSeoPage() {
                   : "border-slate-700/80 hover:border-indigo-500/70 bg-slate-900/50 hover:bg-slate-900/80"
               }`}
             >
-              <input {...getInputProps()} />
+              <input {...getInputProps({ "aria-label": "Upload video for SEO metadata generation" })} />
               <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-rose-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
                 <Upload className="w-8 h-8 text-indigo-400" />
               </div>
@@ -1172,7 +1173,7 @@ export default function VideoToSeoPage() {
                             ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                             : isActive
                             ? "bg-indigo-500/15 border-indigo-500/50 text-white"
-                            : "bg-slate-900/70 border-slate-800 text-slate-500"
+                            : "bg-slate-900/70 border-slate-800 text-slate-400"
                         }`}
                       >
                         {isDone ? (
@@ -1452,6 +1453,8 @@ export default function VideoToSeoPage() {
                       <img
                         src={frame.dataUrl}
                         alt={frame.label}
+                        width={320}
+                        height={180}
                         className="w-full aspect-video object-cover"
                       />
                       <div className="px-2.5 py-1.5 bg-slate-950/90 flex items-center justify-between text-[11px]">
@@ -1483,7 +1486,7 @@ export default function VideoToSeoPage() {
                 value={thumbnailText}
                 onChange={(e) => setThumbnailText(e.target.value)}
                 placeholder="Enter bold text to display on your thumbnail..."
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 hover:border-rose-500/60 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30 text-sm font-semibold text-white placeholder:text-slate-500 transition"
+                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 hover:border-rose-500/60 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/30 text-sm font-semibold text-white placeholder:text-slate-400 transition"
               />
             </div>
 

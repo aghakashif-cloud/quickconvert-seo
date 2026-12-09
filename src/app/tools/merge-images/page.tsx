@@ -545,7 +545,7 @@ export default function MergeImagesPage() {
               : "border-slate-700/80 hover:border-emerald-500/70 bg-slate-900/50 hover:bg-slate-900/80"
           }`}
         >
-          <input {...getInputProps()} />
+          <input {...getInputProps({ "aria-label": "Upload images to merge" })} />
           <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-cyan-500/20 to-indigo-500/20 border border-emerald-500/30 flex items-center justify-center mb-4">
             <Upload className="w-7 h-7 text-emerald-400" />
           </div>
@@ -705,6 +705,8 @@ export default function MergeImagesPage() {
                         <img
                           src={item.previewUrl}
                           alt={item.file.name}
+                          width={320}
+                          height={240}
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -841,6 +843,8 @@ export default function MergeImagesPage() {
                 <img
                   src={result.url}
                   alt="Merged vertical JPG preview"
+                  width={800}
+                  height={1200}
                   className="max-w-full h-auto rounded-lg"
                 />
               </div>

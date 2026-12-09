@@ -245,7 +245,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     },
     publisher: {
       "@type": "Organization",
-      name: "QuickConvertSEO",
+      name: "QuickConvert",
       logo: {
         "@type": "ImageObject",
         url: `${SITE_URL}/icons/icon-512x512.png`,
@@ -285,11 +285,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               {post.category}
             </span>
             <span className="flex items-center gap-1.5 text-slate-400">
-              <Clock className="w-3.5 h-3.5 text-slate-500" />
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
               {post.readTime}
             </span>
             <span className="flex items-center gap-1.5 text-slate-400">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
               <time dateTime={isoDate}>Last updated: {post.publishedAt}</time>
             </span>
           </div>
@@ -305,7 +305,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           {/* Focus Keywords Pills */}
           {post.focusKeywords && post.focusKeywords.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-[11px] text-slate-500 flex items-center gap-1">
+              <span className="text-[11px] text-slate-400 flex items-center gap-1">
                 <Tag className="w-3 h-3 text-indigo-400" />
                 Topics:
               </span>

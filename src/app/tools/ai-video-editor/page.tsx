@@ -4,8 +4,7 @@ import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
-import { FFmpeg, type FFFSType } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
   Scissors,
   Upload,
@@ -664,7 +663,11 @@ export default function SmartJumpCutEditorPage() {
 
   const loadFreshFFmpeg = async (): Promise<FFmpeg> => {
     releaseFFmpeg();
-    const ffmpeg = new FFmpeg();
+    const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
+      import("@ffmpeg/ffmpeg"),
+      import("@ffmpeg/util"),
+    ]);
+    const ffmpeg = new FFmpegClass();
     ffmpegRef.current = ffmpeg;
 
     // Prefer same-origin self-hosted WASM (/ffmpeg/) first to eliminate external CDN failures,
@@ -733,6 +736,7 @@ export default function SmartJumpCutEditorPage() {
       } catch {
         const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
         inputPath = `source_in.${ext}`;
+        const { fetchFile } = await import("@ffmpeg/util");
         await ffmpeg.writeFile(inputPath, await fetchFile(file));
       }
 
@@ -926,6 +930,7 @@ export default function SmartJumpCutEditorPage() {
       } catch {
         const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
         inputPath = `render_src.${ext}`;
+        const { fetchFile } = await import("@ffmpeg/util");
         await ffmpeg.writeFile(inputPath, await fetchFile(file));
       }
 
@@ -1105,6 +1110,7 @@ export default function SmartJumpCutEditorPage() {
         );
         setOverallProgress(Math.round(5 + (i / clipList.length) * 10));
 
+        const { fetchFile } = await import("@ffmpeg/util");
         await ffmpeg.writeFile(inName, await fetchFile(clip));
         inputFiles.push(inName);
 
@@ -1504,6 +1510,7 @@ export default function SmartJumpCutEditorPage() {
       } catch {
         const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
         inputPath = `viral_src.${ext}`;
+        const { fetchFile } = await import("@ffmpeg/util");
         await ffmpeg.writeFile(inputPath, await fetchFile(file));
       }
 
@@ -1889,7 +1896,7 @@ export default function SmartJumpCutEditorPage() {
           <input
             id="multi-video-upload"
             ref={fileInputRef}
-            type="file"
+            type="file" aria-label="Upload video clips for AI auto-editing"
             multiple
             accept="video/*"
             onChange={handleFileChange}
@@ -2040,7 +2047,7 @@ export default function SmartJumpCutEditorPage() {
                     <Globe className="w-3.5 h-3.5 text-indigo-400" />
                     Spoken Language
                   </label>
-                  <select
+                  <select aria-label="Spoken language for transcription"
                     value={selectedLanguage}
                     onChange={(e) => setSelectedLanguage(e.target.value)}
                     disabled={pipelineStatus === "running" || reRendering}
@@ -2127,7 +2134,7 @@ export default function SmartJumpCutEditorPage() {
                           ? "bg-emerald-500/10 border-emerald-500/35 text-emerald-300"
                           : isActive
                           ? "bg-indigo-500/15 border-indigo-500/50 text-indigo-200"
-                          : "bg-slate-900/70 border-slate-800 text-slate-500"
+                          : "bg-slate-900/70 border-slate-800 text-slate-400"
                       }`}
                     >
                       {isDone ? (
@@ -2341,7 +2348,7 @@ export default function SmartJumpCutEditorPage() {
                         className={`flex items-center justify-between gap-2 p-3 rounded-xl border cursor-pointer transition text-xs ${
                           cut.enabled
                             ? "bg-rose-500/10 border-rose-500/30 text-rose-200"
-                            : "bg-slate-950/60 border-slate-800 text-slate-500"
+                            : "bg-slate-950/60 border-slate-800 text-slate-400"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -2416,7 +2423,7 @@ export default function SmartJumpCutEditorPage() {
               <input
                 id="viral-video-upload"
                 ref={viralFileInputRef}
-                type="file"
+                type="file" aria-label="Upload video for viral clip extraction"
                 accept="video/*"
                 onChange={handleViralFileChange}
                 disabled={viralStatus === "running"}
@@ -2497,7 +2504,7 @@ export default function SmartJumpCutEditorPage() {
                       <Globe className="w-3.5 h-3.5 text-rose-400" />
                       Spoken Language (for Whisper AI Transcription)
                     </label>
-                    <select
+                    <select aria-label="Spoken language for transcription"
                       value={selectedLanguage}
                       onChange={(e) => setSelectedLanguage(e.target.value)}
                       disabled={viralStatus === "running"}
@@ -2610,7 +2617,7 @@ export default function SmartJumpCutEditorPage() {
                               ? "bg-emerald-500/10 border-emerald-500/35 text-emerald-300"
                               : isActive
                               ? "bg-rose-500/15 border-rose-500/50 text-rose-200"
-                              : "bg-slate-900/70 border-slate-800 text-slate-500"
+                              : "bg-slate-900/70 border-slate-800 text-slate-400"
                           }`}
                         >
                           {isDone ? (

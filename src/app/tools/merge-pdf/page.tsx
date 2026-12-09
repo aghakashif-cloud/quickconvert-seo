@@ -325,7 +325,7 @@ export default function MergePdfPage() {
               : "border-slate-700/80 hover:border-rose-500/70 bg-slate-900/50 hover:bg-slate-900/80"
           }`}
         >
-          <input {...getInputProps()} />
+          <input {...getInputProps({ "aria-label": "Upload PDF files to merge" })} />
           <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/20 via-indigo-500/20 to-purple-500/20 border border-rose-500/30 flex items-center justify-center mb-4">
             <Upload className="w-7 h-7 text-rose-400" />
           </div>

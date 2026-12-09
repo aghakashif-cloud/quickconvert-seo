@@ -295,7 +295,7 @@ export default function YouTubeAuditPage() {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
             />
             <button
               type="submit"
@@ -378,6 +378,8 @@ export default function YouTubeAuditPage() {
                 <img
                   src={videoData.thumbnailUrl}
                   alt={videoData.title}
+                  width={480}
+                  height={270}
                   className="w-full h-full object-cover"
                 />
               </div>

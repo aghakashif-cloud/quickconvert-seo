@@ -482,7 +482,7 @@ export default function Navbar() {
                               </div>
                             </div>
                           </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         </Link>
                       ))}
                     </div>

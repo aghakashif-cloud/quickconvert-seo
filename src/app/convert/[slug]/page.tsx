@@ -10,6 +10,7 @@ import {
   Sparkles,
   ListChecks,
   BookOpen,
+  ChevronRight,
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
 import ClientFileConverter from "@/components/ClientFileConverter";
@@ -80,6 +81,9 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
     notFound();
   }
 
+  const siteUrl = "https://www.quickconvertseo.com";
+  const currentUrl = `${siteUrl}/convert/${pageData.slug}`;
+
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -93,6 +97,31 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
     })),
   };
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Convert",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: pageData.h1,
+        item: currentUrl,
+      },
+    ],
+  };
+
   const relatedPages = pageData.relatedSlugs
     .map((s) => CONVERT_PAGES_DATA[s])
     .filter(Boolean);
@@ -103,13 +132,33 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
 
       <main className="w-full flex-1 flex flex-col min-w-0">
         {/* Clean Focused Header — Tool Dropzone Appears Immediately Below H1 */}
         <div className="border-b border-slate-800/80 bg-slate-950/60">
           <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-3">
-            <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <BackButton />
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-1.5 text-xs text-slate-400"
+              >
+                <Link href="/" className="hover:text-indigo-300 transition">
+                  Home
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <Link href="/" className="hover:text-indigo-300 transition">
+                  Convert
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <span className="text-slate-200 font-medium truncate max-w-[220px] sm:max-w-none">
+                  {pageData.h1}
+                </span>
+              </nav>
             </div>
 
             <div className="flex flex-col gap-2 min-w-0 w-full">

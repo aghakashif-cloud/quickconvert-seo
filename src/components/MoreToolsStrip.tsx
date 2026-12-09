@@ -44,7 +44,7 @@ export default function MoreToolsStrip() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2
           id="more-tools-strip-heading"
-          className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 shrink-0"
+          className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0"
         >
           More tools
         </h2>

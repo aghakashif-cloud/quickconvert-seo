@@ -336,7 +336,7 @@ export default async function BlogIndexPage({
               </div>
 
               <div className="pt-6 mt-6 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 text-slate-500">
+                <span className="flex items-center gap-1.5 text-slate-400">
                   <Calendar className="w-3.5 h-3.5" />
                   {post.publishedAt}
                 </span>

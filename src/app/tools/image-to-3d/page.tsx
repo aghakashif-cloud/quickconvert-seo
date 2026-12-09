@@ -520,7 +520,7 @@ export default function ImageTo3DPage() {
                     : "border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 hover:bg-slate-950"
                 }`}
               >
-                <input {...getInputProps()} />
+                <input {...getInputProps({ "aria-label": "Upload 2D image to convert to 3D" })} />
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
                   <Upload className="w-8 h-8 text-indigo-400" />
                 </div>
@@ -575,7 +575,9 @@ export default function ImageTo3DPage() {
                     <img
                       src={colorImageUrl}
                       alt="Uploaded source preview"
-                      className="max-h-36 rounded-xl border border-slate-800 opacity-75 object-contain"
+                      width={256}
+                      height={144}
+                      className="max-h-36 w-auto rounded-xl border border-slate-800 opacity-75 object-contain"
                     />
                   </div>
                 )}
@@ -793,7 +795,9 @@ export default function ImageTo3DPage() {
                     <img
                       src={colorImageUrl}
                       alt="Original uploaded 2D photo"
-                      className="w-full max-h-64 object-contain rounded-xl bg-slate-950 border border-slate-800"
+                      width={512}
+                      height={256}
+                      className="w-full max-h-64 h-auto object-contain rounded-xl bg-slate-950 border border-slate-800"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -804,7 +808,9 @@ export default function ImageTo3DPage() {
                     <img
                       src={depthMapUrl}
                       alt="AI generated grayscale depth map"
-                      className="w-full max-h-64 object-contain rounded-xl bg-slate-950 border border-slate-800"
+                      width={512}
+                      height={256}
+                      className="w-full max-h-64 h-auto object-contain rounded-xl bg-slate-950 border border-slate-800"
                     />
                   </div>
                 </div>

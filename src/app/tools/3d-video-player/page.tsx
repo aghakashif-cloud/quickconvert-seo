@@ -416,7 +416,7 @@ export default function ThreeDVideoPlayerPage() {
         {/* Hidden Quick-Replace File Input */}
         <input
           ref={fileInputRef}
-          type="file"
+          type="file" aria-label="Choose video file for 3D Tilt Player"
           accept="video/mp4,video/webm,.mp4,.webm"
           onChange={handleFileInputChange}
           className="hidden"
@@ -439,7 +439,7 @@ export default function ThreeDVideoPlayerPage() {
                   : "border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 hover:bg-slate-950"
               }`}
             >
-              <input {...getInputProps()} />
+              <input {...getInputProps({ "aria-label": "Upload MP4 or WebM video for 3D playback" })} />
               <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/20 border border-indigo-500/30 flex items-center justify-center mb-4">
                 <Upload className="w-8 h-8 text-indigo-400" />
               </div>

@@ -411,7 +411,7 @@ export default function CurrencyConverterPage() {
                   From Currency
                 </label>
                 <select
-                  id="from-currency"
+                  id="from-currency" aria-label="From currency"
                   value={fromCurrency}
                   onChange={(e) => setFromCurrency(e.target.value)}
                   className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm font-semibold text-white focus:outline-none transition cursor-pointer"
@@ -442,7 +442,7 @@ export default function CurrencyConverterPage() {
                   To Currency
                 </label>
                 <select
-                  id="to-currency"
+                  id="to-currency" aria-label="To currency"
                   value={toCurrency}
                   onChange={(e) => setToCurrency(e.target.value)}
                   className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm font-semibold text-white focus:outline-none transition cursor-pointer"
@@ -558,7 +558,7 @@ export default function CurrencyConverterPage() {
                 </span>
               </span>
               {rateSource && (
-                <span className="text-slate-500">Source: {rateSource}</span>
+                <span className="text-slate-400">Source: {rateSource}</span>
               )}
             </div>
           </div>

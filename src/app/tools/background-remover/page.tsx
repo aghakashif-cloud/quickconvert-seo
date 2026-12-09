@@ -711,7 +711,7 @@ export default function BackgroundRemoverPhotoEditorPage() {
                     : "border-slate-700 hover:border-indigo-500/60 bg-slate-950/60"
                 }`}
               >
-                <input {...getInputProps()} />
+                <input {...getInputProps({ "aria-label": "Upload image for background removal" })} />
                 <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
                   <Upload className="w-7 h-7 text-indigo-400" />
                 </div>
@@ -767,7 +767,9 @@ export default function BackgroundRemoverPhotoEditorPage() {
                   <img
                     src={sourceUrl || ""}
                     alt="Uploaded photo preview"
-                    className="max-h-[420px] max-w-full object-contain rounded-lg"
+                    width={640}
+                    height={420}
+                    className="max-h-[420px] max-w-full w-auto h-auto object-contain rounded-lg"
                   />
 
                   {processing && (
@@ -907,7 +909,7 @@ export default function BackgroundRemoverPhotoEditorPage() {
 
                 <input
                   ref={secondaryInputRef}
-                  type="file"
+                  type="file" aria-label="Add secondary image layer"
                   accept="image/*"
                   onChange={handleAddSecondaryImage}
                   className="hidden"
@@ -1088,7 +1090,7 @@ export default function BackgroundRemoverPhotoEditorPage() {
                   </p>
                   <input
                     ref={bgInputRef}
-                    type="file"
+                    type="file" aria-label="Upload custom background image"
                     accept="image/*"
                     onChange={handleCustomBgUpload}
                     className="hidden"

@@ -623,7 +623,7 @@ export default function TaxCalculatorPage() {
                       Select Country
                     </label>
                     <select
-                      id="salary-tax-country"
+                      id="salary-tax-country" aria-label="Select country for salary tax"
                       value={selectedCountryCode}
                       onChange={(e) => handleCountryChange(e.target.value)}
                       className="w-full px-3.5 py-3.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-amber-500 text-sm font-semibold text-white focus:outline-none transition cursor-pointer"
@@ -650,7 +650,7 @@ export default function TaxCalculatorPage() {
                         Tax Year
                       </label>
                       <select
-                        id="pakistan-tax-year"
+                        id="pakistan-tax-year" aria-label="Select Pakistan tax year"
                         value={pakistanTaxYear}
                         onChange={(e) =>
                           handlePakistanTaxYearChange(
@@ -961,7 +961,7 @@ export default function TaxCalculatorPage() {
                             className={
                               row.isActive
                                 ? "bg-amber-500/[0.04] text-slate-100"
-                                : "text-slate-500"
+                                : "text-slate-400"
                             }
                           >
                             <td className="py-3 px-4 font-medium">
@@ -1169,7 +1169,7 @@ export default function TaxCalculatorPage() {
                       Select Country
                     </label>
                     <select
-                      id="property-tax-country"
+                      id="property-tax-country" aria-label="Select country for property tax"
                       value={selectedCountryCode}
                       onChange={(e) => handleCountryChange(e.target.value)}
                       className="w-full px-3.5 py-3.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-cyan-500 text-sm font-semibold text-white focus:outline-none transition cursor-pointer"

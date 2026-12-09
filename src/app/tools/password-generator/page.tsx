@@ -468,7 +468,7 @@ export default function PasswordGeneratorPage() {
               onChange={(e) => handleLengthChange(Number(e.target.value))}
               className="w-full accent-emerald-500 cursor-pointer"
             />
-            <div className="flex justify-between text-[11px] text-slate-500 font-mono">
+            <div className="flex justify-between text-[11px] text-slate-400 font-mono">
               <span>8</span>
               <span>16</span>
               <span>32</span>
@@ -506,7 +506,7 @@ export default function PasswordGeneratorPage() {
                     {opt.enabled ? (
                       <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
                     ) : (
-                      <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                      <Square className="w-4 h-4 text-slate-400 shrink-0" />
                     )}
                     <span className="text-sm font-semibold">{opt.label}</span>
                   </div>
@@ -531,7 +531,7 @@ export default function PasswordGeneratorPage() {
                 {excludeAmbiguous ? (
                   <CheckSquare className="w-4 h-4 text-indigo-400 shrink-0" />
                 ) : (
-                  <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                  <Square className="w-4 h-4 text-slate-400 shrink-0" />
                 )}
                 <div>
                   <span className="text-sm font-semibold block">

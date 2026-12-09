@@ -4,8 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { toBlobURL } from "@ffmpeg/util";
+import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
   Clapperboard,
   Upload,
@@ -643,7 +642,11 @@ export default function ImageToVideoBRollPage() {
 
   const loadFreshFFmpeg = async (): Promise<FFmpeg> => {
     releaseFFmpeg();
-    const ffmpeg = new FFmpeg();
+    const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
+      import("@ffmpeg/ffmpeg"),
+      import("@ffmpeg/util"),
+    ]);
+    const ffmpeg = new FFmpegClass();
     ffmpegRef.current = ffmpeg;
 
     // Self-hosted WASM (/ffmpeg/) first for 100% reliability, with jsDelivr & unpkg fallbacks
@@ -919,7 +922,7 @@ export default function ImageToVideoBRollPage() {
           {/* Native Multi-File Image Uploader */}
           <input
             id="broll-image-upload"
-            type="file"
+            type="file" aria-label="Upload images for B-roll video"
             multiple
             accept="image/*"
             onChange={handleFileChange}
@@ -1022,6 +1025,8 @@ export default function ImageToVideoBRollPage() {
                         <img
                           src={item.url}
                           alt={item.file.name}
+                          width={320}
+                          height={180}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-extrabold border border-white/15">
@@ -1047,7 +1052,7 @@ export default function ImageToVideoBRollPage() {
                           <p className="text-[11px] font-semibold text-slate-200 truncate">
                             {item.file.name}
                           </p>
-                          <p className="text-[10px] text-slate-500">
+                          <p className="text-[10px] text-slate-400">
                             {item.width}×{item.height} • {durationPerImage}s
                           </p>
                         </div>
