@@ -103,14 +103,14 @@ export default function HomePage() {
             <div className="inline-flex items-start sm:items-center gap-2 text-xs font-medium text-indigo-400 leading-snug">
               <Layers className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
               <span className="break-words">
-                100% Client-Side Local Browser Media &amp; Document Studio
+                Free Online File Converter • 100% Private
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight break-words">
-              Universal Client-Side File Converter
+              Free Online File Converter
             </h1>
             <p className="text-sm sm:text-base text-slate-400 max-w-3xl leading-relaxed">
-              Convert videos, audio, images, and PDFs locally inside your browser—100% secure with zero server uploads.
+              100% private, client-side conversion in your browser—convert videos, audio, images, and PDFs with zero server uploads.
             </p>
           </div>
         </div>

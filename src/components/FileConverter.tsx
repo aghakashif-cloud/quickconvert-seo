@@ -1491,7 +1491,7 @@ export default function FileConverter({
             : "Drag & Drop Any Files Here (Batch Supported)"}
         </h3>
         <p className="text-xs md:text-sm text-slate-400 mt-2 max-w-2xl mx-auto">
-          Automatically detects <span className="text-slate-200 font-medium">Images, Videos, Audio, PDFs, and Word/Text Documents</span> via magic-byte inspection (`file-type`) and unlocks all compatible output formats.
+          Automatically detects images, videos, audio, PDFs and Word documents and shows every compatible output format.
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs md:text-sm font-semibold shadow-lg shadow-indigo-600/25 transition">
