@@ -87,7 +87,7 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "INR",
     currencySymbol: "₹",
     sampleMonthlySalary: "125000",
-    incomeRegimeNote: "FY 2024/2025 Basic New Tax Regime Slabs (INR / Year)",
+    incomeRegimeNote: "Basic New Tax Regime Slabs Estimate (INR / Year)",
     slabs: [
       { min: 0, max: 300000, rate: 0, label: "Tax-free threshold" },
       { min: 300000, max: 700000, rate: 5 },
@@ -113,7 +113,7 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "USD",
     currencySymbol: "$",
     sampleMonthlySalary: "7000",
-    incomeRegimeNote: "2024/2025 Basic Federal Single-Filer Brackets (USD / Year)",
+    incomeRegimeNote: "Basic Federal Single-Filer Brackets Estimate (USD / Year)",
     slabs: [
       { min: 0, max: 11925, rate: 10 },
       { min: 11925, max: 48475, rate: 12 },
@@ -140,7 +140,7 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "GBP",
     currencySymbol: "£",
     sampleMonthlySalary: "4500",
-    incomeRegimeNote: "2024/2025 Basic UK Income Tax Bands (GBP / Year)",
+    incomeRegimeNote: "Basic UK Income Tax Bands Estimate (GBP / Year)",
     slabs: [
       { min: 0, max: 12570, rate: 0, label: "Personal Allowance" },
       { min: 12570, max: 50270, rate: 20, label: "Basic Rate" },
@@ -164,7 +164,7 @@ const COUNTRY_TAX_CONFIGS: CountryTaxConfig[] = [
     currencyCode: "AED",
     currencySymbol: "AED ",
     sampleMonthlySalary: "20000",
-    incomeRegimeNote: "2024/2025 Personal Employment Income Tax (0% in UAE)",
+    incomeRegimeNote: "Personal Employment Income Tax Estimate (0% in UAE)",
     slabs: [
       {
         min: 0,
@@ -303,7 +303,7 @@ function calculateSalaryTax(
       ? pakistanTaxYear === "2025-26"
         ? "FY 2025-26"
         : "FY 2026-27"
-      : "FY 2026-27";
+      : "";
 
   const effectiveRate = annualGross > 0 ? (annualTax / annualGross) * 100 : 0;
   const annualNet = Math.max(0, annualGross - annualTax);
@@ -501,13 +501,21 @@ export default function TaxCalculatorPage() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
             <Landmark className="w-3.5 h-3.5" />
             <span>
-              FY 2026-27 Estimates • Pakistan, India, US, UK &amp; UAE
+              {selectedCountryCode === "PK"
+                ? `${
+                    pakistanTaxYear === "2025-26" ? "FY 2025-26" : "FY 2026-27"
+                  } Estimates • Pakistan`
+                : `Basic Tax Estimates • ${activeCountry.name}`}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Salary &amp; Property{" "}
+            Income &amp; Property{" "}
             <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
-              Tax Calculator (FY 2026-27)
+              {selectedCountryCode === "PK"
+                ? `Tax Calculator (${
+                    pakistanTaxYear === "2025-26" ? "FY 2025-26" : "FY 2026-27"
+                  })`
+                : "Tax Calculator"}
             </span>
           </h1>
           <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
@@ -705,21 +713,23 @@ export default function TaxCalculatorPage() {
             {/* Salary Tax Results */}
             {salaryResult && (
               <section className="space-y-5">
-                {/* Active Selected Tax Year Label Above Results */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-300">
-                    <Calendar className="w-4 h-4 shrink-0" />
-                    <span>
-                      Selected Tax Year: {salaryResult.taxYearLabel} —{" "}
-                      {salaryResult.country.name}
-                    </span>
+                {/* Active Selected Tax Year Label — Shown ONLY for Pakistan */}
+                {salaryResult.country.code === "PK" && salaryResult.taxYearLabel && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-300">
+                      <Calendar className="w-4 h-4 shrink-0" />
+                      <span>
+                        Selected Tax Year: {salaryResult.taxYearLabel} —{" "}
+                        {salaryResult.country.name}
+                      </span>
+                    </div>
+                    {salaryResult.surchargeApplied && (
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200">
+                        9% Surcharge Applied (&gt; Rs 10,000,000/yr)
+                      </span>
+                    )}
                   </div>
-                  {salaryResult.surchargeApplied && (
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200">
-                      9% Surcharge Applied (&gt; Rs 10,000,000/yr)
-                    </span>
-                  )}
-                </div>
+                )}
 
                 {/* Summary Stat Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -814,8 +824,10 @@ export default function TaxCalculatorPage() {
                 <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm sm:text-base font-bold text-white">
-                      {salaryResult.taxYearLabel} Income Tax Slab Breakdown —{" "}
-                      {salaryResult.country.name}
+                      {salaryResult.country.code === "PK" &&
+                      salaryResult.taxYearLabel
+                        ? `${salaryResult.taxYearLabel} Income Tax Slab Breakdown — ${salaryResult.country.name}`
+                        : `Income Tax Slab Breakdown — ${salaryResult.country.name}`}
                     </h2>
                     <span className="text-xs text-slate-400">
                       Annual Salary:{" "}
@@ -968,6 +980,10 @@ export default function TaxCalculatorPage() {
                     </table>
                   </div>
                 </div>
+
+                <p className="text-sm text-slate-400 mt-4">
+                  Slabs estimate hain, FBR/HMRC/IRS/Income Tax Dept ki official site se confirm karein.
+                </p>
               </section>
             )}
           </div>
@@ -1253,6 +1269,10 @@ export default function TaxCalculatorPage() {
                     </div>
                   </div>
                 </div>
+
+                <p className="text-sm text-slate-400 mt-4">
+                  Slabs estimate hain, FBR/HMRC/IRS/Income Tax Dept ki official site se confirm karein.
+                </p>
               </section>
             )}
           </div>
@@ -1313,7 +1333,7 @@ export default function TaxCalculatorPage() {
           toolName="Salary & Property Tax Calculator"
           aboutParagraphs={[
             "Planning a household budget requires estimating both how much income tax is deducted from your monthly paycheck and how much annual property tax applies to real estate you own or plan to buy. Our upgraded client-side Tax Calculator combines both modes into one fast dark-mode utility covering Pakistan, India, the United States, the United Kingdom, and the UAE.",
-            "In Salary Tax mode, simply enter your monthly salary—the calculator automatically multiplies it by 12 to compute your annual taxable income, applies FY 2026-27 progressive tax slabs, and displays your monthly take-home pay alongside a complete slab-by-slab breakdown. In Property Tax mode, enter your property value in local currency to estimate annual, quarterly, and monthly property tax using national average benchmarks or your own local municipal rate.",
+            "In Salary Tax mode, simply enter your monthly salary—the calculator automatically multiplies it by 12 to compute your annual taxable income, applies updated FY 2026-27 (or FY 2025-26) slabs for Pakistan and basic progressive estimates for India, the US, the UK, and the UAE, and displays your monthly take-home pay alongside a complete slab-by-slab breakdown. In Property Tax mode, enter your property value in local currency to estimate annual, quarterly, and monthly property tax using national average benchmarks or your own local municipal rate.",
           ]}
           howToSteps={[
             {
@@ -1333,7 +1353,7 @@ export default function TaxCalculatorPage() {
             },
           ]}
           highlights={[
-            "Auto-converts Monthly Salary to Annual Salary (Monthly × 12) before applying progressive FY 2026-27 income tax slabs.",
+            "Auto-converts Monthly Salary to Annual Salary (Monthly × 12) before applying updated FY 2026-27 slabs for Pakistan and basic progressive estimates for India, US, UK, and UAE.",
             "Includes country-average Property Tax benchmarks (Pakistan ~1–3%, India ~1–2%, US ~1.1%, UK Council Tax estimate, UAE 0% annual property tax) with editable rate override.",
             "Runs 100% client-side in your browser so your salary and property figures remain completely private.",
             "Supports instant switching between countries with automatic currency formatting and sample defaults.",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const title = "Free Income Tax & Property Tax Calculator (FY 2026-27)";
 const description =
-  "Calculate your annual and monthly income tax, salary take-home, and property tax easily. Includes updated slabs for Pakistan, India, US, UK, and UAE.";
+  "Calculate your income tax easily with our free calculator. Includes updated FY 2026-27 slabs for Pakistan, plus basic estimates for India, US, UK, and UAE.";
 const url = "https://www.quickconvertseo.com/tools/tax-calculator";
 
 export const metadata: Metadata = {
