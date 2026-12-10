@@ -12,9 +12,6 @@ const inter = Inter({
   adjustFontFallback: true,
 });
 
-const siteTitle = "Free Online File Converter & AI Tools - QuickConvert";
-const siteDescription =
-  "Convert video, audio, images, and PDFs for free online. 100% secure client-side conversion. Also generate YouTube titles and tags with AI.";
 const siteUrl = "https://www.quickconvertseo.com";
 
 export const viewport: Viewport = {
@@ -25,8 +22,6 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: siteTitle,
-  description: siteDescription,
   applicationName: "QuickConvert & SEO Tools",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -42,31 +37,6 @@ export const metadata: Metadata = {
     apple: [
       { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
-  },
-  alternates: {
-    canonical: "https://www.quickconvertseo.com",
-  },
-  openGraph: {
-    title: siteTitle,
-    description: siteDescription,
-    url: siteUrl,
-    siteName: "QuickConvert & SEO Tools",
-    locale: "en_US",
-    type: "website",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "QuickConvert — Free Online File Converter & AI Tools",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
-    images: ["/og-image.png"],
   },
   robots: {
     index: true,

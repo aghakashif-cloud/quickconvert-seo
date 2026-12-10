@@ -1,13 +1,17 @@
 import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Shield } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Privacy Policy | QuickConvert & SEO Tools",
-  description:
-    "Read the QuickConvert & SEO Tools Privacy Policy covering local file processing, cookies, data protection, COPPA, and Google AdSense ads.",
-  alternates: { canonical: "/privacy-policy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "Privacy Policy | QuickConvert & SEO Tools",
+    description:
+      "Read the QuickConvert & SEO Tools Privacy Policy covering local file processing, cookies, data protection, COPPA, and Google AdSense ads.",
+    path: "/privacy-policy",
+  });
+}
 
 export default function PrivacyPolicyPage() {
   return (

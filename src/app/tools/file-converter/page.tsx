@@ -6,6 +6,7 @@ import BackButton from "@/components/BackButton";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import FileConverterWorkspace from "./FileConverterWorkspace";
+import { buildPageMetadata } from "@/lib/seo";
 
 const VIDEO_COMPRESSOR_FAQS = [
   {
@@ -38,12 +39,14 @@ const VIDEO_COMPRESSOR_FAQ_LD = {
   })),
 };
 
-export const metadata: Metadata = {
-  title: "Free File Converter & Video Compressor - MP4, MP3 & PDF (No Upload)",
-  description:
-    "Convert and compress MP4, MOV, WebM, MP3, JPG, WebP, and PDF files locally in your browser without losing quality. 100% private, free, and watermark-free.",
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "Free File Converter & Video Compressor - MP4, MP3 & PDF (No Upload)",
+    description:
+      "Convert and compress MP4, MOV, WebM, MP3, JPG, WebP, and PDF files locally in your browser without losing quality. 100% private, free, and watermark-free.",
+    path: "/",
+  });
+}
 
 export default function FileConverterPage() {
   return (
@@ -104,7 +107,7 @@ export default function FileConverterPage() {
                 <strong className="text-white">bitrate</strong> together: downscaling an oversized 4K recording to crisp{" "}
                 <strong className="text-white">1080p Full HD</strong> or{" "}
                 <strong className="text-white">720p HD</strong> at a steady{" "}
-                <strong className="text-white">1.5 to 3.5 Mbps H.264 MP4</strong> bitrate eliminates invisible redundant pixel data while keeping every frame sharp on laptops and mobile screens. In our real-world tests, a 240 MB 4K phone clip shrank cleanly to 14.8 MB (93% smaller) with virtually zero visual degradation.
+                <strong className="text-white">1.5 to 3.5 Mbps H.264 MP4</strong> bitrate eliminates invisible redundant pixel data while keeping every frame sharp on laptops and mobile screens. Based on calculated file sizes, downscaling a 240 MB 4K phone clip to 1080p at 2.2 Mbps yields an estimated 14.8 MB (93% smaller) while preserving crisp visual detail.
               </p>
               <p className="text-sm text-slate-300 leading-relaxed">
                 You can also trim dead intro or outro seconds directly inside the{" "}

@@ -1,13 +1,17 @@
 import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { FileText } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Terms and Conditions | QuickConvert & SEO Tools",
-  description:
-    "Read the Terms and Conditions governing QuickConvert & SEO Tools, including our browser-based file converters and AI YouTube SEO utilities.",
-  alternates: { canonical: "/terms" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "Terms and Conditions | QuickConvert & SEO Tools",
+    description:
+      "Read the Terms and Conditions governing QuickConvert & SEO Tools, including our browser-based file converters and AI YouTube SEO utilities.",
+    path: "/terms",
+  });
+}
 
 export default function TermsPage() {
   return (

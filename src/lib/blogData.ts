@@ -2583,7 +2583,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
       },
       {
-        heading: "Real Test: Shrinking a 68MB Gaming Clip Down to 8.4MB for Discord",
+        heading: "Calculated Example: Shrinking a 68MB Gaming Clip Down to ~8.4MB for Discord",
         paragraphs: [
           "You do not need to destroy video clarity to fit under Discord's 10MB cap. Based on standard bitrate math, take a 28-second 1080p 60fps gameplay clip weighing 68MB: instead of crushing 1080p down to a tiny bitrate (which makes fast movement look muddy), trimming 4 dead seconds off the loading screen, resizing to 720p (1280x720), and encoding as H.264 MP4 at 2 Mbps brings the calculated file size down to ~8.4MB.",
           "The finished MP4 dropped from 68MB to 8.4MB—fitting safely under Discord's 10MB free limit and well under WhatsApp's 16MB limit. Text on the game HUD stayed sharp, colors remained punchy, and playback started instantly inside both apps. If you also need email compression rules, see our companion guide on [how to compress video files for email without losing quality](/blog/how-to-compress-video-files-for-free-without-losing-quality).",

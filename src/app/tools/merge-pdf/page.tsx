@@ -6,6 +6,29 @@ import BackButton from "@/components/BackButton";
 import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
+import {
+  ToolBreadcrumb,
+  ToolFaqSection,
+  type ToolFaqItem,
+} from "@/components/ToolSchemaSection";
+
+const MERGE_PDF_FAQS: ToolFaqItem[] = [
+  {
+    question: "Is it safe to merge confidential PDF documents here?",
+    answer:
+      "Yes. Merge PDF runs pdf-lib locally inside your web browser memory. Your contracts, bank statements, and personal scans never upload to any external server.",
+  },
+  {
+    question: "Will merging PDFs reduce text clarity or break selectable text?",
+    answer:
+      "No. Pages are copied directly at the native PDF document level rather than rasterized into images, so fonts remain sharp and text stays searchable.",
+  },
+  {
+    question: "Can I reorder my PDF files before combining them?",
+    answer:
+      "Yes. After adding two or more PDFs, you can drag and drop them or use the Move Up and Move Down controls to set the exact page order before clicking Merge PDFs.",
+  },
+];
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { PDFDocument } from "pdf-lib";
 import {
@@ -268,8 +291,9 @@ export default function MergePdfPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BackButton />
+          <ToolBreadcrumb toolName="Merge PDF" toolPath="/tools/merge-pdf" />
         </div>
 
         {/* Top Tool Header */}
@@ -581,6 +605,8 @@ export default function MergePdfPage() {
 
         {/* SEO Content Section */}
         <RelatedToolsStrip currentTool="merge-pdf" />
+
+        <ToolFaqSection heading="Merge PDF FAQs" faqs={MERGE_PDF_FAQS} />
 
         <ToolSeoContent
           toolName="Merge PDF Online Tool"

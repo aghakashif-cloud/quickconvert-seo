@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
   Layers,
-  ShieldCheck,
   HelpCircle,
   ArrowRight,
   Sparkles,
   ListChecks,
   BookOpen,
   ChevronRight,
+  AlertCircle,
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
 import ClientFileConverter from "@/components/ClientFileConverter";
@@ -184,6 +184,17 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
             defaultCompressMode={pageData.defaultCompressMode}
           />
 
+          {/* Format-Specific Disclaimer Note (e.g., PDF to DOCX formatting notice) */}
+          {pageData.disclaimerNote && (
+            <div
+              role="note"
+              className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs sm:text-sm text-amber-200 leading-relaxed"
+            >
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <p>{pageData.disclaimerNote}</p>
+            </div>
+          )}
+
           {/* 3-Step "How to Convert" Section */}
           <section
             aria-labelledby="how-to-convert-heading"
@@ -226,7 +237,7 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
             aria-labelledby="convert-about-heading"
             className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5"
           >
-            <div className="flex items-center justify-between gap-3 flex-wrap border-b border-slate-800/80 pb-4">
+            <div className="space-y-2 border-b border-slate-800/80 pb-4">
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-5 h-5 text-indigo-400 shrink-0" />
                 <h2
@@ -236,10 +247,9 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
                   Why Use QuickConvert to {pageData.h1}?
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                100% Browser-Local Privacy
-              </span>
+              <p className="text-sm sm:text-base text-slate-200 font-medium leading-relaxed">
+                {pageData.uniqueIntro}
+              </p>
             </div>
 
             <div className="space-y-4 text-sm sm:text-base text-slate-300 leading-7">

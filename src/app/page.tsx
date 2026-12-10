@@ -5,39 +5,19 @@ import { Layers, ShieldCheck, Zap, HelpCircle, Sparkles } from "lucide-react";
 import MoreToolsStrip from "@/components/MoreToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import ClientFileConverter from "@/components/ClientFileConverter";
+import { buildPageMetadata } from "@/lib/seo";
 
 const homeTitle = "Free Online File Converter & AI Tools - QuickConvert";
 const homeDescription =
   "Convert video, audio, images, and PDFs for free online. 100% secure client-side conversion. Also generate YouTube titles and tags with AI.";
 
-export const metadata: Metadata = {
-  title: homeTitle,
-  description: homeDescription,
-  alternates: {
-    canonical: "https://www.quickconvertseo.com",
-  },
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
     title: homeTitle,
     description: homeDescription,
-    url: "https://www.quickconvertseo.com",
-    siteName: "QuickConvert",
-    type: "website",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "QuickConvert — Free Online File Converter & AI Tools",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: homeTitle,
-    description: homeDescription,
-    images: ["/og-image.png"],
-  },
-};
+    path: "/",
+  });
+}
 
 const homepageFaqs = [
   {

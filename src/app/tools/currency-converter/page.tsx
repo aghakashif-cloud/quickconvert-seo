@@ -6,6 +6,29 @@ import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
+  ToolBreadcrumb,
+  ToolFaqSection,
+  type ToolFaqItem,
+} from "@/components/ToolSchemaSection";
+
+const CURRENCY_CONVERTER_FAQS: ToolFaqItem[] = [
+  {
+    question: "How many currencies can I convert with this tool?",
+    answer:
+      "You can convert between 15+ major global currencies including USD, EUR, GBP, PKR, INR, AED, SAR, CAD, AUD, JPY, CNY, CHF, SGD, TRY, and MYR.",
+  },
+  {
+    question: "Are the exchange rates updated live?",
+    answer:
+      "Yes. The tool fetches live mid-market reference exchange rates directly when you open the page, and includes a quick refresh and retry option if your network drops.",
+  },
+  {
+    question: "Is this currency converter free to use without sign-up?",
+    answer:
+      "Yes. It is 100% free, requires no registration, and lets you swap currencies or inspect quick conversion tables instantly in your browser.",
+  },
+];
+import {
   ArrowLeftRight,
   RefreshCw,
   Copy,
@@ -300,7 +323,13 @@ export default function CurrencyConverterPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-8 sm:py-10 px-4">
       <div className="max-w-4xl mx-auto space-y-6">
-        <BackButton />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackButton />
+          <ToolBreadcrumb
+            toolName="Currency Converter"
+            toolPath="/tools/currency-converter"
+          />
+        </div>
 
         {/* Header */}
         <header className="space-y-3">
@@ -633,6 +662,11 @@ export default function CurrencyConverterPage() {
 
         {/* Rich SEO Content */}
         <RelatedToolsStrip currentTool="currency-converter" />
+
+        <ToolFaqSection
+          heading="Currency Converter FAQs"
+          faqs={CURRENCY_CONVERTER_FAQS}
+        />
 
         <ToolSeoContent
           toolName="Live Currency Converter"

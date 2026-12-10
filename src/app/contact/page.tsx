@@ -129,9 +129,9 @@ export default function ContactPage() {
               </div>
               <h2 className="text-base font-bold text-white">Location</h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                QuickConvert &amp; SEO Tools Digital Studio
+                Karachi, Pakistan
                 <br />
-                Remote-First Global Web Platform
+                Built by Muhammad Kashif • QuickConvert &amp; SEO Tools
               </p>
             </div>
           </div>

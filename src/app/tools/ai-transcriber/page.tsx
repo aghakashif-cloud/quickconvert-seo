@@ -6,6 +6,7 @@ import BackButton from "@/components/BackButton";
 import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
+import { ToolBreadcrumb } from "@/components/ToolSchemaSection";
 import { useDropzone } from "react-dropzone";
 import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
 import {
@@ -1012,8 +1013,12 @@ export default function AudioTranscriberPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BackButton />
+          <ToolBreadcrumb
+            toolName="AI Audio & Video Transcriber"
+            toolPath="/tools/ai-transcriber"
+          />
         </div>
 
         {/* Top Tool Header */}

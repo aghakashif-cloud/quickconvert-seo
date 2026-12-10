@@ -21,6 +21,8 @@ export interface ConvertPageData {
   defaultOutputFormat: "mp3" | "jpg" | "webp" | "docx" | "pdf" | "mp4" | "gif";
   defaultCompressMode?: boolean;
   badgeLabel: string;
+  uniqueIntro: string;
+  disclaimerNote?: string;
   blogGuideUrl: string;
   blogGuideTitle: string;
   relatedSlugs: string[];
@@ -36,6 +38,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Extract high-quality MP3 audio from any MP4 video directly inside your browser—no uploads, no limits, and instant downloads.",
     badgeLabel: "Audio Extraction • Pre-selected to MP3",
+    uniqueIntro:
+      "Extract high-quality audio from your videos instantly. Turn lectures, interviews, and music clips into portable MP3 files right in your browser.",
     defaultOutputFormat: "mp3",
     howToHeading: "How to Convert MP4 to MP3 Online",
     howToSteps: [
@@ -93,6 +97,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Turn Apple iPhone HEIC images into universal JPG photos that open cleanly on Windows 11, Android, web forms, and photo printers.",
     badgeLabel: "Image Conversion • Pre-selected to JPG",
+    uniqueIntro:
+      "Convert Apple photos to universal JPGs without losing quality. Make iPhone HEIC snapshots ready for Windows, Android, and web upload portals in seconds.",
     defaultOutputFormat: "jpg",
     howToHeading: "How to Convert HEIC to JPG Online",
     howToSteps: [
@@ -151,6 +157,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Shrink heavy PNG graphics into ultra-lightweight WebP images with full alpha transparency for faster websites and better Core Web Vitals.",
     badgeLabel: "Web Optimization • Pre-selected to WebP",
+    uniqueIntro:
+      "Shrink heavy PNG graphics into lightweight WebP images built for fast websites. Cut page load times and improve Core Web Vitals while keeping crisp visuals.",
     defaultOutputFormat: "webp",
     howToHeading: "How to Convert PNG to WebP Online",
     howToSteps: [
@@ -209,6 +217,10 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Turn read-only PDF reports, resumes, and contracts into editable Microsoft Word (.docx) files locally in your browser.",
     badgeLabel: "Document Conversion • Pre-selected to DOCX",
+    uniqueIntro:
+      "Turn text-based PDFs into editable Word documents without installing desktop software. Quickly extract paragraphs and headings into a clean DOCX file.",
+    disclaimerNote:
+      "Text-based PDFs work best. Scanned PDFs, complex layouts, tables, and images may not retain their formatting.",
     defaultOutputFormat: "docx",
     howToHeading: "How to Convert PDF to Word (DOCX)",
     howToSteps: [
@@ -267,6 +279,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Lock in your formatting and convert Word (.docx) resumes, invoices, and essays into universal PDF files locally in seconds.",
     badgeLabel: "Document Conversion • Pre-selected to PDF",
+    uniqueIntro:
+      "Convert Word documents into clean, share-ready PDFs that preserve consistent presentation across devices. Ideal for resumes, invoices, and formal submissions.",
     defaultOutputFormat: "pdf",
     howToHeading: "How to Convert Word (DOCX) to PDF",
     howToSteps: [
@@ -325,6 +339,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Shrink bulky JPG, PNG, and WebP photos by up to 80% for faster websites, email attachments, and upload forms—100% privately in your browser.",
     badgeLabel: "Image Compression • Quality & Resize Ready",
+    uniqueIntro:
+      "Reduce oversized JPG, PNG, and WebP file sizes to meet strict upload limits and speed up web pages. Tune quality and pixel dimensions in one step.",
     defaultOutputFormat: "jpg",
     defaultCompressMode: true,
     howToHeading: "How to Compress an Image Online",
@@ -384,6 +400,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Shrink oversized 4K and 1080p MP4, MOV, or WebM videos for Gmail, Discord, WhatsApp, and web uploads—100% offline in your browser.",
     badgeLabel: "Video Compression • Bitrate & Scale Ready",
+    uniqueIntro:
+      "Shrink large 4K and 1080p MP4 videos to fit email, WhatsApp, and Discord size limits. Balance resolution and bitrate for smooth, clear playback.",
     defaultOutputFormat: "mp4",
     defaultCompressMode: true,
     howToHeading: "How to Compress a Video Without Losing Quality",
@@ -443,6 +461,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Turn iPhone, iPad, and Mac QuickTime (.mov) videos into universal H.264 MP4 files that play smoothly on Windows, Android, and every social platform.",
     badgeLabel: "Video Conversion • Pre-selected to MP4",
+    uniqueIntro:
+      "Convert Apple QuickTime MOV recordings into universally compatible MP4 videos. Make iPhone and Mac clips play cleanly on Windows, Android, and web players.",
     defaultOutputFormat: "mp4",
     howToHeading: "How to Convert MOV to MP4 Online",
     howToSteps: [
@@ -501,6 +521,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Turn saved .webp web images into universal JPG files that open cleanly in Photoshop, Word, PowerPoint, Windows Photos, and every upload form.",
     badgeLabel: "Image Conversion • Pre-selected to JPG",
+    uniqueIntro:
+      "Turn modern WebP web images into classic JPG files that open everywhere. Ideal for older photo editors, desktop apps, print shops, and upload forms.",
     defaultOutputFormat: "jpg",
     howToHeading: "How to Convert WebP to JPG Online",
     howToSteps: [
@@ -559,6 +581,8 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     subtitle:
       "Turn MP4, MOV, or WebM moments into smooth, shareable animated GIFs directly in your browser—zero watermarks and zero uploads.",
     badgeLabel: "GIF Maker • Pre-selected to GIF",
+    uniqueIntro:
+      "Turn short video highlights into smooth, looping animated GIFs with no watermarks. Trim the exact moment you need and customize resolution and frame rate.",
     defaultOutputFormat: "gif",
     howToHeading: "How to Convert Video to GIF Online",
     howToSteps: [

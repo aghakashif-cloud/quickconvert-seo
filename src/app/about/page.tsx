@@ -1,19 +1,22 @@
 import React from "react";
 import Link from "next/link";
-import { Zap, ShieldCheck, Cpu, Sparkles, Globe, Lock } from "lucide-react";
+import type { Metadata } from "next";
+import { Zap, ShieldCheck, Cpu, Sparkles, Globe, User } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "About Us | QuickConvert & SEO Tools",
-  description:
-    "Learn about QuickConvert & SEO Tools and our mission to deliver fast, privacy-first browser file conversion and AI creator SEO utilities.",
-  alternates: { canonical: "/about" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "About Us | QuickConvert & SEO Tools",
+    description:
+      "Meet Muhammad Kashif from Karachi, Pakistan, creator of QuickConvert & SEO Tools—free, browser-based file conversion and YouTube SEO tools.",
+    path: "/about",
+  });
+}
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col">
       <div className="max-w-4xl mx-auto w-full py-12 px-6 space-y-10">
-
         {/* Hero Section */}
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-8 md:p-10 space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold">
@@ -21,10 +24,31 @@ export default function AboutPage() {
             About QuickConvert &amp; SEO Tools
           </div>
           <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-            Empowering Creators with Privacy-First Web Utilities
+            Built for Creators &amp; Everyday Users — Free &amp; Private
           </h1>
-          <p className="text-slate-400 leading-relaxed text-sm md:text-base">
-            Welcome to <strong className="text-slate-200">QuickConvert &amp; SEO Tools</strong>, a modern multi-tool web platform engineered for digital creators, video editors, developers, and everyday internet users. Our mission is simple: deliver studio-grade media conversion and AI content workflows directly inside your web browser—without compromising your privacy or forcing you to upload sensitive files to third-party servers.
+          <p className="text-slate-300 leading-relaxed text-sm md:text-base">
+            I&apos;m <strong className="text-white">Muhammad Kashif</strong>, a
+            content creator from{" "}
+            <strong className="text-white">Karachi, Pakistan</strong>, and the
+            person behind{" "}
+            <strong className="text-white">QuickConvert &amp; SEO Tools</strong>
+            . I&apos;ve been through the same struggles that new YouTubers and
+            everyday users face: files that won&apos;t convert, tools that
+            upload your private videos to unknown servers, and SEO advice
+            that&apos;s hard to act on.
+          </p>
+          <p className="text-slate-300 leading-relaxed text-sm md:text-base">
+            I built this site to solve those problems for others. Everything
+            here is free, and the file tools run in your browser, so your files
+            stay on your device. If something doesn&apos;t work or you have an
+            idea, please reach out through the{" "}
+            <Link
+              href="/contact"
+              className="text-indigo-400 hover:underline font-medium"
+            >
+              Contact page
+            </Link>
+            .
           </p>
         </div>
 
@@ -35,10 +59,14 @@ export default function AboutPage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h2 className="text-lg font-bold text-white">
-              100% Client-Side File Conversion
+              Browser-Based File Conversion
             </h2>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Unlike traditional online converters that upload your personal videos, audio recordings, PDFs, and photos to remote cloud storage, QuickConvert &amp; SEO Tools processes your files locally on your device using WebAssembly (FFmpeg WASM) and the HTML5 Canvas API. Your files never leave your computer.
+              Instead of uploading your personal videos, audio recordings, PDFs,
+              and photos to remote servers, QuickConvert &amp; SEO Tools
+              processes your files locally on your device using WebAssembly
+              (FFmpeg WASM) and the HTML5 Canvas API. Your files stay on your
+              device.
             </p>
           </div>
 
@@ -47,10 +75,13 @@ export default function AboutPage() {
               <Sparkles className="w-5 h-5" />
             </div>
             <h2 className="text-lg font-bold text-white">
-              AI-Powered YouTube SEO Studio
+              Actionable YouTube SEO Tools
             </h2>
             <p className="text-sm text-slate-400 leading-relaxed">
-              We integrate Google&apos;s latest Gemini AI models to help video creators overcome creative block. With a single topic or transcript, our AI studio generates high-click-through-rate (CTR) titles, structured chapter descriptions, thumbnail concepts, and search-optimized tags tailored to your audience.
+              Our AI YouTube Studio, SEO Audit, and Video-to-SEO utilities turn
+              rough video ideas and scripts into practical titles, structured
+              descriptions, thumbnail hooks, and search tags you can apply right
+              away in YouTube Studio.
             </p>
           </div>
 
@@ -59,10 +90,12 @@ export default function AboutPage() {
               <Cpu className="w-5 h-5" />
             </div>
             <h2 className="text-lg font-bold text-white">
-              Modern Web Architecture
+              Fast, Clean Web Utilities
             </h2>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Built with Next.js App Router, TypeScript, and Tailwind CSS, QuickConvert &amp; SEO Tools combines native-speed browser execution with a clean, responsive, distraction-free interface that works across desktop and mobile devices.
+              Built with Next.js, TypeScript, and Tailwind CSS, every tool works
+              directly in modern desktop and mobile browsers without forcing
+              heavy software downloads.
             </p>
           </div>
 
@@ -71,30 +104,37 @@ export default function AboutPage() {
               <Globe className="w-5 h-5" />
             </div>
             <h2 className="text-lg font-bold text-white">
-              Free &amp; Accessible for Everyone
+              Free Without Paywalls
             </h2>
             <p className="text-sm text-slate-400 leading-relaxed">
-              We believe essential digital utilities should be accessible without steep subscription paywalls or mandatory account sign-ups. Open QuickConvert &amp; SEO Tools in your browser and get your work done immediately.
+              Essential creator and file utilities shouldn&apos;t hide behind
+              forced sign-ups or watermarks. Open any tool and get your work
+              done immediately.
             </p>
           </div>
         </div>
 
-        {/* Our Story & Commitment */}
+        {/* Founder Note */}
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-8 space-y-4">
           <div className="flex items-center gap-2.5 text-indigo-400 font-semibold text-sm">
-            <Lock className="w-4 h-4" />
-            <span>Our Commitment to Security &amp; Transparency</span>
+            <User className="w-4 h-4" />
+            <span>From the Founder — Karachi, Pakistan</span>
           </div>
-          <h2 className="text-xl font-bold text-white">Why We Built QuickConvert &amp; SEO Tools</h2>
+          <h2 className="text-xl font-bold text-white">
+            Feedback, Bug Reports &amp; Tool Ideas
+          </h2>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Content creators and professionals convert dozens of media files and documents every week. However, uploading confidential client documents, unreleased video footage, or personal images to unknown cloud servers poses serious privacy risks and wastes bandwidth. By bringing WebAssembly transcoding, PDF rendering, and document parsing directly to the client browser, QuickConvert &amp; SEO Tools eliminates upload wait times and guarantees complete data ownership.
-          </p>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            Have feedback, feature requests, or partnership inquiries? Visit our{" "}
-            <Link href="/contact" className="text-indigo-400 hover:underline font-medium">
-              Contact Us
-            </Link>{" "}
-            page—we would love to hear from you.
+            QuickConvert &amp; SEO Tools is actively maintained and improved
+            based on real user feedback. If a format isn&apos;t converting the
+            way you expect, if you spot a bug, or if you want a new tool added,
+            send me a note through the{" "}
+            <Link
+              href="/contact"
+              className="text-indigo-400 hover:underline font-medium"
+            >
+              Contact page
+            </Link>
+            .
           </p>
         </div>
       </div>

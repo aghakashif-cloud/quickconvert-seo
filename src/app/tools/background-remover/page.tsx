@@ -6,6 +6,29 @@ import BackButton from "@/components/BackButton";
 import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
+import {
+  ToolBreadcrumb,
+  ToolFaqSection,
+  type ToolFaqItem,
+} from "@/components/ToolSchemaSection";
+
+const BG_REMOVER_FAQS: ToolFaqItem[] = [
+  {
+    question: "Are my photos uploaded to a server when removing backgrounds?",
+    answer:
+      "No. The AI background removal model runs completely inside your browser via WebAssembly, so your photos stay on your device from start to finish.",
+  },
+  {
+    question: "Can I download full-resolution transparent PNGs without a watermark?",
+    answer:
+      "Yes. You can export crisp, full-resolution transparent PNGs or composite your cutout onto a solid color or custom background and save as PNG or JPG with zero watermarks.",
+  },
+  {
+    question: "Which image formats are supported?",
+    answer:
+      "You can drop PNG, JPG, JPEG, WebP, and BMP images—including portraits, product shots, headshots, and brand logos.",
+  },
+];
 import { useDropzone } from "react-dropzone";
 import type { Canvas as FabricCanvas, FabricObject } from "fabric";
 import {
@@ -664,7 +687,13 @@ export default function BackgroundRemoverPhotoEditorPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 py-10 px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-8">
-        <BackButton />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackButton />
+          <ToolBreadcrumb
+            toolName="Background Remover"
+            toolPath="/tools/background-remover"
+          />
+        </div>
 
         {/* Hero Header */}
         <div className="bg-gradient-to-br from-indigo-500/15 via-purple-500/10 to-emerald-500/10 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-4">
@@ -1193,6 +1222,11 @@ export default function BackgroundRemoverPhotoEditorPage() {
 
         <div className="max-w-5xl mx-auto">
           <RelatedToolsStrip currentTool="background-remover" />
+
+          <ToolFaqSection
+            heading="Background Remover FAQs"
+            faqs={BG_REMOVER_FAQS}
+          />
 
           <ToolSeoContent
             toolName="Free AI Background Remover & Interactive Photo Editor"

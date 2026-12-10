@@ -6,6 +6,29 @@ import BackButton from "@/components/BackButton";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import {
+  ToolBreadcrumb,
+  ToolFaqSection,
+  type ToolFaqItem,
+} from "@/components/ToolSchemaSection";
+
+const TAX_CALCULATOR_FAQS: ToolFaqItem[] = [
+  {
+    question: "Which countries and tax years are supported?",
+    answer:
+      "The calculator includes updated slabs for Pakistan (FY 2026-27 and FY 2025-26), the US (Single Filer, Tax Year 2026), India (New Regime Salaried, FY 2026-27), the UK (England/Wales/NI, 2026/27), and the UAE (0% personal income tax).",
+  },
+  {
+    question: "Does the calculator include standard deductions, rebates, or surcharges?",
+    answer:
+      "Yes. It automatically accounts for the US $16,100 standard deduction, India's ₹75,000 standard deduction, Section 87A rebate, and 4% cess, UK Personal Allowance tapering above £100,000, and Pakistan's FY 2025-26 9% surcharge above Rs 10,000,000.",
+  },
+  {
+    question: "Are my salary or property figures saved anywhere?",
+    answer:
+      "No. Every calculation runs 100% locally inside your browser with zero server storage or tracking of your income details.",
+  },
+];
+import {
   PAKISTAN_FY_2026_27_SLABS,
   PAKISTAN_TAX_YEAR_OPTIONS,
   getPakistanSlabsForYear,
@@ -543,7 +566,13 @@ export default function TaxCalculatorPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-8 sm:py-10 px-4">
       <div className="max-w-4xl mx-auto space-y-6">
-        <BackButton />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackButton />
+          <ToolBreadcrumb
+            toolName="Tax Calculator"
+            toolPath="/tools/tax-calculator"
+          />
+        </div>
 
         {/* Header */}
         <header className="space-y-3">
@@ -1507,6 +1536,11 @@ export default function TaxCalculatorPage() {
 
         {/* Rich SEO Guide */}
         <RelatedToolsStrip currentTool="tax-calculator" />
+
+        <ToolFaqSection
+          heading="Tax Calculator FAQs"
+          faqs={TAX_CALCULATOR_FAQS}
+        />
 
         <ToolSeoContent
           toolName="Salary & Property Tax Calculator"

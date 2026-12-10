@@ -1,13 +1,17 @@
 import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { AlertTriangle } from "lucide-react";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Disclaimer | QuickConvert & SEO Tools",
-  description:
-    "Read the legal disclaimer for QuickConvert & SEO Tools covering browser-based file conversions, AI-generated YouTube metadata, and links.",
-  alternates: { canonical: "/disclaimer" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "Disclaimer | QuickConvert & SEO Tools",
+    description:
+      "Read the legal disclaimer for QuickConvert & SEO Tools covering browser-based file conversions, AI-generated YouTube metadata, and links.",
+    path: "/disclaimer",
+  });
+}
 
 export default function DisclaimerPage() {
   return (

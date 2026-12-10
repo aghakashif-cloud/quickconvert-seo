@@ -5,13 +5,39 @@ import BackButton from "@/components/BackButton";
 import YouTubeGenerator from "@/components/YouTubeGenerator";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
+import {
+  ToolBreadcrumb,
+  ToolFaqSection,
+  type ToolFaqItem,
+} from "@/components/ToolSchemaSection";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "AI YouTube Title, Description & Tag Generator (Free)",
-  description:
-    "Generate high-CTR YouTube titles, SEO descriptions, chapters, and viral tags in one click. Free Gemini AI studio with no sign-up. Try it now!",
-  alternates: { canonical: "/tools/youtube-ai-studio" },
-};
+const YOUTUBE_STUDIO_FAQS: ToolFaqItem[] = [
+  {
+    question: "Is the YouTube AI Studio Metadata Generator free to use?",
+    answer:
+      "Yes. You can generate YouTube titles, SEO descriptions, chapters, thumbnail text ideas, and tags for free with no account sign-up required.",
+  },
+  {
+    question: "Does it work for both Long-form videos and YouTube Shorts?",
+    answer:
+      "Yes. Simply choose Long-form Video or YouTube Shorts in the format selector and adjust your tone and target audience to get tailored hooks and tags.",
+  },
+  {
+    question: "Can I paste a full script or transcript instead of a short topic?",
+    answer:
+      "Yes. Pasting your rough outline or spoken video transcript gives the AI more specific context so the generated titles, descriptions, and tags match your actual video.",
+  },
+];
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: "AI YouTube Title, Description & Tag Generator (Free)",
+    description:
+      "Generate high-CTR YouTube titles, SEO descriptions, chapters, and viral tags in one click. Free Gemini AI studio with no sign-up. Try it now!",
+    path: "/tools/youtube-ai-studio",
+  });
+}
 
 export default function YouTubeAiStudioPage() {
   return (
@@ -19,8 +45,12 @@ export default function YouTubeAiStudioPage() {
       <main className="w-full flex-1 flex flex-col min-w-0">
         <div className="border-b border-slate-800/80 bg-slate-950/60">
           <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4">
-            <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <BackButton />
+              <ToolBreadcrumb
+                toolName="YouTube AI Studio"
+                toolPath="/tools/youtube-ai-studio"
+              />
             </div>
 
             <div className="flex flex-col gap-2 min-w-0 w-full">
@@ -41,6 +71,11 @@ export default function YouTubeAiStudioPage() {
           <YouTubeGenerator />
 
           <RelatedToolsStrip currentTool="youtube-ai-studio" />
+
+          <ToolFaqSection
+            heading="YouTube AI Studio FAQs"
+            faqs={YOUTUBE_STUDIO_FAQS}
+          />
 
           <ToolSeoContent
             toolName="YouTube AI Studio & Metadata Generator"
