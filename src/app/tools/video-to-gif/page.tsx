@@ -14,7 +14,6 @@ import {
   WASM_SAFE_MEMORY_LIMIT_BYTES,
   GIF_PRE_CONVERSION_WARNING,
   GIF_POST_CONVERSION_HINT,
-  FFMPEG_RESTART_TOAST,
   LARGE_FILE_ERROR_MSG,
   clampGifWidth,
   clampGifFps,
@@ -25,6 +24,10 @@ import {
   shouldShowGifPostHint,
   isFFmpegCrashError,
 } from "@/lib/gifUtils";
+import {
+  FFMPEG_MEMORY_RESTART_MESSAGE,
+  containsFFmpegAbortText,
+} from "@/lib/videoEncodingUtils";
 import {
   Film,
   Upload,
@@ -110,6 +113,7 @@ export default function VideoToGifPage() {
 
   const ffmpegRef = useRef<FFmpeg | null>(null);
   const loadPromiseRef = useRef<Promise<FFmpeg> | null>(null);
+  const ffmpegAbortedInLogRef = useRef<boolean>(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
   const [ffmpegLoading, setFfmpegLoading] = useState(false);
@@ -159,6 +163,12 @@ export default function VideoToGifPage() {
         ]);
         const ffmpeg = new FFmpegClass();
         ffmpegRef.current = ffmpeg;
+
+        ffmpeg.on("log", ({ message }) => {
+          if (containsFFmpegAbortText(message)) {
+            ffmpegAbortedInLogRef.current = true;
+          }
+        });
 
         ffmpeg.on("progress", ({ progress: p }) => {
           const pct = Math.min(98, Math.max(12, Math.round(p * 100)));
@@ -282,6 +292,7 @@ export default function VideoToGifPage() {
     setStatusLog("Initializing local browser conversion...");
 
     try {
+      ffmpegAbortedInLogRef.current = false;
       const ffmpeg = await ensureFFmpegLoaded();
       activeFfmpeg = ffmpeg;
       const ext = videoFile.name.split(".").pop()?.toLowerCase() || "mp4";
@@ -348,14 +359,14 @@ export default function VideoToGifPage() {
 
       setStatusLog("Rendering animated GIF frames...");
       const exitCode = await ffmpeg.exec(args);
-      if (exitCode !== 0) {
-        if (videoFile.size >= WASM_SAFE_MEMORY_LIMIT_BYTES) {
-          throw new Error(LARGE_FILE_ERROR_MSG);
-        }
-        throw new Error(`FFmpeg exited with code ${exitCode}`);
+      if (ffmpegAbortedInLogRef.current || exitCode !== 0) {
+        throw new Error("Aborted()");
       }
 
       const data = await ffmpeg.readFile(outputName);
+      if (ffmpegAbortedInLogRef.current) {
+        throw new Error("Aborted()");
+      }
 
       const uint8 =
         data instanceof Uint8Array
@@ -377,12 +388,18 @@ export default function VideoToGifPage() {
         void restartFFmpegEngine();
       }
     } catch (err: unknown) {
-      if (isFFmpegCrashError(err)) {
+      const rawMsg = err instanceof Error ? err.message : String(err ?? "");
+      if (
+        ffmpegAbortedInLogRef.current ||
+        isFFmpegCrashError(err) ||
+        containsFFmpegAbortText(rawMsg)
+      ) {
+        ffmpegAbortedInLogRef.current = false;
         setStatus("idle");
         setProgress(0);
         setErrorMessage(null);
         setStatusLog("");
-        showEngineToast(FFMPEG_RESTART_TOAST);
+        showEngineToast(FFMPEG_MEMORY_RESTART_MESSAGE);
         await restartFFmpegEngine();
         return;
       }
@@ -390,9 +407,9 @@ export default function VideoToGifPage() {
       setStatus("error");
       setProgress(0);
       setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : "Failed to convert video clip to GIF."
+        rawMsg && !containsFFmpegAbortText(rawMsg)
+          ? rawMsg
+          : FFMPEG_MEMORY_RESTART_MESSAGE
       );
     } finally {
       if (activeFfmpeg) {

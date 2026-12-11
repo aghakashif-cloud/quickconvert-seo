@@ -11,7 +11,6 @@ import {
   WASM_SAFE_MEMORY_LIMIT_BYTES,
   GIF_PRE_CONVERSION_WARNING,
   GIF_POST_CONVERSION_HINT,
-  FFMPEG_RESTART_TOAST,
   LARGE_FILE_ERROR_MSG,
   clampGifWidth,
   clampGifFps,
@@ -22,6 +21,26 @@ import {
   shouldShowGifPostHint,
   isFFmpegCrashError,
 } from "@/lib/gifUtils";
+import {
+  type VideoQualityPreset,
+  type VideoBitrateMode,
+  type VideoResolutionOption,
+  QUALITY_PRESET_OPTIONS,
+  MANUAL_VIDEO_BITRATE_OPTIONS,
+  LARGE_VIDEO_FAST_PRESET_NOTE,
+  LOW_BITRATE_WARNING,
+  FFMPEG_MEMORY_RESTART_MESSAGE,
+  DEFAULT_VIDEO_FPS,
+  getDefaultQualityPresetForSize,
+  resolveOutputDimensions,
+  getEffectiveVideoBitrateBps,
+  getEffectiveDurationSeconds,
+  estimateVideoSizeBytes,
+  isLowBitrateForResolution,
+  buildVideoFFmpegOutputArgs,
+  getOutputFileExtension,
+  containsFFmpegAbortText,
+} from "@/lib/videoEncodingUtils";
 import {
   Upload,
   FileVideo,
@@ -56,13 +75,72 @@ type FileCategory =
   | "document"
   | "unknown";
 
+class FFmpegAbortedError extends Error {
+  constructor() {
+    super(FFMPEG_MEMORY_RESTART_MESSAGE);
+    this.name = "FFmpegAbortedError";
+  }
+}
+
+interface VideoMetadata {
+  duration?: number;
+  width?: number;
+  height?: number;
+  fps: number;
+}
+
+function extractVideoMetadata(file: File): Promise<VideoMetadata> {
+  return new Promise((resolve) => {
+    const fallback: VideoMetadata = { fps: DEFAULT_VIDEO_FPS };
+    if (typeof document === "undefined") {
+      resolve(fallback);
+      return;
+    }
+
+    const video = document.createElement("video");
+    const objectUrl = URL.createObjectURL(file);
+    let settled = false;
+
+    const finish = (meta: VideoMetadata) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      URL.revokeObjectURL(objectUrl);
+      video.removeAttribute("src");
+      video.load();
+      resolve(meta);
+    };
+
+    const timer = setTimeout(() => finish(fallback), 4000);
+
+    video.preload = "metadata";
+    video.muted = true;
+    video.onloadedmetadata = () => {
+      finish({
+        duration:
+          Number.isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : undefined,
+        width: video.videoWidth > 0 ? video.videoWidth : undefined,
+        height: video.videoHeight > 0 ? video.videoHeight : undefined,
+        fps: DEFAULT_VIDEO_FPS,
+      });
+    };
+    video.onerror = () => finish(fallback);
+    video.src = objectUrl;
+  });
+}
+
 interface AdvancedSettings {
   // Image options
   quality: number; // 1 - 100
   resizeWidth: string;
   resizeHeight: string;
   // Video / Audio options
-  resolution: "original" | "1920:1080" | "1280:720" | "854:480";
+  resolution: VideoResolutionOption;
+  qualityPreset: VideoQualityPreset;
+  bitrateMode: VideoBitrateMode;
+  manualVideoBitrate: string;
   bitrate: "auto" | "128k" | "192k" | "320k" | "2M";
   trimStart: string; // e.g., "00:00:00" or seconds
   trimEnd: string;   // e.g., "00:00:10" or seconds
@@ -80,6 +158,8 @@ interface QueueItem {
   targetFormat: string;
   showAdvanced: boolean;
   advanced: AdvancedSettings;
+  autoFastPresetApplied?: boolean;
+  videoMeta?: VideoMetadata;
   status: "idle" | "converting" | "done" | "error";
   progress: number;
   outputUrl?: string;
@@ -104,6 +184,11 @@ const FORMAT_OPTIONS: Record<
   ],
   video: [
     { label: "MP4 (H.264 Universal)", value: "mp4", mime: "video/mp4" },
+    {
+      label: "Maximum compatibility (Baseline)",
+      value: "mp4-baseline",
+      mime: "video/mp4",
+    },
     { label: "WebM (VP8 Web)", value: "webm", mime: "video/webm" },
     { label: "GIF (Animated)", value: "gif", mime: "image/gif" },
     { label: "AVI (Audio Video Interleave)", value: "avi", mime: "video/x-msvideo" },
@@ -388,6 +473,7 @@ export default function FileConverter({
   const ffmpegRef = useRef<FFmpegInstance | null>(null);
   const loadPromiseRef = useRef<Promise<FFmpegInstance> | null>(null);
   const activeItemIdRef = useRef<string | null>(null);
+  const ffmpegAbortedInLogRef = useRef<boolean>(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showEngineToast = useCallback((message: string) => {
@@ -438,6 +524,11 @@ export default function FileConverter({
         ffmpegRef.current = ffmpeg;
 
         ffmpeg.on("log", ({ message }) => {
+          if (containsFFmpegAbortText(message)) {
+            ffmpegAbortedInLogRef.current = true;
+            setFfmpegLog("Video engine hit a memory limit — restarting...");
+            return;
+          }
           setFfmpegLog(message);
         });
 
@@ -476,6 +567,9 @@ export default function FileConverter({
         setFfmpegLoaded(false);
         setFfmpegLoading(false);
         setFfmpegRestarting(false);
+        if (isFFmpegCrashError(err) || containsFFmpegAbortText(String(err))) {
+          throw new FFmpegAbortedError();
+        }
         throw new Error(
           `Failed to initialize FFmpeg WASM: ${err instanceof Error ? err.message : String(err)}`
         );
@@ -527,18 +621,30 @@ export default function FileConverter({
           ext,
           defaultOutputFormat
         );
+        const { preset: defaultPreset, autoFastApplied } =
+          category === "video"
+            ? getDefaultQualityPresetForSize(file.size)
+            : { preset: "balanced" as VideoQualityPreset, autoFastApplied: false };
+        const videoMeta =
+          category === "video" ? await extractVideoMetadata(file) : undefined;
+
         newItems.push({
           id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           file,
           detectedMime,
           category,
           targetFormat: resolvedTarget,
-          showAdvanced: defaultCompressMode,
+          showAdvanced: defaultCompressMode && category !== "video",
+          autoFastPresetApplied: autoFastApplied,
+          videoMeta,
           advanced: {
             quality: defaultCompressMode ? 78 : 92,
             resizeWidth: "",
             resizeHeight: "",
             resolution: "original",
+            qualityPreset: defaultPreset,
+            bitrateMode: "auto",
+            manualVideoBitrate: "2M",
             bitrate: defaultCompressMode ? "2M" : "auto",
             trimStart: "",
             trimEnd: "",
@@ -800,13 +906,15 @@ export default function FileConverter({
     const mountDir = "/input";
 
     setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
+    ffmpegAbortedInLogRef.current = false;
     const ffmpeg = await ensureFFmpegLoaded();
     activeItemIdRef.current = item.id;
 
     const inputExt = item.file.name.split(".").pop()?.toLowerCase() || "dat";
+    const outputExt = getOutputFileExtension(item.targetFormat);
     const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
     const fallbackInputName = `in_${safeId}.${inputExt}`;
-    const outputFileName = `out_${safeId}.${item.targetFormat}`;
+    const outputFileName = `out_${safeId}.${outputExt}`;
 
     // Defensively clear any leftover /input mount from an aborted run
     try {
@@ -919,25 +1027,17 @@ export default function FileConverter({
             args.push("-b:a", item.advanced.bitrate);
           }
         } else {
-          // Video output
-          if (item.advanced.resolution !== "original") {
-            args.push("-vf", `scale=${item.advanced.resolution}`);
-          }
-          if (item.targetFormat === "mp4" || item.targetFormat === "mkv") {
-            args.push(
-              "-c:v",
-              "libx264",
-              "-preset",
-              "ultrafast",
-              "-pix_fmt",
-              "yuv420p",
-              "-c:a",
-              "aac"
-            );
-          }
-          if (item.advanced.bitrate !== "auto") {
-            args.push("-b:v", item.advanced.bitrate);
-          }
+          // Video output (MP4 High/Baseline with CRF/ABR, MKV, WebM, AVI)
+          const videoArgs = buildVideoFFmpegOutputArgs({
+            targetFormat: item.targetFormat,
+            resolution: item.advanced.resolution,
+            qualityPreset: item.advanced.qualityPreset,
+            bitrateMode: item.advanced.bitrateMode,
+            manualBitrate: item.advanced.manualVideoBitrate,
+            sourceWidth: item.videoMeta?.width,
+            sourceHeight: item.videoMeta?.height,
+          });
+          args.push(...videoArgs);
         }
       }
 
@@ -946,17 +1046,20 @@ export default function FileConverter({
       setItemProgress(
         item.id,
         30,
-        `Transcoding to .${item.targetFormat.toUpperCase()}...`
+        `Transcoding to .${outputExt.toUpperCase()}...`
       );
       const exitCode = await ffmpeg.exec(args);
+      if (ffmpegAbortedInLogRef.current) {
+        throw new FFmpegAbortedError();
+      }
       if (exitCode !== 0) {
-        if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
-          throw new Error(LARGE_FILE_ERROR_MSG);
-        }
-        throw new Error(`FFmpeg exited with code ${exitCode}`);
+        throw new FFmpegAbortedError();
       }
 
       const data = await ffmpeg.readFile(outputFileName);
+      if (ffmpegAbortedInLogRef.current) {
+        throw new FFmpegAbortedError();
+      }
 
       const formatList = [...FORMAT_OPTIONS.video, ...FORMAT_OPTIONS.audio];
       const matchedMime =
@@ -971,10 +1074,18 @@ export default function FileConverter({
         type: matchedMime,
       });
       const baseName = item.file.name.replace(/\.[^/.]+$/, "");
-      const outputName = `${baseName}-converted.${item.targetFormat}`;
+      const outputName = `${baseName}-converted.${outputExt}`;
 
       return { url: URL.createObjectURL(blob), size: blob.size, outputName };
     } catch (err) {
+      if (
+        err instanceof FFmpegAbortedError ||
+        ffmpegAbortedInLogRef.current ||
+        isFFmpegCrashError(err) ||
+        containsFFmpegAbortText(String(err))
+      ) {
+        throw new FFmpegAbortedError();
+      }
       if (
         item.file.size >= WASM_SAFE_MEMORY_LIMIT &&
         (!(err instanceof Error) || err.message !== LARGE_FILE_ERROR_MSG)
@@ -1536,9 +1647,16 @@ export default function FileConverter({
     } catch (err: unknown) {
       const isMediaJob =
         target.category === "video" || target.category === "audio";
+      const rawMsg = err instanceof Error ? err.message : String(err ?? "");
 
-      if (isMediaJob && isFFmpegCrashError(err)) {
-        // Hide technical WASM/Aborted errors, restart FFmpeg cleanly, and show a friendly toast
+      if (
+        err instanceof FFmpegAbortedError ||
+        ffmpegAbortedInLogRef.current ||
+        (isMediaJob &&
+          (isFFmpegCrashError(err) || containsFFmpegAbortText(rawMsg)))
+      ) {
+        ffmpegAbortedInLogRef.current = false;
+        // Hide raw Aborted() / WASM errors, restart FFmpeg cleanly, and show a friendly UI message
         setQueue((prev) =>
           prev.map((item) =>
             item.id === id
@@ -1552,14 +1670,17 @@ export default function FileConverter({
               : item
           )
         );
-        showEngineToast(FFMPEG_RESTART_TOAST);
+        showEngineToast(FFMPEG_MEMORY_RESTART_MESSAGE);
         await restartFFmpegEngine(
-          "Engine restarting after processing error..."
+          "Restarting video engine to clear memory..."
         );
         return;
       }
 
-      const msg = err instanceof Error ? err.message : "Conversion failed.";
+      const msg =
+        rawMsg && !containsFFmpegAbortText(rawMsg)
+          ? rawMsg
+          : FFMPEG_MEMORY_RESTART_MESSAGE;
       setQueue((prev) =>
         prev.map((item) =>
           item.id === id
@@ -2061,6 +2182,14 @@ export default function FileConverter({
               const badgeInfo = getCategoryBadge(item.category);
               const isGifConversion =
                 item.category === "video" && item.targetFormat === "gif";
+              const isVideoToVideoConversion =
+                item.category === "video" &&
+                ["mp4", "mp4-baseline", "webm", "avi", "mkv"].includes(
+                  item.targetFormat
+                );
+              const outputExtLabel = getOutputFileExtension(
+                item.targetFormat
+              ).toUpperCase();
               const estimatedGifBytes = isGifConversion
                 ? estimateGifSizeBytes(
                     item.advanced.gifWidth,
@@ -2079,9 +2208,51 @@ export default function FileConverter({
                 isGifConversion &&
                 item.status === "done" &&
                 shouldShowGifPostHint(item.outputSize, item.file.size);
+
+              // Video-to-Video pre-conversion size estimate & BPP low-bitrate check
+              const effectiveVideoBps = isVideoToVideoConversion
+                ? getEffectiveVideoBitrateBps({
+                    bitrateMode: item.advanced.bitrateMode,
+                    manualBitrate: item.advanced.manualVideoBitrate,
+                    resolution: item.advanced.resolution,
+                    sourceWidth: item.videoMeta?.width,
+                    sourceHeight: item.videoMeta?.height,
+                  })
+                : 0;
+              const resolvedVideoDims = isVideoToVideoConversion
+                ? resolveOutputDimensions(
+                    item.advanced.resolution,
+                    item.videoMeta?.width,
+                    item.videoMeta?.height
+                  )
+                : { width: 1920, height: 1080 };
+              const effectiveVideoDurationSec = isVideoToVideoConversion
+                ? getEffectiveDurationSeconds(
+                    item.videoMeta?.duration,
+                    item.advanced.trimStart,
+                    item.advanced.trimEnd
+                  )
+                : null;
+              const estimatedVideoBytes = isVideoToVideoConversion
+                ? estimateVideoSizeBytes(
+                    effectiveVideoDurationSec,
+                    effectiveVideoBps
+                  )
+                : null;
+              const showLowBitrateWarning =
+                isVideoToVideoConversion &&
+                isLowBitrateForResolution(
+                  effectiveVideoBps,
+                  resolvedVideoDims.width,
+                  resolvedVideoDims.height,
+                  item.videoMeta?.fps ?? DEFAULT_VIDEO_FPS
+                );
+
               const hasAdvancedSupport =
                 item.category === "image" ||
-                (item.category === "video" && !isGifConversion) ||
+                (item.category === "video" &&
+                  !isGifConversion &&
+                  !isVideoToVideoConversion) ||
                 item.category === "audio" ||
                 (item.category === "pdf" &&
                   (item.targetFormat === "png" || item.targetFormat === "jpg"));
@@ -2183,7 +2354,7 @@ export default function FileConverter({
                           className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 transition"
                         >
                           <Download className="w-4 h-4" />
-                          Download .{item.targetFormat.toUpperCase()}
+                          Download .{outputExtLabel}
                         </a>
                       ) : (
                         <button
@@ -2220,6 +2391,300 @@ export default function FileConverter({
                       </button>
                     </div>
                   </div>
+
+                  {/* Dedicated Video Encoding Settings (Quality Preset, CRF vs ABR Bitrate Mode, Size Estimate & BPP Warning) */}
+                  {isVideoToVideoConversion && (
+                    <div className="bg-slate-950/90 border border-slate-800/90 rounded-xl p-4 space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                          <Sliders className="w-3.5 h-3.5" />
+                          <span>Video Encoding Settings</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-200">
+                            Estimated Size:{" "}
+                            <strong className="text-white font-mono">
+                              {estimatedVideoBytes !== null
+                                ? `~${formatBytes(estimatedVideoBytes)}`
+                                : `${(effectiveVideoBps / 1_000_000).toFixed(1)} Mbps target`}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+
+                      {item.autoFastPresetApplied && (
+                        <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-xl px-3.5 py-2 flex items-start gap-2 text-xs text-indigo-200">
+                          <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                          <span>{LARGE_VIDEO_FAST_PRESET_NOTE}</span>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {/* Quality Preset Dropdown */}
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                          <label
+                            htmlFor={`video-quality-${item.id}`}
+                            className="block text-xs text-slate-300 mb-1"
+                          >
+                            Quality
+                          </label>
+                          <select
+                            id={`video-quality-${item.id}`}
+                            aria-label={`Quality preset for ${item.file.name}`}
+                            disabled={item.status === "converting"}
+                            value={item.advanced.qualityPreset}
+                            onChange={(e) =>
+                              updateAdvanced(
+                                item.id,
+                                "qualityPreset",
+                                e.target.value as VideoQualityPreset
+                              )
+                            }
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                          >
+                            {QUALITY_PRESET_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label} ({opt.ffmpegPreset})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Bitrate Mode Dropdown (Auto CRF vs Manual ABR) */}
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                          <label
+                            htmlFor={`video-bitrate-mode-${item.id}`}
+                            className="block text-xs text-slate-300 mb-1"
+                          >
+                            Bitrate Mode
+                          </label>
+                          <select
+                            id={`video-bitrate-mode-${item.id}`}
+                            aria-label={`Bitrate mode for ${item.file.name}`}
+                            disabled={item.status === "converting"}
+                            value={item.advanced.bitrateMode}
+                            onChange={(e) =>
+                              updateAdvanced(
+                                item.id,
+                                "bitrateMode",
+                                e.target.value as VideoBitrateMode
+                              )
+                            }
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                          >
+                            <option value="auto">Auto (CRF 24 Quality)</option>
+                            <option value="manual">Manual (Custom Bitrate)</option>
+                          </select>
+                        </div>
+
+                        {/* Manual Bitrate Selector (visible when Manual mode is selected) */}
+                        {item.advanced.bitrateMode === "manual" ? (
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                            <label
+                              htmlFor={`video-manual-bitrate-${item.id}`}
+                              className="block text-xs text-slate-300 mb-1"
+                            >
+                              Manual Bitrate (ABR)
+                            </label>
+                            <select
+                              id={`video-manual-bitrate-${item.id}`}
+                              aria-label={`Manual video bitrate for ${item.file.name}`}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.manualVideoBitrate}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "manualVideoBitrate",
+                                  e.target.value
+                                )
+                              }
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                            >
+                              {MANUAL_VIDEO_BITRATE_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                            <label
+                              htmlFor={`video-resolution-${item.id}`}
+                              className="block text-xs text-slate-300 mb-1"
+                            >
+                              Video Resolution
+                            </label>
+                            <select
+                              id={`video-resolution-${item.id}`}
+                              aria-label={`Video resolution for ${item.file.name}`}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.resolution}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "resolution",
+                                  e.target.value as VideoResolutionOption
+                                )
+                              }
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                            >
+                              <option value="original">Keep Original</option>
+                              <option value="1920:1080">1080p (1920x1080)</option>
+                              <option value="1280:720">720p (1280x720)</option>
+                              <option value="854:480">480p (854x480)</option>
+                            </select>
+                          </div>
+                        )}
+
+                        {/* Resolution when Manual is selected, or Trim Start when Auto is selected */}
+                        {item.advanced.bitrateMode === "manual" ? (
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                            <label
+                              htmlFor={`video-resolution-manual-${item.id}`}
+                              className="block text-xs text-slate-300 mb-1"
+                            >
+                              Video Resolution
+                            </label>
+                            <select
+                              id={`video-resolution-manual-${item.id}`}
+                              aria-label={`Video resolution for ${item.file.name}`}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.resolution}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "resolution",
+                                  e.target.value as VideoResolutionOption
+                                )
+                              }
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                            >
+                              <option value="original">Keep Original</option>
+                              <option value="1920:1080">1080p (1920x1080)</option>
+                              <option value="1280:720">720p (1280x720)</option>
+                              <option value="854:480">480p (854x480)</option>
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 grid grid-cols-2 gap-2">
+                            <div>
+                              <label
+                                htmlFor={`video-trim-start-${item.id}`}
+                                className="block text-[11px] text-slate-300 mb-1"
+                              >
+                                Trim Start
+                              </label>
+                              <input
+                                id={`video-trim-start-${item.id}`}
+                                type="text"
+                                aria-label={`Trim start time for ${item.file.name}`}
+                                placeholder="00:00:00"
+                                disabled={item.status === "converting"}
+                                value={item.advanced.trimStart}
+                                onChange={(e) =>
+                                  updateAdvanced(
+                                    item.id,
+                                    "trimStart",
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor={`video-trim-end-${item.id}`}
+                                className="block text-[11px] text-slate-300 mb-1"
+                              >
+                                Trim End
+                              </label>
+                              <input
+                                id={`video-trim-end-${item.id}`}
+                                type="text"
+                                aria-label={`Trim end time for ${item.file.name}`}
+                                placeholder="End"
+                                disabled={item.status === "converting"}
+                                value={item.advanced.trimEnd}
+                                onChange={(e) =>
+                                  updateAdvanced(
+                                    item.id,
+                                    "trimEnd",
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Trim Start / End row when Manual Bitrate is active */}
+                      {item.advanced.bitrateMode === "manual" && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                            <label
+                              htmlFor={`video-manual-trim-start-${item.id}`}
+                              className="block text-xs text-slate-300 mb-1"
+                            >
+                              Trim Start (e.g. 00:00:02)
+                            </label>
+                            <input
+                              id={`video-manual-trim-start-${item.id}`}
+                              type="text"
+                              aria-label={`Trim start time for ${item.file.name}`}
+                              placeholder="00:00:00"
+                              disabled={item.status === "converting"}
+                              value={item.advanced.trimStart}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "trimStart",
+                                  e.target.value
+                                )
+                              }
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-xs text-slate-100"
+                            />
+                          </div>
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                            <label
+                              htmlFor={`video-manual-trim-end-${item.id}`}
+                              className="block text-xs text-slate-300 mb-1"
+                            >
+                              Trim End (e.g. 00:00:15)
+                            </label>
+                            <input
+                              id={`video-manual-trim-end-${item.id}`}
+                              type="text"
+                              aria-label={`Trim end time for ${item.file.name}`}
+                              placeholder="End of file"
+                              disabled={item.status === "converting"}
+                              value={item.advanced.trimEnd}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "trimEnd",
+                                  e.target.value
+                                )
+                              }
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-xs text-slate-100"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {showLowBitrateWarning && (
+                        <div
+                          role="alert"
+                          className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-200"
+                        >
+                          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                          <span>{LOW_BITRATE_WARNING}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Dedicated Video to GIF Controls, Live Estimated Size & Pre-Conversion Warning */}
                   {isGifConversion && (
