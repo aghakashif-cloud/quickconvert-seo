@@ -1,13 +1,30 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
 import { useDropzone } from "react-dropzone";
-import type { FFmpeg } from "@ffmpeg/ffmpeg";
+import type { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
+import {
+  GIF_DEFAULTS,
+  LARGE_FILE_CLEANUP_THRESHOLD_BYTES,
+  WASM_SAFE_MEMORY_LIMIT_BYTES,
+  GIF_PRE_CONVERSION_WARNING,
+  GIF_POST_CONVERSION_HINT,
+  FFMPEG_RESTART_TOAST,
+  LARGE_FILE_ERROR_MSG,
+  clampGifWidth,
+  clampGifFps,
+  clampGifDuration,
+  estimateGifSizeBytes,
+  formatEstimatedGifSize,
+  shouldShowGifPreWarning,
+  shouldShowGifPostHint,
+  isFFmpegCrashError,
+} from "@/lib/gifUtils";
 import {
   Film,
   Upload,
@@ -16,12 +33,15 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   ShieldCheck,
   Sliders,
   Trash2,
   Sparkles,
   HelpCircle,
   BookOpen,
+  Info,
+  X,
 } from "lucide-react";
 
 const VIDEO_TO_GIF_FAQS = [
@@ -75,76 +95,153 @@ function formatBytes(bytes?: number): string {
 
 export default function VideoToGifPage() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [fps, setFps] = useState<number>(12);
-  const [width, setWidth] = useState<number>(480);
+  const [fps, setFps] = useState<number>(GIF_DEFAULTS.fps);
+  const [width, setWidth] = useState<number>(GIF_DEFAULTS.width);
   const [trimStart, setTrimStart] = useState<string>("00:00:00");
-  const [duration, setDuration] = useState<string>("5");
+  const [duration, setDuration] = useState<number>(GIF_DEFAULTS.duration);
 
   const [status, setStatus] = useState<"idle" | "converting" | "done" | "error">("idle");
   const [progress, setProgress] = useState<number>(0);
   const [statusLog, setStatusLog] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [engineToast, setEngineToast] = useState<string | null>(null);
   const [gifUrl, setGifUrl] = useState<string | null>(null);
   const [gifSize, setGifSize] = useState<number>(0);
 
   const ffmpegRef = useRef<FFmpeg | null>(null);
+  const loadPromiseRef = useRef<Promise<FFmpeg> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
+  const [ffmpegLoading, setFfmpegLoading] = useState(false);
+  const [ffmpegRestarting, setFfmpegRestarting] = useState(false);
 
-  const ensureFFmpegLoaded = async (): Promise<FFmpeg> => {
-    if (ffmpegRef.current && ffmpegLoaded) {
+  const showEngineToast = useCallback((message: string) => {
+    setEngineToast(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setEngineToast(null);
+      toastTimerRef.current = null;
+    }, 8000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const ensureFFmpegLoaded = async (forceReload = false): Promise<FFmpeg> => {
+    if (!forceReload && ffmpegRef.current && ffmpegLoaded) {
       return ffmpegRef.current;
     }
 
-    setStatusLog("Loading local FFmpeg WebAssembly engine...");
-    const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
-      import("@ffmpeg/ffmpeg"),
-      import("@ffmpeg/util"),
-    ]);
-    const ffmpeg = new FFmpegClass();
-    ffmpegRef.current = ffmpeg;
+    if (!forceReload && loadPromiseRef.current) {
+      return loadPromiseRef.current;
+    }
 
-    ffmpeg.on("progress", ({ progress: p }) => {
-      const pct = Math.min(98, Math.max(12, Math.round(p * 100)));
-      setProgress(pct);
-    });
+    const loadTask = (async () => {
+      setFfmpegLoaded(false);
+      setFfmpegLoading(true);
+      setStatusLog(
+        forceReload
+          ? "Restarting local FFmpeg WebAssembly engine..."
+          : "Loading local FFmpeg WebAssembly engine..."
+      );
 
-    const candidateBaseUrls = [
-      `${window.location.origin}/ffmpeg`,
-      "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
-      "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd",
-    ];
-
-    let loaded = false;
-    let lastLoadErr: unknown = null;
-    for (const baseURL of candidateBaseUrls) {
       try {
-        await ffmpeg.load({
-          coreURL: await toBlobURL(
-            `${baseURL}/ffmpeg-core.js`,
-            "text/javascript"
-          ),
-          wasmURL: await toBlobURL(
-            `${baseURL}/ffmpeg-core.wasm`,
-            "application/wasm"
-          ),
+        const [{ FFmpeg: FFmpegClass }, { toBlobURL }] = await Promise.all([
+          import("@ffmpeg/ffmpeg"),
+          import("@ffmpeg/util"),
+        ]);
+        const ffmpeg = new FFmpegClass();
+        ffmpegRef.current = ffmpeg;
+
+        ffmpeg.on("progress", ({ progress: p }) => {
+          const pct = Math.min(98, Math.max(12, Math.round(p * 100)));
+          setProgress(pct);
         });
-        loaded = true;
-        break;
+
+        const candidateBaseUrls = [
+          `${window.location.origin}/ffmpeg`,
+          "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd",
+          "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd",
+        ];
+
+        let loaded = false;
+        let lastLoadErr: unknown = null;
+        for (const baseURL of candidateBaseUrls) {
+          try {
+            await ffmpeg.load({
+              coreURL: await toBlobURL(
+                `${baseURL}/ffmpeg-core.js`,
+                "text/javascript"
+              ),
+              wasmURL: await toBlobURL(
+                `${baseURL}/ffmpeg-core.wasm`,
+                "application/wasm"
+              ),
+            });
+            loaded = true;
+            break;
+          } catch (err) {
+            lastLoadErr = err;
+          }
+        }
+
+        if (!loaded) {
+          throw new Error(
+            `Failed to load FFmpeg WASM (${
+              lastLoadErr instanceof Error ? lastLoadErr.message : "network error"
+            }). Please refresh and try again.`
+          );
+        }
+
+        setFfmpegLoaded(true);
+        setFfmpegLoading(false);
+        setFfmpegRestarting(false);
+        return ffmpeg;
       } catch (err) {
-        lastLoadErr = err;
+        ffmpegRef.current = null;
+        setFfmpegLoaded(false);
+        setFfmpegLoading(false);
+        setFfmpegRestarting(false);
+        throw err;
+      } finally {
+        loadPromiseRef.current = null;
+      }
+    })();
+
+    loadPromiseRef.current = loadTask;
+    return loadTask;
+  };
+
+  const restartFFmpegEngine = async (): Promise<void> => {
+    setFfmpegLoaded(false);
+    setFfmpegRestarting(true);
+    setFfmpegLoading(true);
+    loadPromiseRef.current = null;
+
+    const existing = ffmpegRef.current;
+    ffmpegRef.current = null;
+    if (existing) {
+      try {
+        await existing.terminate();
+      } catch {
+        // ignore terminate errors on an aborted instance
       }
     }
 
-    if (!loaded) {
-      throw new Error(
-        `Failed to load FFmpeg WASM (${
-          lastLoadErr instanceof Error ? lastLoadErr.message : "network error"
-        }). Please refresh and try again.`
-      );
+    try {
+      await ensureFFmpegLoaded(true);
+    } catch {
+      setFfmpegLoaded(false);
+      setFfmpegLoading(false);
+      setFfmpegRestarting(false);
     }
-
-    setFfmpegLoaded(true);
-    return ffmpeg;
   };
 
   const onDrop = useCallback(
@@ -173,6 +270,12 @@ export default function VideoToGifPage() {
   const handleConvertToGif = async () => {
     if (!videoFile || status === "converting") return;
 
+    const mountDir = "/input";
+    let mountedWorkerFS = false;
+    let inputPath = "";
+    const outputName = "output_anim.gif";
+    let activeFfmpeg: FFmpeg | null = null;
+
     setStatus("converting");
     setProgress(10);
     setErrorMessage(null);
@@ -180,27 +283,64 @@ export default function VideoToGifPage() {
 
     try {
       const ffmpeg = await ensureFFmpegLoaded();
+      activeFfmpeg = ffmpeg;
       const ext = videoFile.name.split(".").pop()?.toLowerCase() || "mp4";
-      const inputName = `input_clip.${ext}`;
-      const outputName = "output_anim.gif";
+      const fallbackInputName = `input_clip.${ext}`;
 
-      setStatusLog("Reading video clip into local memory...");
+      // Clear any leftover mount cleanly
+      try {
+        await ffmpeg.unmount(mountDir);
+      } catch {
+        // not mounted
+      }
+      try {
+        await ffmpeg.deleteDir(mountDir);
+      } catch {
+        // did not exist
+      }
+
+      setStatusLog("Mounting video clip via WORKERFS (zero-copy)...");
       setProgress(22);
-      const { fetchFile } = await import("@ffmpeg/util");
-      await ffmpeg.writeFile(inputName, await fetchFile(videoFile));
+      try {
+        await ffmpeg.createDir(mountDir);
+        await ffmpeg.mount(
+          "WORKERFS" as FFFSType,
+          { files: [videoFile] },
+          mountDir
+        );
+        inputPath = `${mountDir}/${videoFile.name}`;
+        mountedWorkerFS = true;
+      } catch {
+        try {
+          await ffmpeg.deleteDir(mountDir);
+        } catch {
+          // ignore
+        }
+
+        if (videoFile.size >= WASM_SAFE_MEMORY_LIMIT_BYTES) {
+          throw new Error(LARGE_FILE_ERROR_MSG);
+        }
+
+        setStatusLog("Reading video clip into local memory...");
+        const { fetchFile } = await import("@ffmpeg/util");
+        await ffmpeg.writeFile(fallbackInputName, await fetchFile(videoFile));
+        inputPath = fallbackInputName;
+      }
+
+      const safeWidth = clampGifWidth(width);
+      const safeFps = clampGifFps(fps);
+      const safeDuration = clampGifDuration(duration);
 
       const args: string[] = [];
       if (trimStart.trim()) {
         args.push("-ss", trimStart.trim());
       }
-      args.push("-i", inputName);
-      if (duration.trim() && Number(duration) > 0) {
-        args.push("-t", duration.trim());
-      }
+      args.push("-i", inputPath);
+      args.push("-t", String(safeDuration));
 
       args.push(
         "-vf",
-        `fps=${fps},scale=${width}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
+        `fps=${safeFps},scale=${safeWidth}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
         "-loop",
         "0",
         outputName
@@ -209,16 +349,13 @@ export default function VideoToGifPage() {
       setStatusLog("Rendering animated GIF frames...");
       const exitCode = await ffmpeg.exec(args);
       if (exitCode !== 0) {
+        if (videoFile.size >= WASM_SAFE_MEMORY_LIMIT_BYTES) {
+          throw new Error(LARGE_FILE_ERROR_MSG);
+        }
         throw new Error(`FFmpeg exited with code ${exitCode}`);
       }
 
       const data = await ffmpeg.readFile(outputName);
-      try {
-        await ffmpeg.deleteFile(inputName);
-        await ffmpeg.deleteFile(outputName);
-      } catch {
-        // ignore cleanup error
-      }
 
       const uint8 =
         data instanceof Uint8Array
@@ -234,7 +371,22 @@ export default function VideoToGifPage() {
       setProgress(100);
       setStatus("done");
       setStatusLog("Animated GIF created 100% locally!");
+
+      // Free WebAssembly heap memory after processing large (> 500 MB) videos
+      if (videoFile.size > LARGE_FILE_CLEANUP_THRESHOLD_BYTES) {
+        void restartFFmpegEngine();
+      }
     } catch (err: unknown) {
+      if (isFFmpegCrashError(err)) {
+        setStatus("idle");
+        setProgress(0);
+        setErrorMessage(null);
+        setStatusLog("");
+        showEngineToast(FFMPEG_RESTART_TOAST);
+        await restartFFmpegEngine();
+        return;
+      }
+
       setStatus("error");
       setProgress(0);
       setErrorMessage(
@@ -242,6 +394,32 @@ export default function VideoToGifPage() {
           ? err.message
           : "Failed to convert video clip to GIF."
       );
+    } finally {
+      if (activeFfmpeg) {
+        if (mountedWorkerFS) {
+          try {
+            await activeFfmpeg.unmount(mountDir);
+          } catch {
+            // ignore cleanup error
+          }
+          try {
+            await activeFfmpeg.deleteDir(mountDir);
+          } catch {
+            // ignore cleanup error
+          }
+        } else if (inputPath) {
+          try {
+            await activeFfmpeg.deleteFile(inputPath);
+          } catch {
+            // ignore cleanup error
+          }
+        }
+        try {
+          await activeFfmpeg.deleteFile(outputName);
+        } catch {
+          // ignore cleanup error
+        }
+      }
     }
   };
 
@@ -258,6 +436,17 @@ export default function VideoToGifPage() {
   const outputDownloadName = videoFile
     ? `${videoFile.name.replace(/\.[^/.]+$/, "")}-animated.gif`
     : "converted.gif";
+
+  const estimatedGifBytes = estimateGifSizeBytes(width, fps, duration);
+  const showPreWarning = shouldShowGifPreWarning(
+    duration,
+    estimatedGifBytes,
+    videoFile?.size
+  );
+  const showPostLargerHint =
+    status === "done" &&
+    Boolean(videoFile) &&
+    shouldShowGifPostHint(gifSize, videoFile?.size ?? 0);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-6">
@@ -311,6 +500,62 @@ export default function VideoToGifPage() {
             🔒 100% Secure: Your video clips never leave your device. GIF rendering happens locally in your browser.
           </p>
         </div>
+
+        {/* Engine Recovery Toast */}
+        {engineToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="bg-amber-500/15 border border-amber-500/40 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs md:text-sm text-amber-200 shadow-lg"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="font-medium">{engineToast}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setEngineToast(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-lg hover:bg-amber-500/20 text-amber-300 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* FFmpeg Engine Status Indicator */}
+        {(ffmpegLoading || ffmpegLoaded || ffmpegRestarting) && (
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 text-xs text-slate-300 truncate">
+              {ffmpegLoading || ffmpegRestarting || !ffmpegLoaded ? (
+                <Loader2 className="w-4 h-4 text-indigo-400 animate-spin shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              )}
+              <span className="font-medium">FFmpeg WASM Engine:</span>
+              <span className="text-slate-400 font-mono truncate">
+                {ffmpegRestarting
+                  ? "Restarting engine and clearing memory..."
+                  : ffmpegLoading
+                  ? "Loading WebAssembly core..."
+                  : "FFmpeg WASM ready (100% browser-local)"}
+              </span>
+            </div>
+            <span
+              className={`text-[11px] uppercase tracking-wider px-2 py-0.5 rounded border shrink-0 ${
+                ffmpegLoaded && !ffmpegLoading && !ffmpegRestarting
+                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                  : "bg-indigo-500/10 text-indigo-300 border-indigo-500/20"
+              }`}
+            >
+              {ffmpegLoaded && !ffmpegLoading && !ffmpegRestarting
+                ? "READY"
+                : ffmpegRestarting
+                ? "Restarting"
+                : "Loading"}
+            </span>
+          </div>
+        )}
 
         {/* Upload Dropzone */}
         {!videoFile ? (
@@ -373,73 +618,159 @@ export default function VideoToGifPage() {
             </div>
 
             {/* GIF Settings Controls */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
-                <Sliders className="w-3.5 h-3.5" />
-                <span>Animated GIF Output Settings</span>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>Animated GIF Output Settings</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-200">
+                  Estimated GIF Size:{" "}
+                  <strong className="text-white font-mono">
+                    {formatEstimatedGifSize(estimatedGifBytes)}
+                  </strong>
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                  <label className="block text-xs text-slate-400 mb-1.5">
-                    Frame Rate (FPS)
-                  </label>
-                  <select
-                    aria-label="Frame Rate FPS"
-                    value={fps}
-                    onChange={(e) => setFps(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100"
-                  >
-                    <option value={8}>8 FPS (Smallest File)</option>
-                    <option value={12}>12 FPS (Recommended)</option>
-                    <option value={15}>15 FPS (Smooth)</option>
-                    <option value={20}>20 FPS (High Motion)</option>
-                  </select>
-                </div>
-
-                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                  <label className="block text-xs text-slate-400 mb-1.5">
-                    GIF Width (Aspect Preserved)
-                  </label>
-                  <select
-                    aria-label="GIF Width"
+                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label htmlFor="v2g-width" className="text-slate-300">
+                      Width (px)
+                    </label>
+                    <input
+                      id="v2g-width"
+                      type="number"
+                      aria-label="GIF Width in pixels"
+                      min={GIF_DEFAULTS.minWidth}
+                      max={GIF_DEFAULTS.maxWidth}
+                      step={10}
+                      disabled={status === "converting"}
+                      value={width}
+                      onChange={(e) =>
+                        setWidth(clampGifWidth(parseInt(e.target.value, 10)))
+                      }
+                      className="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 text-right"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="GIF Width slider"
+                    min={GIF_DEFAULTS.minWidth}
+                    max={GIF_DEFAULTS.maxWidth}
+                    step={10}
+                    disabled={status === "converting"}
                     value={width}
-                    onChange={(e) => setWidth(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100"
-                  >
-                    <option value={320}>320 px (Compact)</option>
-                    <option value={480}>480 px (Standard Web)</option>
-                    <option value={640}>640 px (Large HD)</option>
-                  </select>
+                    onChange={(e) =>
+                      setWidth(clampGifWidth(parseInt(e.target.value, 10)))
+                    }
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
                 </div>
 
-                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                  <label className="block text-xs text-slate-400 mb-1.5">
+                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label htmlFor="v2g-fps" className="text-slate-300">
+                      FPS
+                    </label>
+                    <input
+                      id="v2g-fps"
+                      type="number"
+                      aria-label="Frame Rate FPS"
+                      min={GIF_DEFAULTS.minFps}
+                      max={GIF_DEFAULTS.maxFps}
+                      step={1}
+                      disabled={status === "converting"}
+                      value={fps}
+                      onChange={(e) =>
+                        setFps(clampGifFps(parseInt(e.target.value, 10)))
+                      }
+                      className="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 text-right"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Frame Rate FPS slider"
+                    min={GIF_DEFAULTS.minFps}
+                    max={GIF_DEFAULTS.maxFps}
+                    step={1}
+                    disabled={status === "converting"}
+                    value={fps}
+                    onChange={(e) =>
+                      setFps(clampGifFps(parseInt(e.target.value, 10)))
+                    }
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label htmlFor="v2g-duration" className="text-slate-300">
+                      Duration (max {GIF_DEFAULTS.maxDuration}s)
+                    </label>
+                    <input
+                      id="v2g-duration"
+                      type="number"
+                      aria-label="Clip Duration in seconds"
+                      min={GIF_DEFAULTS.minDuration}
+                      max={GIF_DEFAULTS.maxDuration}
+                      step={1}
+                      disabled={status === "converting"}
+                      value={duration}
+                      onChange={(e) =>
+                        setDuration(
+                          clampGifDuration(parseInt(e.target.value, 10))
+                        )
+                      }
+                      className="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 text-right"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Clip Duration slider"
+                    min={GIF_DEFAULTS.minDuration}
+                    max={GIF_DEFAULTS.maxDuration}
+                    step={1}
+                    disabled={status === "converting"}
+                    value={duration}
+                    onChange={(e) =>
+                      setDuration(
+                        clampGifDuration(parseInt(e.target.value, 10))
+                      )
+                    }
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                  <label
+                    htmlFor="v2g-start"
+                    className="block text-xs text-slate-300"
+                  >
                     Start Time (HH:MM:SS)
                   </label>
                   <input
+                    id="v2g-start"
                     type="text"
+                    aria-label="Start Time HH:MM:SS"
+                    disabled={status === "converting"}
                     value={trimStart}
                     onChange={(e) => setTrimStart(e.target.value)}
                     placeholder="00:00:00"
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100"
                   />
                 </div>
-
-                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
-                  <label className="block text-xs text-slate-400 mb-1.5">
-                    Clip Duration (Seconds)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100"
-                  />
-                </div>
               </div>
+
+              {showPreWarning && (
+                <div
+                  role="alert"
+                  className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs md:text-sm text-amber-200"
+                >
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span>{GIF_PRE_CONVERSION_WARNING}</span>
+                </div>
+              )}
             </div>
 
             {/* Convert CTA & Progress Bar */}
@@ -511,6 +842,14 @@ export default function VideoToGifPage() {
                     style={{ width: `${progress}%` }}
                   />
                 </div>
+              </div>
+            )}
+
+            {/* Post-Conversion Larger GIF Hint */}
+            {showPostLargerHint && (
+              <div className="bg-slate-950/90 border border-slate-700/80 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs text-slate-300">
+                <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                <span>{GIF_POST_CONVERSION_HINT}</span>
               </div>
             )}
 

@@ -1,10 +1,27 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useDropzone } from "react-dropzone";
 import SharedDropzone from "@/components/ui/SharedDropzone";
 import type { FFmpeg as FFmpegInstance, FFFSType } from "@ffmpeg/ffmpeg";
+import {
+  GIF_DEFAULTS,
+  LARGE_FILE_CLEANUP_THRESHOLD_BYTES,
+  WASM_SAFE_MEMORY_LIMIT_BYTES,
+  GIF_PRE_CONVERSION_WARNING,
+  GIF_POST_CONVERSION_HINT,
+  FFMPEG_RESTART_TOAST,
+  LARGE_FILE_ERROR_MSG,
+  clampGifWidth,
+  clampGifFps,
+  clampGifDuration,
+  estimateGifSizeBytes,
+  formatEstimatedGifSize,
+  shouldShowGifPreWarning,
+  shouldShowGifPostHint,
+  isFFmpegCrashError,
+} from "@/lib/gifUtils";
 import {
   Upload,
   FileVideo,
@@ -17,6 +34,7 @@ import {
   RefreshCw,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   Sparkles,
   ShieldCheck,
   Sliders,
@@ -26,6 +44,7 @@ import {
   ChevronUp,
   Settings2,
   Info,
+  X,
 } from "lucide-react";
 
 type FileCategory =
@@ -47,6 +66,10 @@ interface AdvancedSettings {
   bitrate: "auto" | "128k" | "192k" | "320k" | "2M";
   trimStart: string; // e.g., "00:00:00" or seconds
   trimEnd: string;   // e.g., "00:00:10" or seconds
+  // Animated GIF options
+  gifWidth: number;    // default 480 (160 - 1080)
+  gifFps: number;      // default 12 (5 - 30)
+  gifDuration: number; // default 6 (1 - 15)
 }
 
 interface QueueItem {
@@ -356,66 +379,139 @@ export default function FileConverter({
   const [isBatchRunning, setIsBatchRunning] = useState(false);
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
   const [ffmpegLoading, setFfmpegLoading] = useState(false);
+  const [ffmpegRestarting, setFfmpegRestarting] = useState(false);
   const [ffmpegLog, setFfmpegLog] = useState<string>("");
+  const [engineToast, setEngineToast] = useState<string | null>(null);
+  const [defaultGifWidth, setDefaultGifWidth] = useState<number>(GIF_DEFAULTS.width);
+  const [defaultGifFps, setDefaultGifFps] = useState<number>(GIF_DEFAULTS.fps);
+  const [defaultGifDuration, setDefaultGifDuration] = useState<number>(GIF_DEFAULTS.duration);
   const ffmpegRef = useRef<FFmpegInstance | null>(null);
+  const loadPromiseRef = useRef<Promise<FFmpegInstance> | null>(null);
   const activeItemIdRef = useRef<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showEngineToast = useCallback((message: string) => {
+    setEngineToast(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setEngineToast(null);
+      toastTimerRef.current = null;
+    }, 8000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Lazy-load @ffmpeg/ffmpeg & WebAssembly core ONLY when the user converts a video/audio file
-  const ensureFFmpegLoaded = async (): Promise<FFmpegInstance> => {
-    if (ffmpegRef.current && ffmpegLoaded) {
+  const ensureFFmpegLoaded = async (forceReload = false): Promise<FFmpegInstance> => {
+    if (!forceReload && ffmpegRef.current && ffmpegLoaded) {
       return ffmpegRef.current;
     }
 
-    setFfmpegLoading(true);
-    setFfmpegLog("Loading FFmpeg WebAssembly engine on demand...");
+    if (!forceReload && loadPromiseRef.current) {
+      return loadPromiseRef.current;
+    }
 
-    try {
-      const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
-        import("@ffmpeg/ffmpeg"),
-        import("@ffmpeg/util"),
-      ]);
-
-      const ffmpeg = new FFmpeg();
-      ffmpegRef.current = ffmpeg;
-
-      ffmpeg.on("log", ({ message }) => {
-        setFfmpegLog(message);
-      });
-
-      ffmpeg.on("progress", ({ progress }) => {
-        const currentId = activeItemIdRef.current;
-        if (currentId) {
-          const pct = Math.min(98, Math.max(8, Math.round(progress * 100)));
-          setQueue((prev) =>
-            prev.map((item) =>
-              item.id === currentId ? { ...item, progress: pct } : item
-            )
-          );
-        }
-      });
+    const loadTask = (async () => {
+      setFfmpegLoaded(false);
+      setFfmpegLoading(true);
+      setFfmpegLog(
+        forceReload
+          ? "Restarting FFmpeg WebAssembly engine..."
+          : "Loading FFmpeg WebAssembly engine on demand..."
+      );
 
       try {
-        await ffmpeg.load({
-          coreURL: "/ffmpeg/ffmpeg-core.js",
-          wasmURL: "/ffmpeg/ffmpeg-core.wasm",
-        });
-      } catch {
-        const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
-        await ffmpeg.load({
-          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
-        });
-      }
+        const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+          import("@ffmpeg/ffmpeg"),
+          import("@ffmpeg/util"),
+        ]);
 
-      setFfmpegLoaded(true);
+        const ffmpeg = new FFmpeg();
+        ffmpegRef.current = ffmpeg;
+
+        ffmpeg.on("log", ({ message }) => {
+          setFfmpegLog(message);
+        });
+
+        ffmpeg.on("progress", ({ progress }) => {
+          const currentId = activeItemIdRef.current;
+          if (currentId) {
+            const pct = Math.min(98, Math.max(8, Math.round(progress * 100)));
+            setQueue((prev) =>
+              prev.map((item) =>
+                item.id === currentId ? { ...item, progress: pct } : item
+              )
+            );
+          }
+        });
+
+        try {
+          await ffmpeg.load({
+            coreURL: "/ffmpeg/ffmpeg-core.js",
+            wasmURL: "/ffmpeg/ffmpeg-core.wasm",
+          });
+        } catch {
+          const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+          await ffmpeg.load({
+            coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+            wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+          });
+        }
+
+        setFfmpegLoaded(true);
+        setFfmpegLoading(false);
+        setFfmpegRestarting(false);
+        setFfmpegLog("FFmpeg WASM ready (100% browser-local)");
+        return ffmpeg;
+      } catch (err) {
+        ffmpegRef.current = null;
+        setFfmpegLoaded(false);
+        setFfmpegLoading(false);
+        setFfmpegRestarting(false);
+        throw new Error(
+          `Failed to initialize FFmpeg WASM: ${err instanceof Error ? err.message : String(err)}`
+        );
+      } finally {
+        loadPromiseRef.current = null;
+      }
+    })();
+
+    loadPromiseRef.current = loadTask;
+    return loadTask;
+  };
+
+  // Terminate and cleanly re-initialize FFmpeg to recover from WASM crashes or reclaim memory (>500MB files)
+  const restartFFmpegEngine = async (reason?: string): Promise<void> => {
+    setFfmpegLoaded(false);
+    setFfmpegRestarting(true);
+    setFfmpegLoading(true);
+    setFfmpegLog(reason || "Restarting FFmpeg engine and clearing memory...");
+    loadPromiseRef.current = null;
+
+    const existing = ffmpegRef.current;
+    ffmpegRef.current = null;
+    if (existing) {
+      try {
+        await existing.terminate();
+      } catch {
+        // ignore terminate errors on an already-aborted instance
+      }
+    }
+
+    try {
+      await ensureFFmpegLoaded(true);
+    } catch {
+      setFfmpegLoaded(false);
       setFfmpegLoading(false);
-      setFfmpegLog("FFmpeg WASM ready (100% browser-local)");
-      return ffmpeg;
-    } catch (err) {
-      setFfmpegLoading(false);
-      throw new Error(
-        `Failed to initialize FFmpeg WASM: ${err instanceof Error ? err.message : String(err)}`
-      );
+      setFfmpegRestarting(false);
     }
   };
 
@@ -426,16 +522,17 @@ export default function FileConverter({
 
       for (const file of acceptedFiles) {
         const { category, detectedMime, ext } = await detectSmartCategory(file);
+        const resolvedTarget = getDefaultTargetFormat(
+          category,
+          ext,
+          defaultOutputFormat
+        );
         newItems.push({
           id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           file,
           detectedMime,
           category,
-          targetFormat: getDefaultTargetFormat(
-            category,
-            ext,
-            defaultOutputFormat
-          ),
+          targetFormat: resolvedTarget,
           showAdvanced: defaultCompressMode,
           advanced: {
             quality: defaultCompressMode ? 78 : 92,
@@ -445,6 +542,9 @@ export default function FileConverter({
             bitrate: defaultCompressMode ? "2M" : "auto",
             trimStart: "",
             trimEnd: "",
+            gifWidth: clampGifWidth(defaultGifWidth),
+            gifFps: clampGifFps(defaultGifFps),
+            gifDuration: clampGifDuration(defaultGifDuration),
           },
           status: category === "unknown" ? "error" : "idle",
           progress: 0,
@@ -457,7 +557,13 @@ export default function FileConverter({
 
       setQueue((prev) => [...prev, ...newItems]);
     },
-    [defaultOutputFormat, defaultCompressMode]
+    [
+      defaultOutputFormat,
+      defaultCompressMode,
+      defaultGifWidth,
+      defaultGifFps,
+      defaultGifDuration,
+    ]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -686,13 +792,11 @@ export default function FileConverter({
     };
   };
 
-  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with WORKERFS, Resolution, Bitrate & Trim)
+  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with WORKERFS, Resolution, Bitrate, Trim & GIF Palette)
   const convertMediaWithFFmpeg = async (
     item: QueueItem
   ): Promise<{ url: string; size: number; outputName: string }> => {
-    const WASM_SAFE_MEMORY_LIMIT = 2 * 1024 * 1024 * 1024; // 2 GB
-    const LARGE_FILE_ERROR_MSG =
-      "File is too large for browser-based processing. For videos over 2GB, please use a desktop application.";
+    const WASM_SAFE_MEMORY_LIMIT = WASM_SAFE_MEMORY_LIMIT_BYTES; // 2 GB
     const mountDir = "/input";
 
     setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
@@ -771,44 +875,51 @@ export default function FileConverter({
 
       args.push("-i", inputPath);
 
-      // Optional Trim End
-      if (item.advanced.trimEnd.trim()) {
-        args.push("-to", item.advanced.trimEnd.trim());
-      }
-
+      const isGifOutput = item.targetFormat === "gif";
       const isAudioOutput = ["mp3", "wav", "ogg", "m4a", "flac"].includes(
         item.targetFormat
       );
 
-      if (isAudioOutput) {
-        args.push("-vn");
-        if (item.targetFormat === "mp3") {
-          args.push("-acodec", "libmp3lame");
-        } else if (item.targetFormat === "wav") {
-          args.push("-acodec", "pcm_s16le");
-        } else if (item.targetFormat === "ogg") {
-          args.push("-acodec", "libvorbis");
-        } else if (item.targetFormat === "m4a") {
-          args.push("-acodec", "aac");
-        } else if (item.targetFormat === "flac") {
-          args.push("-acodec", "flac");
+      if (isGifOutput) {
+        const safeDuration = clampGifDuration(item.advanced.gifDuration);
+        const safeWidth = clampGifWidth(item.advanced.gifWidth);
+        const safeFps = clampGifFps(item.advanced.gifFps);
+
+        args.push("-t", String(safeDuration));
+        args.push(
+          "-vf",
+          `fps=${safeFps},scale=${safeWidth}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
+          "-loop",
+          "0"
+        );
+      } else {
+        // Optional Trim End (non-GIF formats)
+        if (item.advanced.trimEnd.trim()) {
+          args.push("-to", item.advanced.trimEnd.trim());
         }
 
-        if (
-          item.advanced.bitrate !== "auto" &&
-          ["128k", "192k", "320k"].includes(item.advanced.bitrate)
-        ) {
-          args.push("-b:a", item.advanced.bitrate);
-        }
-      } else {
-        // Video / GIF output
-        if (item.targetFormat === "gif") {
-          const scaleFilter =
-            item.advanced.resolution !== "original"
-              ? `fps=10,scale=${item.advanced.resolution}:flags=lanczos`
-              : "fps=10,scale=480:-1:flags=lanczos";
-          args.push("-vf", scaleFilter);
+        if (isAudioOutput) {
+          args.push("-vn");
+          if (item.targetFormat === "mp3") {
+            args.push("-acodec", "libmp3lame");
+          } else if (item.targetFormat === "wav") {
+            args.push("-acodec", "pcm_s16le");
+          } else if (item.targetFormat === "ogg") {
+            args.push("-acodec", "libvorbis");
+          } else if (item.targetFormat === "m4a") {
+            args.push("-acodec", "aac");
+          } else if (item.targetFormat === "flac") {
+            args.push("-acodec", "flac");
+          }
+
+          if (
+            item.advanced.bitrate !== "auto" &&
+            ["128k", "192k", "320k"].includes(item.advanced.bitrate)
+          ) {
+            args.push("-b:a", item.advanced.bitrate);
+          }
         } else {
+          // Video output
           if (item.advanced.resolution !== "original") {
             args.push("-vf", `scale=${item.advanced.resolution}`);
           }
@@ -1412,7 +1523,42 @@ export default function FileConverter({
             : item
         )
       );
+
+      // Reclaim WebAssembly heap memory after processing large files (> 500 MB)
+      if (
+        (target.category === "video" || target.category === "audio") &&
+        target.file.size > LARGE_FILE_CLEANUP_THRESHOLD_BYTES
+      ) {
+        void restartFFmpegEngine(
+          "Clearing WebAssembly memory after large file conversion..."
+        );
+      }
     } catch (err: unknown) {
+      const isMediaJob =
+        target.category === "video" || target.category === "audio";
+
+      if (isMediaJob && isFFmpegCrashError(err)) {
+        // Hide technical WASM/Aborted errors, restart FFmpeg cleanly, and show a friendly toast
+        setQueue((prev) =>
+          prev.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  status: "idle",
+                  progress: 0,
+                  statusMessage: undefined,
+                  errorMessage: undefined,
+                }
+              : item
+          )
+        );
+        showEngineToast(FFMPEG_RESTART_TOAST);
+        await restartFFmpegEngine(
+          "Engine restarting after processing error..."
+        );
+        return;
+      }
+
       const msg = err instanceof Error ? err.message : "Conversion failed.";
       setQueue((prev) =>
         prev.map((item) =>
@@ -1645,11 +1791,194 @@ export default function FileConverter({
         </div>
       </div>
 
+      {/* Engine Recovery Toast Notification */}
+      {engineToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-amber-500/15 border border-amber-500/40 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs md:text-sm text-amber-200 shadow-lg"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="font-medium">{engineToast}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEngineToast(null)}
+            aria-label="Dismiss notification"
+            className="p-1 rounded-lg hover:bg-amber-500/20 text-amber-300 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Pre-Drop GIF Settings Bar on /convert/video-to-gif */}
+      {defaultOutputFormat?.toLowerCase() === "gif" && queue.length === 0 && (
+        (() => {
+          const previewEstimatedBytes = estimateGifSizeBytes(
+            defaultGifWidth,
+            defaultGifFps,
+            defaultGifDuration
+          );
+          const showPreviewWarning = shouldShowGifPreWarning(
+            defaultGifDuration,
+            previewEstimatedBytes
+          );
+
+          return (
+            <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                  <Sliders className="w-4 h-4" />
+                  <span>GIF Output Settings (Applied to Uploaded Videos)</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-200">
+                  Estimated GIF Size:{" "}
+                  <strong className="text-white font-mono">
+                    {formatEstimatedGifSize(previewEstimatedBytes)}
+                  </strong>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label
+                      htmlFor="default-gif-width"
+                      className="text-slate-300 font-medium"
+                    >
+                      Width (px)
+                    </label>
+                    <input
+                      id="default-gif-width"
+                      type="number"
+                      aria-label="Default GIF Width in pixels"
+                      min={GIF_DEFAULTS.minWidth}
+                      max={GIF_DEFAULTS.maxWidth}
+                      step={10}
+                      value={defaultGifWidth}
+                      onChange={(e) =>
+                        setDefaultGifWidth(
+                          clampGifWidth(parseInt(e.target.value, 10))
+                        )
+                      }
+                      className="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-slate-100 text-right"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Default GIF Width slider"
+                    min={GIF_DEFAULTS.minWidth}
+                    max={GIF_DEFAULTS.maxWidth}
+                    step={10}
+                    value={defaultGifWidth}
+                    onChange={(e) =>
+                      setDefaultGifWidth(
+                        clampGifWidth(parseInt(e.target.value, 10))
+                      )
+                    }
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label
+                      htmlFor="default-gif-fps"
+                      className="text-slate-300 font-medium"
+                    >
+                      FPS
+                    </label>
+                    <input
+                      id="default-gif-fps"
+                      type="number"
+                      aria-label="Default GIF Frame Rate FPS"
+                      min={GIF_DEFAULTS.minFps}
+                      max={GIF_DEFAULTS.maxFps}
+                      step={1}
+                      value={defaultGifFps}
+                      onChange={(e) =>
+                        setDefaultGifFps(
+                          clampGifFps(parseInt(e.target.value, 10))
+                        )
+                      }
+                      className="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-slate-100 text-right"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Default GIF FPS slider"
+                    min={GIF_DEFAULTS.minFps}
+                    max={GIF_DEFAULTS.maxFps}
+                    step={1}
+                    value={defaultGifFps}
+                    onChange={(e) =>
+                      setDefaultGifFps(
+                        clampGifFps(parseInt(e.target.value, 10))
+                      )
+                    }
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label
+                      htmlFor="default-gif-duration"
+                      className="text-slate-300 font-medium"
+                    >
+                      Duration (max {GIF_DEFAULTS.maxDuration}s)
+                    </label>
+                    <input
+                      id="default-gif-duration"
+                      type="number"
+                      aria-label="Default GIF Duration in seconds"
+                      min={GIF_DEFAULTS.minDuration}
+                      max={GIF_DEFAULTS.maxDuration}
+                      step={1}
+                      value={defaultGifDuration}
+                      onChange={(e) =>
+                        setDefaultGifDuration(
+                          clampGifDuration(parseInt(e.target.value, 10))
+                        )
+                      }
+                      className="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-slate-100 text-right"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Default GIF Duration slider"
+                    min={GIF_DEFAULTS.minDuration}
+                    max={GIF_DEFAULTS.maxDuration}
+                    step={1}
+                    value={defaultGifDuration}
+                    onChange={(e) =>
+                      setDefaultGifDuration(
+                        clampGifDuration(parseInt(e.target.value, 10))
+                      )
+                    }
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {showPreviewWarning && (
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span>{GIF_PRE_CONVERSION_WARNING}</span>
+                </div>
+              )}
+            </div>
+          );
+        })()
+      )}
+
       {/* FFmpeg Engine Status Indicator */}
-      {(ffmpegLoading || ffmpegLoaded) && (
+      {(ffmpegLoading || ffmpegLoaded || ffmpegRestarting) && (
         <div className="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-xs text-slate-300 truncate">
-            {ffmpegLoading ? (
+            {ffmpegLoading || ffmpegRestarting || !ffmpegLoaded ? (
               <Loader2 className="w-4 h-4 text-indigo-400 animate-spin shrink-0" />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1657,8 +1986,18 @@ export default function FileConverter({
             <span className="font-medium">FFmpeg WASM Engine:</span>
             <span className="text-slate-400 font-mono truncate">{ffmpegLog}</span>
           </div>
-          <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 shrink-0">
-            {ffmpegLoaded ? "Ready" : "Loading"}
+          <span
+            className={`text-[11px] uppercase tracking-wider px-2 py-0.5 rounded border shrink-0 ${
+              ffmpegLoaded && !ffmpegLoading && !ffmpegRestarting
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                : "bg-indigo-500/10 text-indigo-300 border-indigo-500/20"
+            }`}
+          >
+            {ffmpegLoaded && !ffmpegLoading && !ffmpegRestarting
+              ? "READY"
+              : ffmpegRestarting
+              ? "Restarting"
+              : "Loading"}
           </span>
         </div>
       )}
@@ -1720,9 +2059,29 @@ export default function FileConverter({
             {queue.map((item) => {
               const options = FORMAT_OPTIONS[item.category] || [];
               const badgeInfo = getCategoryBadge(item.category);
+              const isGifConversion =
+                item.category === "video" && item.targetFormat === "gif";
+              const estimatedGifBytes = isGifConversion
+                ? estimateGifSizeBytes(
+                    item.advanced.gifWidth,
+                    item.advanced.gifFps,
+                    item.advanced.gifDuration
+                  )
+                : 0;
+              const showGifWarning =
+                isGifConversion &&
+                shouldShowGifPreWarning(
+                  item.advanced.gifDuration,
+                  estimatedGifBytes,
+                  item.file.size
+                );
+              const showGifLargerHint =
+                isGifConversion &&
+                item.status === "done" &&
+                shouldShowGifPostHint(item.outputSize, item.file.size);
               const hasAdvancedSupport =
                 item.category === "image" ||
-                item.category === "video" ||
+                (item.category === "video" && !isGifConversion) ||
                 item.category === "audio" ||
                 (item.category === "pdf" &&
                   (item.targetFormat === "png" || item.targetFormat === "jpg"));
@@ -1861,6 +2220,199 @@ export default function FileConverter({
                       </button>
                     </div>
                   </div>
+
+                  {/* Dedicated Video to GIF Controls, Live Estimated Size & Pre-Conversion Warning */}
+                  {isGifConversion && (
+                    <div className="bg-slate-950/90 border border-slate-800/90 rounded-xl p-4 space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                          <Sliders className="w-3.5 h-3.5" />
+                          <span>Animated GIF Settings</span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-200">
+                          Estimated GIF Size:{" "}
+                          <strong className="text-white font-mono">
+                            {formatEstimatedGifSize(estimatedGifBytes)}
+                          </strong>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <label
+                              htmlFor={`gif-width-${item.id}`}
+                              className="text-slate-300"
+                            >
+                              Width (px)
+                            </label>
+                            <input
+                              id={`gif-width-${item.id}`}
+                              type="number"
+                              aria-label={`GIF Width in pixels for ${item.file.name}`}
+                              min={GIF_DEFAULTS.minWidth}
+                              max={GIF_DEFAULTS.maxWidth}
+                              step={10}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.gifWidth}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "gifWidth",
+                                  clampGifWidth(parseInt(e.target.value, 10))
+                                )
+                              }
+                              className="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-slate-100 text-right"
+                            />
+                          </div>
+                          <input
+                            type="range"
+                            aria-label={`GIF Width slider for ${item.file.name}`}
+                            min={GIF_DEFAULTS.minWidth}
+                            max={GIF_DEFAULTS.maxWidth}
+                            step={10}
+                            disabled={item.status === "converting"}
+                            value={item.advanced.gifWidth}
+                            onChange={(e) =>
+                              updateAdvanced(
+                                item.id,
+                                "gifWidth",
+                                clampGifWidth(parseInt(e.target.value, 10))
+                              )
+                            }
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <label
+                              htmlFor={`gif-fps-${item.id}`}
+                              className="text-slate-300"
+                            >
+                              FPS
+                            </label>
+                            <input
+                              id={`gif-fps-${item.id}`}
+                              type="number"
+                              aria-label={`GIF FPS for ${item.file.name}`}
+                              min={GIF_DEFAULTS.minFps}
+                              max={GIF_DEFAULTS.maxFps}
+                              step={1}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.gifFps}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "gifFps",
+                                  clampGifFps(parseInt(e.target.value, 10))
+                                )
+                              }
+                              className="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-slate-100 text-right"
+                            />
+                          </div>
+                          <input
+                            type="range"
+                            aria-label={`GIF FPS slider for ${item.file.name}`}
+                            min={GIF_DEFAULTS.minFps}
+                            max={GIF_DEFAULTS.maxFps}
+                            step={1}
+                            disabled={item.status === "converting"}
+                            value={item.advanced.gifFps}
+                            onChange={(e) =>
+                              updateAdvanced(
+                                item.id,
+                                "gifFps",
+                                clampGifFps(parseInt(e.target.value, 10))
+                              )
+                            }
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <label
+                              htmlFor={`gif-duration-${item.id}`}
+                              className="text-slate-300"
+                            >
+                              Duration (max {GIF_DEFAULTS.maxDuration}s)
+                            </label>
+                            <input
+                              id={`gif-duration-${item.id}`}
+                              type="number"
+                              aria-label={`GIF Duration in seconds for ${item.file.name}`}
+                              min={GIF_DEFAULTS.minDuration}
+                              max={GIF_DEFAULTS.maxDuration}
+                              step={1}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.gifDuration}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "gifDuration",
+                                  clampGifDuration(parseInt(e.target.value, 10))
+                                )
+                              }
+                              className="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-slate-100 text-right"
+                            />
+                          </div>
+                          <input
+                            type="range"
+                            aria-label={`GIF Duration slider for ${item.file.name}`}
+                            min={GIF_DEFAULTS.minDuration}
+                            max={GIF_DEFAULTS.maxDuration}
+                            step={1}
+                            disabled={item.status === "converting"}
+                            value={item.advanced.gifDuration}
+                            onChange={(e) =>
+                              updateAdvanced(
+                                item.id,
+                                "gifDuration",
+                                clampGifDuration(parseInt(e.target.value, 10))
+                              )
+                            }
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-2">
+                          <label
+                            htmlFor={`gif-start-${item.id}`}
+                            className="block text-xs text-slate-300"
+                          >
+                            Start Time (HH:MM:SS)
+                          </label>
+                          <input
+                            id={`gif-start-${item.id}`}
+                            type="text"
+                            aria-label={`Start time for ${item.file.name}`}
+                            placeholder="00:00:00"
+                            disabled={item.status === "converting"}
+                            value={item.advanced.trimStart}
+                            onChange={(e) =>
+                              updateAdvanced(
+                                item.id,
+                                "trimStart",
+                                e.target.value
+                              )
+                            }
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                          />
+                        </div>
+                      </div>
+
+                      {showGifWarning && (
+                        <div
+                          role="alert"
+                          className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-200"
+                        >
+                          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                          <span>{GIF_PRE_CONVERSION_WARNING}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Client-Side Office / Spreadsheet Conversion Warning */}
                   {isOfficeOrTableConversion && (
@@ -2077,6 +2629,14 @@ export default function FileConverter({
                           style={{ width: `${item.progress}%` }}
                         />
                       </div>
+                    </div>
+                  )}
+
+                  {/* Post-Conversion GIF Size Hint */}
+                  {showGifLargerHint && (
+                    <div className="bg-slate-900/90 border border-slate-700/80 rounded-lg px-3.5 py-2.5 flex items-start gap-2 text-xs text-slate-300">
+                      <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                      <span>{GIF_POST_CONVERSION_HINT}</span>
                     </div>
                   )}
 
