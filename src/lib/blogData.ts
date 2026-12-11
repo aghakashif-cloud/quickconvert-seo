@@ -42,6 +42,14 @@ export interface BlogPost {
   publishedAt: string;
   author: string;
   coverImage?: BlogImageVisual;
+  topCta?: {
+    text: string;
+    href: string;
+  };
+  bottomCta?: {
+    text: string;
+    href: string;
+  };
   sections: BlogSection[];
   faqs?: BlogFaqItem[];
 }
@@ -1617,14 +1625,14 @@ export const BLOG_POSTS: BlogPost[] = [
         },
       },
       {
-        heading: "Pair With Our Top-Ranked Finance, Math & Productivity Guides",
+        heading: "Related Finance, Math & Productivity Guides",
         paragraphs: [
-          "Smart financial planning works best when you connect tax math with real-time exchange rates and quick percentage budgeting. Explore our highest-ranked companion guides across QuickConvert:",
+          "Smart financial planning works best when you connect tax math with real-time exchange rates and quick percentage budgeting. Explore our companion guides across QuickConvert:",
         ],
         bullets: [
-          "**Comparing International Remote Salaries?** Convert your post-tax USD, GBP, EUR, AED, INR, or PKR paychecks accurately using our top-ranked guide on [how to convert currency online for free with live exchange rates](/blog/how-to-convert-currency-online-for-free-live-exchange-rates).",
-          "**Calculating Raises, Rent Ratios & Savings Targets?** Master quick mental shortcuts and instant formulas in our #1 guide on [how to calculate percentages fast with simple formulas](/blog/how-to-calculate-percentages-fast-formulas-and-free-calculator).",
-          "**Recording Accountant Calls or Finance Notes?** Turn private meeting recordings into searchable text locally without uploading sensitive numbers using our top-ranked [100% private audio and video transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private).",
+          "**Comparing International Remote Salaries?** Convert your post-tax USD, GBP, EUR, AED, INR, or PKR paychecks accurately using our guide on [how to convert currency online for free with live exchange rates](/blog/how-to-convert-currency-online-for-free-live-exchange-rates).",
+          "**Calculating Raises, Rent Ratios & Savings Targets?** Master quick mental shortcuts and instant formulas in our guide on [how to calculate percentages fast with simple formulas](/blog/how-to-calculate-percentages-fast-formulas-and-free-calculator).",
+          "**Recording Accountant Calls or Finance Notes?** Turn private meeting recordings into searchable text locally without uploading sensitive numbers using our [100% private audio and video transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private).",
           "**Filing Accuracy Reminder:** Real paychecks can include region-specific extras like US state/FICA taxes, UK National Insurance, or employer provident funds. Use browser calculators for rapid budgeting and always confirm official annual filings with a licensed local accountant.",
         ],
       },
@@ -1729,15 +1737,15 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
       },
       {
-        heading: "Pair With Our Top-Ranked 3D, B-Roll & Video Creator Guides",
+        heading: "Related 3D, B-Roll & Video Creator Guides",
         paragraphs: [
-          "Turning still photos into 3D parallax scenes is even more powerful when combined with our top-performing browser video and photo tools:",
+          "Turning still photos into 3D parallax scenes is even more powerful when combined with our browser video and photo tools:",
         ],
         bullets: [
-          "**Want Interactive 3D Depth on Full Videos Too?** Watch any local MP4 or WebM clip inside an interactive cinema tilt frame with our #1 ranked guide on [how to view videos in 3D on the web for free](/blog/how-to-view-videos-in-3d-on-web-free-tool).",
-          "**Need Fast 3–5s B-Roll Slideshows From Multiple Photos?** Animate 5–10 Midjourney or Unsplash images into one continuous Ken Burns MP4 using our top-ranked [AI B-Roll from Images guide](/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks).",
-          "**Want a Clean Custom Background Before Going 3D?** Swap cluttered backdrops and layer logos first with our top-performing [free interactive photo background editor guide](/blog/how-to-change-photo-background-and-add-elements-free-editor).",
-          "**Editing Full Talking-Head Videos?** Cut awkward pauses and merge multiple clips automatically with our #1 ranked [free AI auto-edit video guide](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
+          "**Want Interactive 3D Depth on Full Videos Too?** Watch any local MP4 or WebM clip inside an interactive cinema tilt frame with our guide on [how to view videos in 3D on the web for free](/blog/how-to-view-videos-in-3d-on-web-free-tool).",
+          "**Need Fast 3–5s B-Roll Slideshows From Multiple Photos?** Animate 5–10 Midjourney or Unsplash images into one continuous Ken Burns MP4 using our [AI B-Roll from Images guide](/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks).",
+          "**Want a Clean Custom Background Before Going 3D?** Swap cluttered backdrops and layer logos first with our [free interactive photo background editor guide](/blog/how-to-change-photo-background-and-add-elements-free-editor).",
+          "**Editing Full Talking-Head Videos?** Cut awkward pauses and merge multiple clips automatically with our [free AI auto-edit video guide](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
         ],
       },
     ],
@@ -1963,15 +1971,15 @@ export const BLOG_POSTS: BlogPost[] = [
         },
       },
       {
-        heading: "Explore Our Top-Ranked Photo, Video & Creator Guides",
+        heading: "Explore Related Photo, Video & Creator Guides",
         paragraphs: [
-          "Want to polish your photos further or turn static visuals into full creator assets without leaving your browser? Check out our highest-ranked guides:",
+          "Want to polish your photos further or turn static visuals into full creator assets without leaving your browser? Check out our companion guides:",
         ],
         bullets: [
-          "**Clean Up Messy Backgrounds & Layer Logos First:** Remove clutter behind portraits or products and add custom elements with our #1 ranked [interactive photo background editor guide](/blog/how-to-change-photo-background-and-add-elements-free-editor).",
-          "**Animate Multiple Photos Into a Continuous B-Roll Video:** Turn 5–10 images into a smooth Zoom & Pan MP4 slideshow instead of a static JPG using our top-ranked [free AI B-Roll from images guide](/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks).",
-          "**Transcribe Private Voice Notes & Interviews Locally:** Convert sensitive audio memos into clean text with zero uploads using our top-performing [100% private audio transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private).",
-          "**Growing a YouTube Channel?** Learn how to inspect competitor metadata in our top-ranked guide on [how to see the tags on a YouTube video and use them](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
+          "**Clean Up Messy Backgrounds & Layer Logos First:** Remove clutter behind portraits or products and add custom elements with our [interactive photo background editor guide](/blog/how-to-change-photo-background-and-add-elements-free-editor).",
+          "**Animate Multiple Photos Into a Continuous B-Roll Video:** Turn 5–10 images into a smooth Zoom & Pan MP4 slideshow instead of a static JPG using our [free AI B-Roll from images guide](/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks).",
+          "**Transcribe Private Voice Notes & Interviews Locally:** Convert sensitive audio memos into clean text with zero uploads using our [100% private audio transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private).",
+          "**Growing a YouTube Channel?** Learn how to inspect competitor metadata in our guide on [how to see the tags on a YouTube video and use them](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
         ],
       },
     ],
@@ -2405,6 +2413,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "Keep the bottom-right corner completely empty: YouTube automatically stamps its black video duration badge over the bottom-right corner—never put important words or faces there.",
           "Study what already wins in your niche: Before finalizing a design, inspect full-resolution 1280x720 thumbnails from the top five videos in your topic using our [YouTube Thumbnail Downloader](/tools/thumbnail-downloader) (see our [HD thumbnail downloader guide](/blog/how-to-download-youtube-thumbnails-in-hd-quality)) to spot winning color palettes and framing.",
           "Keep file size cleanly under YouTube's 2MB cap: If a detailed 1280x720 PNG comes close to 2MB, convert it to crisp high-quality JPG locally in one second using our [Free Image Compressor](/convert/compress-image), and audit your live upload afterward with [YouTube SEO Audit](/tools/youtube-seo-audit).",
+          "Turn a 3-second highlight into an animated preview for newsletters or community posts: Read our guide on [how to convert video to GIF online for free](/blog/how-to-convert-video-to-gif-online-for-free) to create sharp, watermark-free loops alongside your thumbnail.",
         ],
         ctaLink: {
           text: "Inspect Top HD Thumbnails for Inspiration",
@@ -2863,7 +2872,7 @@ export const BLOG_POSTS: BlogPost[] = [
           "**Word Count Discipline (2–5 Bold Words Max):** Notice how winning covers never paste the full video title onto the image. Let the image trigger curiosity (*'Don't Do This!'* or *'94% Smaller!'*) while your title explains the topic (pair with our [Under-60-Character AI YouTube Title Guide](/blog/how-to-write-high-ctr-youtube-titles-and-tags-with-ai)).",
           "**Color-Gap Positioning:** If four competing videos on page one use dark blue and purple backgrounds, designing an original cover with warm amber, crisp off-white, or vivid emerald immediately steals the eye.",
           "**Bottom-Right Duration Badge Safe Zone:** Always keep faces, arrows, and key words out of the bottom-right 20% corner where YouTube overlays the black video timestamp pill.",
-          "**Build Your Complete Packaging Workflow Free:** Pair visual research with hidden keyword discovery in our [YouTube SEO Audit Tool](/tools/youtube-seo-audit), cut out clean foreground portraits without Photoshop in our [Full-HD AI Background Remover](/tools/background-remover), or generate a fresh 1280×720 thumbnail plus matching SEO metadata straight from a video clip in our [Video-to-SEO Generator](/tools/video-to-seo).",
+          "**Build Your Complete Packaging Workflow Free:** Pair visual research with hidden keyword discovery in our [YouTube SEO Audit Tool](/tools/youtube-seo-audit), cut out clean foreground portraits without Photoshop in our [Full-HD AI Background Remover](/tools/background-remover), generate a fresh 1280×720 thumbnail plus matching SEO metadata straight from a video clip in our [Video-to-SEO Generator](/tools/video-to-seo), or create short animated teaser loops with our guide on [how to convert video to GIF online for free](/blog/how-to-convert-video-to-gif-online-for-free).",
         ],
         ctaLink: {
           text: "Generate Matching High-CTR Titles in YouTube AI Studio",
@@ -2902,49 +2911,52 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Learn how to convert video to GIF online for free with no watermark. Turn MP4, MOV, or WebM clips into crisp GIFs privately inside your browser.",
     excerpt:
-      "Looking for the best free video to GIF converter without ugly corner watermarks or blurry color banding? Learn how to turn any MP4, MOV, or WebM into a sharp animated GIF locally in your browser with our practical FPS & size playbook.",
+      "Looking for a free video to GIF converter without corner watermarks or blurry color banding? Learn how to turn any MP4, MOV, or WebM into a sharp animated GIF locally in your browser with our practical FPS & size playbook.",
     focusKeywords: [
       "convert video to gif",
       "video to gif converter",
-      "turn video into gif",
-      "how to convert video to gif online for free",
-      "convert mp4 to gif without losing quality",
-      "best free video to gif converter",
-      "make gif from video online",
-      "convert video to gif no watermark",
+      "mp4 to gif",
     ],
     category: "Video & Animation Guides",
     readTime: "8 min read",
-    publishedAt: "December 4, 2026",
-    author: "QuickConvert Editorial Team",
+    publishedAt: "December 11, 2026",
+    author: "Muhammad Kashif",
     coverImage: {
       src: "/images/blog/video-to-gif-benchmark-hero.svg",
       alt: "convert video to gif online — estimated GIF size comparison showing how scaling from 1080px to 480px at 12 FPS dramatically reduces file size via FFmpeg WASM",
       caption:
-        "Real 6-second MP4 screen recording test: resizing to 480px at 12 FPS with Lanczos scaling and adaptive palette cuts GIF size by 92% without losing clarity.",
+        "Typical example (6-second 1080p MP4 screen recording): resizing to 480px at 12 FPS with Lanczos scaling and adaptive palette cuts calculated GIF size by 92% without losing clarity.",
+    },
+    topCta: {
+      text: "Convert your video to GIF now - free, no upload",
+      href: "/convert/video-to-gif",
+    },
+    bottomCta: {
+      text: "Try the Free Video to GIF Converter",
+      href: "/convert/video-to-gif",
     },
     sections: [
       {
         heading: "Why Animated GIFs Still Outperform Video Embeds for Demos, Blogs & Social Feeds",
         paragraphs: [
-          "Even though modern video codecs compress smaller on paper, animated GIFs still dominate one crucial metric: **zero playback friction**. An MP4 clip dropped inside an email newsletter, GitHub README, Slack thread, Discord channel, or blog post often sits frozen behind a play icon until someone clicks. The moment you **turn video into GIF**, your 5-second visual loop plays silently and automatically the instant a reader scrolls onto it.",
-          "Whether you are demonstrating a quick software workflow, teasing the funniest 4-second highlight from a new YouTube upload (see our top-ranked guide on [how to see and use YouTube tags](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them)), or sharing a clean reaction in Discord, knowing **how to convert video to GIF online for free** saves hours—especially when you use a privacy-first browser tool instead of cloud sites that slap watermarks across your work.",
+          "Even though modern video codecs compress smaller on paper, animated GIFs still dominate one crucial metric: **zero playback friction**. An MP4 clip dropped inside an email newsletter, GitHub README, Slack thread, Discord channel, or blog post often sits frozen behind a play icon until someone clicks. The moment you turn a video into a GIF, your 5-second visual loop plays silently and automatically the instant a reader scrolls onto it.",
+          "Whether you are demonstrating a quick software workflow, teasing a 4-second highlight from a new YouTube upload (see our guide on [how to see and use YouTube tags](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them)), or sharing a clean reaction in Discord, knowing how to convert video to GIF online for free saves hours—especially when you use a privacy-first browser tool instead of cloud sites that slap watermarks across your work.",
         ],
       },
       {
         heading: "How to Convert MP4 to GIF Without Losing Quality (Calculated Size Comparison)",
         paragraphs: [
-          "Most users who try to **make GIF from video online** run into two opposite extremes: either the exported GIF turns grainy and color-banded, or it explodes into a massive 25 MB file that fails Discord's 10 MB upload cap and slows down web pages. To **convert MP4 to GIF without losing quality**, consider calculated file sizes for a typical 6-second 1080p screen recording (`~2.9 MB` MP4) processed in our local [Video to GIF Converter](/convert/video-to-gif):",
+          "Most users who try to make a GIF from a video online run into two opposite extremes: either the exported GIF turns grainy and color-banded, or it explodes into a massive 25 MB file that fails Discord's 10 MB upload cap and slows down web pages. To convert MP4 to GIF without losing quality, consider a typical example using calculated file sizes for a 6-second 1080p screen recording (`~2.9 MB` MP4) processed in our local [Video to GIF Converter](/convert/video-to-gif):",
         ],
         bullets: [
-          "**Unoptimized generic export (1080px wide at 30 FPS):** Ballooned to a sluggish **`28.4 MB`** GIF that stalled in email previews and bounced off Discord's free limit.",
-          "**Optimized Lanczos + Adaptive Palette export (480px wide at 12 FPS):** Shrank all the way down to **`2.1 MB`**—**92% smaller**—while using FFmpeg's two-pass `palettegen` and `paletteuse` filters so tiny UI labels, cursors, and faces stayed razor sharp.",
+          "**Unoptimized generic export (1080px wide at 30 FPS):** Can reach roughly **`28.4 MB`**, stalling in email previews and exceeding Discord's free 10 MB limit.",
+          "**Optimized Lanczos + Adaptive Palette export (480px wide at 12 FPS):** Drops to roughly **`2.1 MB`**—about **92% smaller**—while FFmpeg's two-pass `palettegen` and `paletteuse` filters keep UI labels, cursors, and faces sharp.",
         ],
         subSections: [
           {
             subheading: "Why Use Our Free Video to GIF Converter Over Cloud GIF Makers",
             paragraphs: [
-              "If you are hunting for the **best free video to GIF converter**, look closely at what happens behind the scenes on traditional upload sites: they force you to upload confidential screen recordings to remote servers, throttle file sizes behind paid subscriptions, and stamp watermarks onto free exports. QuickConvert lets you **convert video to GIF no watermark**, zero login, and zero server uploads because our self-hosted **FFmpeg WebAssembly** engine executes 100% locally inside your browser tab.",
+              "If you are looking for a free video to GIF converter, look closely at what happens behind the scenes on traditional upload sites: they force you to upload confidential screen recordings to remote servers, throttle file sizes behind paid subscriptions, and stamp watermarks onto free exports. QuickConvert lets you convert video to GIF with no watermark, zero login, and zero server uploads because our self-hosted FFmpeg WebAssembly engine executes 100% locally inside your browser tab.",
             ],
           },
         ],
@@ -2975,7 +2987,7 @@ export const BLOG_POSTS: BlogPost[] = [
             "Platform-specific GIF recipes: dial width, FPS, and clip duration to match email newsletters, Discord, Slack, or chat apps.",
         },
         paragraphs: [
-          "Different channels reward slightly different export settings. Keep these four practical presets handy whenever you **convert video to GIF**:",
+          "Different channels reward slightly different export settings. Keep these practical presets handy whenever you convert a video to GIF:",
         ],
         subSections: [
           {
@@ -2992,7 +3004,7 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             subheading: "When to Use a Compressed MP4 Instead of a Long GIF",
             paragraphs: [
-              "Anytime your highlight runs longer than 10 seconds or depends on voice narration, exporting a compressed 720p H.264 MP4 gives you sharper color and a file 5× smaller than a 20-second GIF. Shrink long clips locally via our [Universal File Converter](/convert/compress-video) (see our [4K & 1080p MP4 compression guide](/blog/how-to-compress-video-files-for-free-without-losing-quality)), or cut out awkward talking-head pauses first with our #1 ranked [AI Video Editor guide](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
+              "Anytime your highlight runs longer than 10 seconds or depends on voice narration, exporting a compressed 720p H.264 MP4 gives you sharper color and a file 5× smaller than a 20-second GIF. Shrink long clips locally via our [Video Compressor](/convert/compress-video) (see our [4K & 1080p MP4 compression guide](/blog/how-to-compress-video-files-for-free-without-losing-quality)), or cut out awkward talking-head pauses first with our guide on [how to auto-edit videos and remove silences](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
             ],
           },
         ],
@@ -3022,6 +3034,16 @@ export const BLOG_POSTS: BlogPost[] = [
         question: "Are my screen recordings or personal videos uploaded to a server?",
         answer:
           "No—never. All frame extraction, color palette optimization, and GIF rendering execute 100% locally inside your browser memory, so private product demos and personal videos never leave your device.",
+      },
+      {
+        question: "How do I get a GIF under Discord's 10 MB limit?",
+        answer:
+          "Trim your clip down to 3–6 seconds, lower the output width to 480px (or 360px for fast-moving gameplay), and keep frame rate between 10 and 12 FPS. Because GIF stores every frame individually, trimming duration and scaling width cuts file size far more effectively than anything else.",
+      },
+      {
+        question: "GIF vs MP4: which is better?",
+        answer:
+          "GIF is better for short 2–6 second silent loops that need instant auto-play inside emails, GitHub READMEs, Slack, or Discord without a play button. MP4 is better for anything longer than 10 seconds, full-color photography, or clips that need audio—typically producing files 5× to 10× smaller at higher visual quality.",
       },
     ],
   },
@@ -3116,7 +3138,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
       },
       {
-        heading: "4 Golden Encoding Rules + Top-Ranked Video Creator Guides to Pair Next",
+        heading: "4 Golden Encoding Rules & Related Video Creator Guides",
         image: {
           src: "/images/blog/mp4-vs-webm-encoding-rules.svg",
           alt: "Container guide comparing MP4 H.264 for universal playback against WebM for website hero banners, plus the golden rule to lower resolution before starving bitrate",
@@ -3124,13 +3146,13 @@ export const BLOG_POSTS: BlogPost[] = [
             "Golden encoding rule: always lower resolution before starving bitrate—a crisp 720p clip at 2 Mbps beats a muddy 4K clip at 2 Mbps every time.",
         },
         paragraphs: [
-          "Once your heavy footage is lean and fast to work with, pair these four encoding rules with our top-ranked browser creator workflows:",
+          "Once your heavy footage is lean and fast to work with, pair these four encoding rules with our companion browser creator workflows:",
         ],
         bullets: [
-          "**Always cut dead air & silences first (Boosts Retention + Cuts Size):** Trimming awkward pauses and merging multiple raw clips shrinks duration AND makes videos far more engaging—follow our #1 ranked guide on [how to auto-edit videos and remove silences for free](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
+          "**Always cut dead air & silences first (Boosts Retention + Cuts Size):** Trimming awkward pauses and merging multiple raw clips shrinks duration AND makes videos far more engaging—follow our guide on [how to auto-edit videos and remove silences for free](/blog/how-to-auto-edit-videos-and-remove-silences-for-free).",
           "**Never compress the same video twice:** Always re-encode from your untouched original recording rather than re-compressing an already shrunk MP4.",
-          "**Add Smooth B-Roll or Interactive 3D Playback:** Turn static photos into 3–5s MP4 cutaways with our top-ranked [free AI B-Roll from images guide](/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks), or preview your compressed MP4 inside an interactive cinema frame with our top-performing [3D web video player guide](/blog/how-to-view-videos-in-3d-on-web-free-tool).",
-          "**Finish Your Full YouTube Publishing Stack:** Discover our #1 ranked roundup of the [top 5 AI tools every YouTuber needs in 2026](/blog/top-5-ai-tools-every-youtuber-needs-in-2026) and learn how to spy on winning keywords in [how to see the tags on a YouTube video](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
+          "**Turn Short Highlights Into Looping GIFs or Smooth B-Roll:** For 3–6 second silent loops in emails, Slack, or Discord, read our guide on [how to convert video to GIF online for free](/blog/how-to-convert-video-to-gif-online-for-free), turn static photos into MP4 cutaways with our [free AI B-Roll from images guide](/blog/how-to-create-ai-b-roll-from-images-for-free-no-watermarks), or preview your compressed MP4 inside an interactive cinema frame with our [3D web video player guide](/blog/how-to-view-videos-in-3d-on-web-free-tool).",
+          "**Finish Your Full YouTube Publishing Stack:** Explore our roundup of the [top 5 AI tools every YouTuber needs in 2026](/blog/top-5-ai-tools-every-youtuber-needs-in-2026) and learn how to inspect winning keywords in [how to see the tags on a YouTube video](/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them).",
         ],
         ctaLink: {
           text: "Try Our Free Browser Video Compressor Now",
@@ -3469,7 +3491,7 @@ export const BLOG_POSTS: BlogPost[] = [
             bullets: [
               "Choose MP3 for almost everything everyday: Works natively on every smartphone, car stereo, podcast host, WhatsApp chat, and laptop ever built.",
               "Choose WAV for heavy audio editing and mastering: WAV is completely uncompressed (roughly 10MB per minute), making it ideal if you plan to remove noise or mix tracks in Adobe Audition, Audacity, or Logic Pro.",
-              "Want written notes from your extracted audio too? Drop your fresh MP3 straight into our 100% private [AI Audio/Video Transcriber](/tools/ai-transcriber) (see our [free private transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private)) to turn lectures and interviews into searchable text with timestamps—or create short visual loops from your video using our [Video to GIF Converter](/convert/video-to-gif).",
+              "Want written notes from your extracted audio too? Drop your fresh MP3 straight into our 100% private [AI Audio/Video Transcriber](/tools/ai-transcriber) (see our [free private transcription guide](/blog/how-to-transcribe-audio-and-video-for-free-100-private)) to turn lectures and interviews into searchable text with timestamps—or create short visual loops from your video using our [Video to GIF Converter](/convert/video-to-gif) (read our guide on [how to convert video to GIF online for free](/blog/how-to-convert-video-to-gif-online-for-free)).",
             ],
           },
           {

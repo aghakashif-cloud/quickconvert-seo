@@ -11,6 +11,7 @@ import {
   BookOpen,
   ChevronRight,
   AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
 import ClientFileConverter from "@/components/ClientFileConverter";
@@ -231,6 +232,37 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
               ))}
             </ol>
           </section>
+
+          {/* Optional Tips Section (e.g., Tips for Smaller GIF Files) */}
+          {pageData.tipsHeading &&
+            pageData.tipsBullets &&
+            pageData.tipsBullets.length > 0 && (
+              <section
+                aria-labelledby="convert-tips-heading"
+                className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5"
+              >
+                <div className="flex items-center gap-2.5 border-b border-slate-800/80 pb-4">
+                  <Sparkles className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <h2
+                    id="convert-tips-heading"
+                    className="text-xl sm:text-2xl font-bold text-white tracking-tight"
+                  >
+                    {pageData.tipsHeading}
+                  </h2>
+                </div>
+                <ul className="space-y-3">
+                  {pageData.tipsBullets.map((tip, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 bg-slate-950/70 border border-slate-800/80 rounded-xl p-4 text-xs sm:text-sm text-slate-300 leading-relaxed"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
           {/* Unique 400+ Word SEO Guide Section */}
           <section

@@ -529,7 +529,7 @@ export default function PdfToAudiobookPage() {
               100% Client-Side PDF Text-to-Speech Reader
             </span>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-1">
-              PDF to Audiobook (Text-to-Speech)
+              Free PDF to Audio Converter (Text-to-Speech)
             </h1>
             <p className="text-xs md:text-sm text-slate-400 mt-1">
               Drop any PDF book, study guide, or report to extract its text locally and listen to it aloud with adjustable speed and natural browser voices.

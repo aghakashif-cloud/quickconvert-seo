@@ -16,6 +16,8 @@ export interface ConvertPageData {
   subtitle: string;
   howToHeading: string;
   howToSteps: [ConvertStepItem, ConvertStepItem, ConvertStepItem];
+  tipsHeading?: string;
+  tipsBullets?: string[];
   content: string[];
   faqs: ConvertFaqItem[];
   defaultOutputFormat: "mp3" | "jpg" | "webp" | "docx" | "pdf" | "mp4" | "gif";
@@ -574,33 +576,40 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
 
   "video-to-gif": {
     slug: "video-to-gif",
-    title: "Free Video to GIF Converter Online (No Watermark) | QuickConvert",
+    title: "Video to GIF Converter Online (Free, No Upload)",
     metaDescription:
-      "Convert MP4, MOV, or WebM video clips into smooth animated GIFs online for free. 100% private client-side FFmpeg conversion with trim controls and zero watermarks.",
-    h1: "Convert Video to GIF for Free",
+      "Turn MP4, MOV or WebM videos into animated GIFs online for free. Set start time, size and speed. Runs in your browser, no upload, no watermark.",
+    h1: "Convert Video to GIF Online - Free",
     subtitle:
       "Turn MP4, MOV, or WebM moments into smooth, shareable animated GIFs directly in your browser—zero watermarks and zero uploads.",
     badgeLabel: "GIF Maker • Pre-selected to GIF",
     uniqueIntro:
       "Turn short video highlights into smooth, looping animated GIFs with no watermarks. Trim the exact moment you need and customize resolution and frame rate.",
     defaultOutputFormat: "gif",
-    howToHeading: "How to Convert Video to GIF Online",
+    howToHeading: "How to Convert a Video to GIF",
     howToSteps: [
       {
-        title: "Upload Your Video Clip",
+        title: "Drop Your Video Clip",
         detail:
-          "Drag and drop any MP4, MOV, WebM, MKV, or AVI clip into the local converter box above—zero upload wait.",
+          "Drag and drop any MP4, MOV, WebM, MKV, or AVI file into the converter above. Your clip stays locally in your browser.",
       },
       {
-        title: "Keep GIF Selected & Trim Clip",
+        title: "Trim Start/End & Pick Resolution",
         detail:
-          "GIF is pre-selected automatically. Open Advanced Options to set Start/End trim timestamps (3–6 seconds works best) and target resolution.",
+          "GIF is pre-selected automatically. Open Advanced Options to set Start and End times (3–6 seconds works best) and choose your target width.",
       },
       {
         title: "Convert & Download GIF",
         detail:
-          "Click Convert to build a crisp, watermark-free animated GIF locally via FFmpeg WebAssembly and download immediately.",
+          "Click Convert to generate a smooth, watermark-free animated GIF locally via FFmpeg WebAssembly and download it immediately.",
       },
+    ],
+    tipsHeading: "Tips for Smaller GIF Files",
+    tipsBullets: [
+      "Keep clips short (3 to 6 seconds): Trimming dead intro and outro seconds cuts GIF file size faster than any other setting.",
+      "Scale down to 480p width: Full 1080p GIFs quickly balloon past 20 MB, while 480px wide looks crisp in Discord, Slack, emails, and blog posts.",
+      "Trim to one clear loop: Focus on a single action or reaction so the repeating loop feels smooth and stays lightweight.",
+      "Use compressed MP4 for clips over 10 seconds: If your clip needs audio or runs longer than 10 seconds, a compressed MP4 will be much smaller than a GIF.",
     ],
     content: [
       "Animated GIFs remain the most effortless way to share short visual moments across Discord servers, Slack channels, GitHub pull requests, email newsletters, product documentation, and social media threads. Unlike MP4 videos—which require recipients to click play, load a media player, or deal with unexpected audio—an animated GIF plays immediately inline and loops seamlessly on every phone, desktop browser, and chat app in the world.",
@@ -612,19 +621,29 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     ],
     faqs: [
       {
-        question: "Does this video to GIF converter add a watermark?",
+        question: "What is the maximum video length for a GIF?",
         answer:
-          "Never. Every animated GIF you create is 100% clean and watermark-free, with no account registration or paid upgrade required.",
+          "There is no strict artificial duration cap because conversion runs locally in your browser, though keeping GIFs between 3 and 10 seconds produces the best balance of smooth motion and manageable file size. For longer videos, use Trim Start and Trim End in Advanced Options to capture just the highlight.",
       },
       {
-        question: "How can I turn only 5 seconds of a long video into a GIF?",
+        question: "How do I reduce the file size of my GIF?",
         answer:
-          "Open Advanced Options on your queued video and enter the exact Start Time and End Time (for example, 00:00:10 to 00:00:15) so FFmpeg converts just that short clip into a smooth looping GIF.",
+          "Open Advanced Options before converting, trim the clip down to 3–6 seconds, and select a smaller resolution such as 480p. Reducing duration and pixel width dramatically cuts GIF weight so it fits cleanly under Discord's 10 MB upload limit.",
       },
       {
-        question: "Are my screen recordings or personal videos uploaded anywhere?",
+        question: "Do converted GIFs loop automatically?",
         answer:
-          "No. All video decoding and GIF encoding run 100% locally inside your browser using FFmpeg WebAssembly—your videos never leave your device.",
+          "Yes. Every exported animated GIF is encoded to loop continuously and play automatically inline across browsers, Discord, Slack, email clients, and social feeds.",
+      },
+      {
+        question: "Does it support MOV and WebM videos in addition to MP4?",
+        answer:
+          "Yes. You can convert MP4, Apple QuickTime MOV, WebM, MKV, and AVI clips directly to GIF in your browser without installing any codecs or uploading your files.",
+      },
+      {
+        question: "How can I convert a video to GIF without losing quality?",
+        answer:
+          "Start with a clean source clip, trim only the exact moment you need, and pick 480p or 720p scaling with FFmpeg's Lanczos filter so text, cursors, and colors stay sharp while avoiding bloated file sizes.",
       },
     ],
     blogGuideUrl: "/blog/how-to-convert-video-to-gif-online-for-free",

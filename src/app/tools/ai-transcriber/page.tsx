@@ -1029,7 +1029,7 @@ export default function AudioTranscriberPage() {
               Local Whisper AI • Transformers.js + FFmpeg WASM
             </span>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-1">
-              AI Audio/Video Transcriber
+              Free Audio Transcription &amp; Video Transcriber (AI)
             </h1>
             <p className="text-xs md:text-sm text-slate-400 mt-1">
               Upload any audio or video file—or paste a YouTube / Facebook link—to generate an accurate text transcript locally in your browser with Whisper AI.

@@ -240,12 +240,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     image: OG_IMAGE_ABS,
     author: {
       "@type": "Person",
-      name: "M. Kash",
+      name: "Muhammad Kashif",
       url: `${SITE_URL}/about`,
     },
     publisher: {
       "@type": "Organization",
-      name: "QuickConvert",
+      name: "QuickConvert & SEO Tools",
       logo: {
         "@type": "ImageObject",
         url: `${SITE_URL}/icons/icon-512x512.png`,
@@ -259,12 +259,36 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     },
   };
 
+  const faqJsonLd =
+    post.faqs && post.faqs.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: post.faqs.map((faq) => ({
+            "@type": "Question",
+            name: faq.question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: faq.answer,
+            },
+          })),
+        }
+      : null;
+
+  const visibleTopics = (post.focusKeywords || []).slice(0, 3);
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 py-12 px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      )}
       <article className="max-w-3xl mx-auto space-y-8">
         {/* Back to Blog Link */}
         <div>
@@ -302,14 +326,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             {post.excerpt}
           </p>
 
-          {/* Focus Keywords Pills */}
-          {post.focusKeywords && post.focusKeywords.length > 0 && (
+          {/* Focus Keywords Pills (capped to max 3 for clean UI) */}
+          {visibleTopics.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-[11px] text-slate-400 flex items-center gap-1">
                 <Tag className="w-3 h-3 text-indigo-400" />
                 Topics:
               </span>
-              {post.focusKeywords.map((kw, kIdx) => (
+              {visibleTopics.map((kw, kIdx) => (
                 <span
                   key={kIdx}
                   className="text-[11px] px-2.5 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-400"
@@ -325,7 +349,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <User className="w-3.5 h-3.5" />
             </div>
             <span>
-              Written by <strong className="text-slate-200">M. Kash</strong>
+              Written by{" "}
+              <strong className="text-slate-200">Muhammad Kashif</strong> •{" "}
+              <span>QuickConvert &amp; SEO Tools</span>
             </span>
           </div>
         </header>
@@ -345,6 +371,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               {post.coverImage.caption}
             </figcaption>
           </figure>
+        )}
+
+        {/* Prominent Top CTA right after Intro & Graphic */}
+        {post.topCta && (
+          <div className="bg-gradient-to-r from-indigo-600/20 via-purple-600/15 to-indigo-600/20 border border-indigo-500/40 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-sm text-slate-200 font-medium text-center sm:text-left">
+              Ready to convert right now? Process your clip locally in seconds.
+            </p>
+            <Link
+              href={post.topCta.href}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition shrink-0"
+            >
+              <span>{post.topCta.text}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         )}
 
         {/* Article Body (H2 & H3 Semantic Structure) */}
@@ -522,10 +564,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <Link
-                href="/"
+                href={post.bottomCta?.href || "/"}
                 className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 transition"
               >
-                Try our Free File Converter
+                {post.bottomCta?.text || "Try our Free File Converter"}
               </Link>
               <Link
                 href="/tools/youtube-ai-studio"
@@ -548,14 +590,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm sm:text-base font-bold text-white">
-                  M. Kash
+                  Muhammad Kashif
                 </h3>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                  Founder • QuickConvertSEO
+                  QuickConvert &amp; SEO Tools
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Founder of QuickConvertSEO, building privacy-first browser tools for fast local file conversion, AI transcription, and YouTube SEO with zero server uploads.
+                Creator from Karachi, Pakistan behind QuickConvert &amp; SEO Tools, building free, privacy-first browser tools for local file conversion, AI transcription, and YouTube SEO.
               </p>
             </div>
           </aside>

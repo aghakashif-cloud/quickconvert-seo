@@ -1,7 +1,17 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Layers, ShieldCheck, Zap, HelpCircle, Sparkles } from "lucide-react";
+import {
+  Layers,
+  ShieldCheck,
+  Zap,
+  HelpCircle,
+  Sparkles,
+  FileAudio,
+  Film,
+  FileImage,
+  Minimize2,
+} from "lucide-react";
 import MoreToolsStrip from "@/components/MoreToolsStrip";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import ClientFileConverter from "@/components/ClientFileConverter";
@@ -98,6 +108,54 @@ export default function HomePage() {
         {/* Centered Active Tool Workspace */}
         <div className="px-4 py-6 sm:px-6 md:p-8 max-w-5xl w-full mx-auto flex-1">
           <ClientFileConverter />
+
+          {/* Popular Converters Strip */}
+          <section
+            aria-labelledby="popular-converters-heading"
+            className="mt-6 bg-slate-900/40 border border-slate-800/70 rounded-xl px-4 py-3.5 sm:px-5 sm:py-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2
+                id="popular-converters-heading"
+                className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0"
+              >
+                Popular converters
+              </h2>
+              <nav
+                aria-label="Popular converters"
+                className="flex flex-wrap items-center gap-2"
+              >
+                <Link
+                  href="/convert/mp4-to-mp3"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-950/60 border border-slate-800/80 hover:text-white hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <FileAudio className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>MP4 to MP3</span>
+                </Link>
+                <Link
+                  href="/convert/video-to-gif"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-950/60 border border-slate-800/80 hover:text-white hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <Film className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                  <span>Video to GIF</span>
+                </Link>
+                <Link
+                  href="/convert/heic-to-jpg"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-950/60 border border-slate-800/80 hover:text-white hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <FileImage className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>HEIC to JPG</span>
+                </Link>
+                <Link
+                  href="/convert/compress-video"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-950/60 border border-slate-800/80 hover:text-white hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <Minimize2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                  <span>Compress Video</span>
+                </Link>
+              </nav>
+            </div>
+          </section>
 
           <ToolSeoContent
             toolName="QuickConvert Universal File Converter"

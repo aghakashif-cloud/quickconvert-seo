@@ -3,8 +3,9 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
-    title: "PDF to Audiobook Reader - Free PDF Voice TTS (Private)",
-    description: "Listen to any PDF book, notes, or document aloud with natural browser voices and speed controls. 100% free, local, and zero uploads. Listen now!",
+    title: "PDF to Audio Converter - Free PDF Voice Reader Online",
+    description:
+      "Convert any PDF book, notes, or document into spoken audio with natural browser voices and speed controls. 100% free, local, and zero uploads.",
     path: "/tools/pdf-to-audiobook",
   });
 }

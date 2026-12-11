@@ -628,7 +628,7 @@ export default function VideoToGifPage() {
               className="w-full h-auto rounded-lg"
             />
             <figcaption className="text-xs text-slate-400 text-center">
-              Real 6-second MP4 test: converting at 480px and 12 FPS with Lanczos palette optimization cuts GIF size by 92% while keeping UI text crisp.
+              Typical example (6-second MP4): converting at 480px and 12 FPS with Lanczos palette optimization cuts calculated GIF size by 92% while keeping UI text crisp.
             </figcaption>
           </figure>
 
