@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -284,13 +284,42 @@ export default function Navbar() {
   const isYouTubeActive = pathname === "/tools/youtube-ai-studio";
   const isBlogActive = pathname === "/blog" || pathname.startsWith("/blog/");
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  // Lock background scroll and allow Escape key to close while mobile menu is open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const toggleMobileCategory = (title: string) => {
     setOpenMobileCategory((prev) => (prev === title ? null : title));
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-800/90 bg-slate-900/95 backdrop-blur-xl">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <>
+      <header
+        className={`sticky top-0 border-b border-slate-800/90 bg-slate-900/95 backdrop-blur-xl ${
+          mobileMenuOpen ? "z-[1000]" : "z-50"
+        }`}
+      >
+        <div className="relative z-50 max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Left: Brand Logo & Name */}
         <Link
           href="/"
@@ -390,109 +419,124 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-label="Toggle navigation menu"
+          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={mobileMenuOpen}
           className="lg:hidden p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
+      </header>
 
-      {/* Mobile Full-Screen / Slide-Down Navigation Drawer */}
+      {/* Mobile Backdrop Overlay & Solid Fixed Drawer (Rendered Outside <header> to Avoid backdrop-blur Containing Block Trap) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-16 bottom-0 bg-slate-950/98 backdrop-blur-xl border-t border-slate-800 overflow-y-auto z-50 p-5 space-y-4">
-          <div className="grid grid-cols-3 gap-2 pb-2 border-b border-slate-800">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
-                isConverterActive
-                  ? "bg-indigo-600 border-indigo-400 text-white"
-                  : "bg-indigo-600/20 border-indigo-500/40 text-indigo-200"
-              }`}
-            >
-              <FileVideo className="w-4 h-4 text-indigo-400" />
-              Converter
-            </Link>
-            <Link
-              href="/tools/youtube-ai-studio"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
-                isYouTubeActive
-                  ? "bg-rose-600 border-rose-400 text-white"
-                  : "bg-rose-600/20 border-rose-500/40 text-rose-200"
-              }`}
-            >
-              <Youtube className="w-4 h-4 text-rose-400" />
-              YouTube AI
-            </Link>
-            <Link
-              href="/blog"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
-                isBlogActive
-                  ? "bg-emerald-600 border-emerald-400 text-white"
-                  : "bg-emerald-600/20 border-emerald-500/40 text-emerald-200"
-              }`}
-            >
-              <FileText className="w-4 h-4 text-emerald-400" />
-              Blog
-            </Link>
-          </div>
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[998]"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation menu"
+            className="lg:hidden fixed top-16 left-0 right-0 max-h-[calc(100dvh-4rem)] bg-slate-950 border-t border-b border-slate-800 shadow-2xl overflow-y-auto z-[999] p-5 space-y-4"
+          >
+            <div className="grid grid-cols-3 gap-2 pb-2 border-b border-slate-800">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
+                  isConverterActive
+                    ? "bg-indigo-600 border-indigo-400 text-white"
+                    : "bg-indigo-600/20 border-indigo-500/40 text-indigo-200"
+                }`}
+              >
+                <FileVideo className="w-4 h-4 text-indigo-400" />
+                Converter
+              </Link>
+              <Link
+                href="/tools/youtube-ai-studio"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
+                  isYouTubeActive
+                    ? "bg-rose-600 border-rose-400 text-white"
+                    : "bg-rose-600/20 border-rose-500/40 text-rose-200"
+                }`}
+              >
+                <Youtube className="w-4 h-4 text-rose-400" />
+                YouTube AI
+              </Link>
+              <Link
+                href="/blog"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`p-3 rounded-xl border text-xs font-bold text-center flex items-center justify-center gap-1.5 ${
+                  isBlogActive
+                    ? "bg-emerald-600 border-emerald-400 text-white"
+                    : "bg-emerald-600/20 border-emerald-500/40 text-emerald-200"
+                }`}
+              >
+                <FileText className="w-4 h-4 text-emerald-400" />
+                Blog
+              </Link>
+            </div>
 
-          <div className="space-y-2.5">
-            {NAV_CATEGORIES.map((category) => {
-              const isOpen = openMobileCategory === category.title;
-              return (
-                <div
-                  key={category.title}
-                  className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleMobileCategory(category.title)}
-                    className="w-full px-4 py-3.5 text-left flex items-center justify-between text-sm font-bold text-slate-100"
+            <div className="space-y-2.5">
+              {NAV_CATEGORIES.map((category) => {
+                const isOpen = openMobileCategory === category.title;
+                return (
+                  <div
+                    key={category.title}
+                    className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden"
                   >
-                    <span>{category.title}</span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform ${
-                        isOpen ? "rotate-180 text-indigo-400" : ""
-                      }`}
-                    />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleMobileCategory(category.title)}
+                      aria-expanded={isOpen}
+                      className="w-full px-4 py-3.5 text-left flex items-center justify-between text-sm font-bold text-slate-100"
+                    >
+                      <span>{category.title}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform ${
+                          isOpen ? "rotate-180 text-indigo-400" : ""
+                        }`}
+                      />
+                    </button>
 
-                  {isOpen && (
-                    <div className="px-3 pb-3 pt-1 space-y-1 border-t border-slate-800/70">
-                      {category.items.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 shrink-0">
-                              {item.icon}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-slate-100">
-                                {item.label}
+                    {isOpen && (
+                      <div className="px-3 pb-3 pt-1 space-y-1 border-t border-slate-800/70">
+                        {category.items.map((item) => (
+                          <Link
+                            key={item.label}
+                            href={item.href}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 shrink-0">
+                                {item.icon}
                               </div>
-                              <div className="text-[11px] text-slate-400 truncate">
-                                {item.description}
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-slate-100">
+                                  {item.label}
+                                </div>
+                                <div className="text-[11px] text-slate-400 truncate">
+                                  {item.description}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                            <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </>
       )}
-    </header>
+    </>
   );
 }
