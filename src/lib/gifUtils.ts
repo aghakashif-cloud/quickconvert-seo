@@ -114,8 +114,9 @@ export function shouldShowGifPostHint(
 }
 
 /**
- * Detects technical WebAssembly / FFmpeg crash errors (Aborted(), RuntimeError, OOM, etc.)
- * that should trigger an automatic engine restart instead of surfacing raw technical text.
+ * Detects genuine WebAssembly memory/abort errors (Aborted(), RuntimeError, OOM, etc.)
+ * that should trigger an engine restart instead of surfacing raw technical text.
+ * Intentionally avoids false positives on normal non-zero FFmpeg exit codes.
  */
 export function isFFmpegCrashError(err: unknown): boolean {
   const rawMessage =
@@ -129,7 +130,7 @@ export function isFFmpegCrashError(err: unknown): boolean {
     return false;
   }
 
-  return /aborted\s*\(|runtimeerror|memory access out of bounds|out of memory|unreachable|wasm|webassembly|exitstatus|ffmpeg exited with code/i.test(
+  return /aborted\s*\(|runtimeerror|memory access out of bounds|out of memory|cannot enlarge memory|array buffer allocation failed|webassembly\.memory|\boom\b|unreachable/i.test(
     rawMessage
   );
 }

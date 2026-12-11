@@ -474,6 +474,7 @@ export default function FileConverter({
   const loadPromiseRef = useRef<Promise<FFmpegInstance> | null>(null);
   const activeItemIdRef = useRef<string | null>(null);
   const ffmpegAbortedInLogRef = useRef<boolean>(false);
+  const recentFfmpegLogsRef = useRef<string[]>([]);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showEngineToast = useCallback((message: string) => {
@@ -524,6 +525,10 @@ export default function FileConverter({
         ffmpegRef.current = ffmpeg;
 
         ffmpeg.on("log", ({ message }) => {
+          recentFfmpegLogsRef.current = [
+            ...recentFfmpegLogsRef.current.slice(-14),
+            message,
+          ];
           if (containsFFmpegAbortText(message)) {
             ffmpegAbortedInLogRef.current = true;
             setFfmpegLog("Video engine hit a memory limit — restarting...");
@@ -907,6 +912,7 @@ export default function FileConverter({
 
     setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
     ffmpegAbortedInLogRef.current = false;
+    recentFfmpegLogsRef.current = [];
     const ffmpeg = await ensureFFmpegLoaded();
     activeItemIdRef.current = item.id;
 
@@ -973,34 +979,45 @@ export default function FileConverter({
       }
     }
 
+    const isGifOutput = item.targetFormat === "gif";
+    let terminatedOnError = false;
+
     try {
-      const args: string[] = [];
-
-      // Optional Trim Start
-      if (item.advanced.trimStart.trim()) {
-        args.push("-ss", item.advanced.trimStart.trim());
-      }
-
-      args.push("-i", inputPath);
-
-      const isGifOutput = item.targetFormat === "gif";
       const isAudioOutput = ["mp3", "wav", "ogg", "m4a", "flac"].includes(
         item.targetFormat
       );
+
+      let args: string[] = [];
 
       if (isGifOutput) {
         const safeDuration = clampGifDuration(item.advanced.gifDuration);
         const safeWidth = clampGifWidth(item.advanced.gifWidth);
         const safeFps = clampGifFps(item.advanced.gifFps);
 
-        args.push("-t", String(safeDuration));
-        args.push(
+        // Pass -t BEFORE -i so FFmpeg stops reading the input after the selected duration
+        const ffmpegArgs = [
+          ...(item.advanced.trimStart.trim()
+            ? ["-ss", item.advanced.trimStart.trim()]
+            : []),
+          "-t",
+          safeDuration.toString(),
+          "-i",
+          inputPath,
           "-vf",
           `fps=${safeFps},scale=${safeWidth}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
           "-loop",
-          "0"
-        );
+          "0",
+          outputFileName,
+        ];
+        args = ffmpegArgs;
       } else {
+        // Optional Trim Start
+        if (item.advanced.trimStart.trim()) {
+          args.push("-ss", item.advanced.trimStart.trim());
+        }
+
+        args.push("-i", inputPath);
+
         // Optional Trim End (non-GIF formats)
         if (item.advanced.trimEnd.trim()) {
           args.push("-to", item.advanced.trimEnd.trim());
@@ -1039,9 +1056,9 @@ export default function FileConverter({
           });
           args.push(...videoArgs);
         }
-      }
 
-      args.push(outputFileName);
+        args.push(outputFileName);
+      }
 
       setItemProgress(
         item.id,
@@ -1050,14 +1067,32 @@ export default function FileConverter({
       );
       const exitCode = await ffmpeg.exec(args);
       if (ffmpegAbortedInLogRef.current) {
+        console.error(
+          "[FFmpeg WASM Memory Abort during exec]",
+          recentFfmpegLogsRef.current
+        );
         throw new FFmpegAbortedError();
       }
       if (exitCode !== 0) {
-        throw new FFmpegAbortedError();
+        const exitErr = new Error(
+          `FFmpeg conversion failed (exit code ${exitCode}). Please check the input file or try different settings.`
+        );
+        console.error(exitErr, {
+          args,
+          recentLogs: recentFfmpegLogsRef.current,
+        });
+        if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
+          throw new Error(LARGE_FILE_ERROR_MSG);
+        }
+        throw exitErr;
       }
 
       const data = await ffmpeg.readFile(outputFileName);
       if (ffmpegAbortedInLogRef.current) {
+        console.error(
+          "[FFmpeg WASM Memory Abort during readFile]",
+          recentFfmpegLogsRef.current
+        );
         throw new FFmpegAbortedError();
       }
 
@@ -1078,12 +1113,28 @@ export default function FileConverter({
 
       return { url: URL.createObjectURL(blob), size: blob.size, outputName };
     } catch (err) {
-      if (
+      console.error(err);
+
+      const isWasmMemoryErr =
         err instanceof FFmpegAbortedError ||
         ffmpegAbortedInLogRef.current ||
         isFFmpegCrashError(err) ||
-        containsFFmpegAbortText(String(err))
-      ) {
+        containsFFmpegAbortText(String(err));
+
+      // Free WASM memory immediately if an error occurs during GIF conversion
+      if (isGifOutput) {
+        terminatedOnError = true;
+        ffmpegRef.current = null;
+        loadPromiseRef.current = null;
+        setFfmpegLoaded(false);
+        try {
+          await ffmpeg.terminate();
+        } catch {
+          // ignore terminate errors on already-terminated worker
+        }
+      }
+
+      if (isWasmMemoryErr) {
         throw new FFmpegAbortedError();
       }
       if (
@@ -1095,28 +1146,30 @@ export default function FileConverter({
       throw err;
     } finally {
       activeItemIdRef.current = null;
-      if (mountedWorkerFS) {
-        try {
-          await ffmpeg.unmount(mountDir);
-        } catch {
-          // ignore unmount cleanup errors
+      if (!terminatedOnError) {
+        if (mountedWorkerFS) {
+          try {
+            await ffmpeg.unmount(mountDir);
+          } catch {
+            // ignore unmount cleanup errors
+          }
+          try {
+            await ffmpeg.deleteDir(mountDir);
+          } catch {
+            // ignore deleteDir cleanup errors
+          }
+        } else if (inputPath) {
+          try {
+            await ffmpeg.deleteFile(inputPath);
+          } catch {
+            // ignore virtual fs cleanup errors
+          }
         }
         try {
-          await ffmpeg.deleteDir(mountDir);
+          await ffmpeg.deleteFile(outputFileName);
         } catch {
-          // ignore deleteDir cleanup errors
+          // ignore output cleanup errors
         }
-      } else if (inputPath) {
-        try {
-          await ffmpeg.deleteFile(inputPath);
-        } catch {
-          // ignore virtual fs cleanup errors
-        }
-      }
-      try {
-        await ffmpeg.deleteFile(outputFileName);
-      } catch {
-        // ignore output cleanup errors
       }
     }
   };
@@ -1645,18 +1698,20 @@ export default function FileConverter({
         );
       }
     } catch (err: unknown) {
+      console.error(err);
       const isMediaJob =
         target.category === "video" || target.category === "audio";
       const rawMsg = err instanceof Error ? err.message : String(err ?? "");
 
-      if (
+      const isWasmMemoryCrash =
         err instanceof FFmpegAbortedError ||
         ffmpegAbortedInLogRef.current ||
         (isMediaJob &&
-          (isFFmpegCrashError(err) || containsFFmpegAbortText(rawMsg)))
-      ) {
+          (isFFmpegCrashError(err) || containsFFmpegAbortText(rawMsg)));
+
+      if (isWasmMemoryCrash) {
         ffmpegAbortedInLogRef.current = false;
-        // Hide raw Aborted() / WASM errors, restart FFmpeg cleanly, and show a friendly UI message
+        // Hide raw Aborted() / WASM memory errors, restart FFmpeg cleanly, and show a friendly UI message
         setQueue((prev) =>
           prev.map((item) =>
             item.id === id
@@ -1680,7 +1735,7 @@ export default function FileConverter({
       const msg =
         rawMsg && !containsFFmpegAbortText(rawMsg)
           ? rawMsg
-          : FFMPEG_MEMORY_RESTART_MESSAGE;
+          : "Conversion failed. Please check the file and try again.";
       setQueue((prev) =>
         prev.map((item) =>
           item.id === id

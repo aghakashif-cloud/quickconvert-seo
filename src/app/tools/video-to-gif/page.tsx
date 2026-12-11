@@ -342,25 +342,32 @@ export default function VideoToGifPage() {
       const safeFps = clampGifFps(fps);
       const safeDuration = clampGifDuration(duration);
 
-      const args: string[] = [];
-      if (trimStart.trim()) {
-        args.push("-ss", trimStart.trim());
-      }
-      args.push("-i", inputPath);
-      args.push("-t", String(safeDuration));
-
-      args.push(
+      // Pass -t BEFORE -i so FFmpeg stops reading the input after the selected duration
+      const ffmpegArgs = [
+        ...(trimStart.trim() ? ["-ss", trimStart.trim()] : []),
+        "-t",
+        safeDuration.toString(),
+        "-i",
+        inputPath,
         "-vf",
         `fps=${safeFps},scale=${safeWidth}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
         "-loop",
         "0",
-        outputName
-      );
+        outputName,
+      ];
 
       setStatusLog("Rendering animated GIF frames...");
-      const exitCode = await ffmpeg.exec(args);
-      if (ffmpegAbortedInLogRef.current || exitCode !== 0) {
+      const exitCode = await ffmpeg.exec(ffmpegArgs);
+      if (ffmpegAbortedInLogRef.current) {
         throw new Error("Aborted()");
+      }
+      if (exitCode !== 0) {
+        if (videoFile.size >= WASM_SAFE_MEMORY_LIMIT_BYTES) {
+          throw new Error(LARGE_FILE_ERROR_MSG);
+        }
+        throw new Error(
+          `GIF conversion failed (exit code ${exitCode}). Please check the video clip or try different settings.`
+        );
       }
 
       const data = await ffmpeg.readFile(outputName);
@@ -388,12 +395,14 @@ export default function VideoToGifPage() {
         void restartFFmpegEngine();
       }
     } catch (err: unknown) {
+      console.error(err);
       const rawMsg = err instanceof Error ? err.message : String(err ?? "");
-      if (
+      const isWasmMemoryErr =
         ffmpegAbortedInLogRef.current ||
         isFFmpegCrashError(err) ||
-        containsFFmpegAbortText(rawMsg)
-      ) {
+        containsFFmpegAbortText(rawMsg);
+
+      if (isWasmMemoryErr) {
         ffmpegAbortedInLogRef.current = false;
         setStatus("idle");
         setProgress(0);
@@ -404,12 +413,25 @@ export default function VideoToGifPage() {
         return;
       }
 
+      // Free FFmpeg WASM memory immediately on any GIF conversion error
+      if (activeFfmpeg) {
+        ffmpegRef.current = null;
+        loadPromiseRef.current = null;
+        setFfmpegLoaded(false);
+        try {
+          await activeFfmpeg.terminate();
+        } catch {
+          // ignore terminate errors
+        }
+        activeFfmpeg = null;
+      }
+
       setStatus("error");
       setProgress(0);
       setErrorMessage(
         rawMsg && !containsFFmpegAbortText(rawMsg)
           ? rawMsg
-          : FFMPEG_MEMORY_RESTART_MESSAGE
+          : "Failed to convert video clip to GIF."
       );
     } finally {
       if (activeFfmpeg) {

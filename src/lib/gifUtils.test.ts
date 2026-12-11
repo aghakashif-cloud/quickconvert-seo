@@ -64,10 +64,11 @@ describe("gifUtils", () => {
     expect(shouldShowGifPostHint(undefined, 2_000_000)).toBe(false);
   });
 
-  it("detects FFmpeg Aborted() and RuntimeError crashes without flagging 2GB message", () => {
+  it("detects true WASM memory/Aborted() crashes without false positives on normal exit codes", () => {
     expect(isFFmpegCrashError(new Error("Aborted()"))).toBe(true);
     expect(isFFmpegCrashError("RuntimeError: memory access out of bounds")).toBe(true);
-    expect(isFFmpegCrashError(new Error("FFmpeg exited with code 1"))).toBe(true);
+    expect(isFFmpegCrashError(new Error("Cannot enlarge memory arrays"))).toBe(true);
+    expect(isFFmpegCrashError(new Error("FFmpeg exited with code 1"))).toBe(false);
     expect(isFFmpegCrashError(new Error(LARGE_FILE_ERROR_MSG))).toBe(false);
     expect(isFFmpegCrashError(new Error("Unsupported file format."))).toBe(false);
   });

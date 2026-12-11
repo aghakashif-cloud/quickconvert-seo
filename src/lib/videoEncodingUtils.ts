@@ -341,7 +341,7 @@ export function getOutputFileExtension(targetFormat: string): string {
 }
 
 export function containsFFmpegAbortText(text: string): boolean {
-  return /aborted\s*\(|aborted\b|runtimeerror|memory access out of bounds|out of memory|\boom\b|unreachable|errnoerror|fs error|exitstatus|wasm.*error|webassembly/i.test(
+  return /aborted\s*\(|runtimeerror|memory access out of bounds|out of memory|cannot enlarge memory|array buffer allocation failed|webassembly\.memory|\boom\b|unreachable/i.test(
     text
   );
 }
