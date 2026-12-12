@@ -8,8 +8,10 @@ import {
   HelpCircle,
   Sparkles,
   FileAudio,
+  FileVideo,
   Film,
   FileImage,
+  Images,
   Minimize2,
 } from "lucide-react";
 import MoreToolsStrip from "@/components/MoreToolsStrip";
@@ -152,6 +154,20 @@ export default function HomePage() {
                 >
                   <Minimize2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                   <span>Compress Video</span>
+                </Link>
+                <Link
+                  href="/convert/mov-to-mp4"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-950/60 border border-slate-800/80 hover:text-white hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <FileVideo className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>MOV to MP4</span>
+                </Link>
+                <Link
+                  href="/tools/merge-images"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-950/60 border border-slate-800/80 hover:text-white hover:bg-slate-800/70 hover:border-indigo-500/40 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <Images className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Merge Images</span>
                 </Link>
               </nav>
             </div>

@@ -1544,7 +1544,7 @@ export const BLOG_POSTS: BlogPost[] = [
     category: "Finance & Utilities",
     readTime: "8 min read",
     publishedAt: "December 9, 2026",
-    author: "M. Kash",
+    author: "Muhammad Kashif",
     coverImage: {
       src: "/images/blog/tax-progressive-slabs-hero.svg",
       alt: "Progressive FY 2026-27 Pakistan income tax slab breakdown showing how a 2,400,000 PKR annual salary produces an effective tax rate of 6.5% despite a 20% top marginal slab",
@@ -2547,22 +2547,22 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-compress-video-files-for-whatsapp-and-discord-without-losing-quality",
     title:
-      "How to Compress Video Files for WhatsApp & Discord (Without Losing Quality)",
+      "How to Compress Video Files for WhatsApp & Discord (With Minimal Quality Loss)",
     metaTitle: "Compress Video for WhatsApp & Discord Free | QuickConvert",
     metaDescription:
-      "Bypass WhatsApp's 16MB limit and Discord's upload cap. Compress MP4 videos for free locally in your browser without losing visual quality.",
+      "Bypass WhatsApp's 16MB limit and Discord's upload cap. Compress MP4 videos for free locally in your browser with minimal quality loss.",
     excerpt:
       "Tired of seeing Your files are too powerful on Discord or watching WhatsApp crush your sharp video into blurry blocks? Here is a practical bitrate guide to hitting exact 10MB and 16MB limits cleanly.",
     focusKeywords: [
       "compress video for WhatsApp free",
       "compress video for Discord",
-      "reduce MP4 file size without losing quality",
+      "reduce MP4 file size with minimal quality loss",
       "free browser video compressor",
     ],
     category: "Video Compression",
     readTime: "7 min read",
     publishedAt: "November 20, 2026",
-    author: "QuickConvert Editorial Team",
+    author: "Muhammad Kashif",
     coverImage: {
       src: "/images/blog/whatsapp-discord-video-limits-hero.svg",
       alt: "Calculated video compression example shrinking a 68MB 1080p gameplay clip down to about 8.4MB 720p H.264 MP4 for Discord 10MB and WhatsApp 16MB limits",
@@ -2595,7 +2595,7 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: "Calculated Example: Shrinking a 68MB Gaming Clip Down to ~8.4MB for Discord",
         paragraphs: [
           "You do not need to destroy video clarity to fit under Discord's 10MB cap. Based on standard bitrate math, take a 28-second 1080p 60fps gameplay clip weighing 68MB: instead of crushing 1080p down to a tiny bitrate (which makes fast movement look muddy), trimming 4 dead seconds off the loading screen, resizing to 720p (1280x720), and encoding as H.264 MP4 at 2 Mbps brings the calculated file size down to ~8.4MB.",
-          "The finished MP4 dropped from 68MB to 8.4MB—fitting safely under Discord's 10MB free limit and well under WhatsApp's 16MB limit. Text on the game HUD stayed sharp, colors remained punchy, and playback started instantly inside both apps. If you also need email compression rules, see our companion guide on [how to compress video files for email without losing quality](/blog/how-to-compress-video-files-for-free-without-losing-quality).",
+          "The finished MP4 dropped from 68MB to 8.4MB—fitting safely under Discord's 10MB free limit and well under WhatsApp's 16MB limit. Text on the game HUD stayed sharp, colors remained punchy, and playback started instantly inside both apps. If you also need email compression rules, see our companion guide on [how to compress video files for email with minimal quality loss](/blog/how-to-compress-video-files-for-free-without-losing-quality).",
         ],
       },
       {
@@ -2648,9 +2648,9 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     faqs: [
       {
-        question: "How do I compress a video under 16MB for WhatsApp without losing quality?",
+        question: "How do I compress a video under 16MB for WhatsApp with minimal quality loss?",
         answer:
-          "Drop your video into QuickConvert's free browser Video Compressor, keep MP4 (H.264 Universal) selected, open Advanced settings, choose 720p resolution with a 2 Mbps bitrate, and trim any extra seconds off the start or end. The resulting MP4 stays sharp and plays inline smoothly in WhatsApp.",
+          "Drop your video into QuickConvert's free browser Video Compressor, keep MP4 (H.264 Universal) selected, open the Video Encoding Settings, choose 720p resolution with Auto CRF or a 2 Mbps bitrate, and trim any extra seconds off the start or end. The resulting MP4 stays clear and plays inline smoothly in WhatsApp.",
       },
       {
         question: "How can I send a video over 10MB on Discord without buying Nitro?",
@@ -3053,43 +3053,43 @@ export const BLOG_POSTS: BlogPost[] = [
       "How to Compress Large 4K & 1080p MP4 Videos Under 25MB for Gmail & Web Free (No Watermark, Offline in Browser)",
     metaTitle: "Compress 4K & 1080p MP4 Under 25MB Free | QuickConvert",
     metaDescription:
-      "Shrink 240MB–380MB 4K phone & OBS videos under 25MB for Gmail, Outlook, WhatsApp, and web banners locally via FFmpeg WASM—zero uploads, zero watermarks.",
+      "Compress large 4K and 1080p MP4 videos locally in your browser with minimal quality loss for Gmail, Outlook, WhatsApp, and web—zero uploads or watermarks.",
     excerpt:
-      "Blocked by Gmail's 25MB attachment limit or waiting hours to upload a 380MB 4K phone or OBS screen recording? Follow our consolidated FFmpeg browser guide to shrink large videos by up to 90%+ based on standard compression ratios without blur or watermarks.",
+      "Blocked by Gmail's 25MB attachment limit or waiting hours to upload a heavy 4K or 1080p recording? Follow our consolidated FFmpeg browser guide to shrink large videos locally with minimal quality loss and zero watermarks.",
     focusKeywords: [
       "compress large 4K MP4 video under 25MB for Gmail free",
-      "shrink OBS screen recording without losing text clarity",
+      "shrink OBS screen recording with minimal quality loss",
       "free browser video compressor no watermark no upload",
       "how to send large phone video without WhatsApp blur",
     ],
     category: "Video Compression",
     readTime: "9 min read",
-    publishedAt: "December 3, 2026",
-    author: "QuickConvert Editorial Team",
+    publishedAt: "December 12, 2026",
+    author: "Muhammad Kashif",
     coverImage: {
       src: "/images/blog/4k-video-compression-hero.svg",
-      alt: "Calculated video compression comparison showing how downscaling 4K recordings to 1080p H.264 MP4 at 2.0-2.2 Mbps cuts file size by over 90 percent locally via FFmpeg WebAssembly",
+      alt: "Measured local video compression test showing a 4 minute 49 second 1080p video reduced from 417.6 MB to 70.4 MB at 2 Mbps using FFmpeg WebAssembly",
       caption:
-        "Based on standard bitrate calculations: scaling a 2-minute 380 MB 4K recording to 1080p at 2.0 Mbps yields ~34 MB (91% smaller), and a 52-second 240 MB 4K clip at 2.2 Mbps yields ~14.8 MB (93% smaller).",
+        "In our test, a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps. Fine detail gets softer at low bitrates, so use 720p or a higher bitrate for the best quality.",
     },
     sections: [
       {
         heading: "Why Modern 4K Phone & OBS Recordings Blow Past Every Upload Limit",
         paragraphs: [
-          "Almost everyone has hit the exact same frustrating wall: you film a crisp 60-second product walkthrough on an iPhone or record a two-minute software demo in OBS Studio, tap send in Gmail, and immediately get slammed with a red **25 MB attachment limit** error. Based on typical camera bitrates across modern iPhones, Android flagships, and desktop recorders, a single minute of raw **4K at 60fps** routinely weighs **240 MB to 420 MB**—more than ten times heavier than Gmail or Outlook will accept.",
-          "The reason raw camera and screen recordings are so bloated is simple: recording hardware writes massive bitrates (`35–60 Mbps`) to avoid frame drops while capturing, storing far more redundant data than human eyes ever notice during playback. Mastering lossless-looking compression boils down to balancing three levers:",
+          "Almost everyone has hit the exact same frustrating wall: you film a crisp 60-second product walkthrough on an iPhone or record a two-minute software demo in OBS Studio, tap send in Gmail, and immediately get slammed with a red **25 MB attachment limit** error. Based on typical camera bitrates across modern iPhones, Android flagships, and desktop recorders, a single minute of raw **4K at 60fps** routinely weighs **250 MB to 420 MB**—more than ten times heavier than Gmail or Outlook will accept.",
+          "The reason raw camera and screen recordings are so bloated is simple: recording hardware writes massive bitrates (`35–60 Mbps`) to avoid frame drops while capturing, storing far more redundant data than human eyes ever notice during playback. Compressing video with minimal quality loss boils down to balancing three levers:",
         ],
         bullets: [
-          "**Resolution (Pixel Count):** 4K (`3840×2160`) carries **4× more pixels** than 1080p Full HD and **9× more pixels** than 720p HD. Downscaling a 4K phone clip to clean 1080p or 720p eliminates massive invisible data while staying razor-sharp on laptops and phones.",
-          "**Video Bitrate (Data Budget per Second):** Raw phones spend 40+ Mbps; a crisp web or email 1080p H.264 MP4 only needs **2.0 to 4.0 Mbps** (and 720p only needs **1.5 to 2.2 Mbps**).",
+          "**Resolution (Pixel Count):** 4K (`3840×2160`) carries **4× more pixels** than 1080p Full HD and **9× more pixels** than 720p HD. Downscaling a 4K phone clip to clean 1080p or 720p eliminates massive invisible data while staying crisp on laptops and phones.",
+          "**Video Bitrate (Data Budget per Second):** Raw phones spend 40+ Mbps; a clean web or email 1080p H.264 MP4 typically needs **3.0 to 5.0 Mbps** (and 720p needs **1.5 to 3.5 Mbps**).",
           "**Frame Rate (FPS):** Fast gaming benefits from 60fps, whereas talking-head tutorials, demos, and family clips look nearly identical at **30fps** while slashing required bitrate almost in half.",
         ],
         subSections: [
           {
-            subheading: "Two Calculated Size Examples: 240MB iPhone 4K → ~14.8MB & 380MB OBS 4K → ~34MB",
+            subheading: "Measured Local Test: 417.6 MB 1080p Video → 70.4 MB at 2 Mbps",
             paragraphs: [
-              "Based on standard H.264 bitrate math inside our browser-based [Free Video Compressor](/convert/compress-video), consider two common heavy-file scenarios. First, forcing a **240 MB 52-second 4K iPhone `.MOV`** down to 2 Mbps *while keeping 4K* starves four times as many pixels and produces blocky compression artifacts. Instead, downscaling that clip to **1080p H.264 MP4 at 2.2 Mbps** (128 kbps AAC audio) calculates out to **~14.8 MB—a 93% reduction**—fitting easily inside Gmail while preserving crisp detail.",
-              "Second, take a **380 MB 2-minute 4K OBS screen recording (`.MOV`)** packed with spreadsheet cells and UI menus. Resizing to **1080p H.264 MP4 at 2.0 Mbps** brings the calculated file size down to **~34 MB (91% smaller)**, dramatically cutting upload times while keeping UI text readable.",
+              "In our test inside our browser-based [Free Video Compressor](/convert/compress-video), a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps. Fine detail gets softer at low bitrates, so use 720p or a higher bitrate for the best quality.",
+              "When you need sharper text on UI tutorials or fast-moving 1080p footage, keep **Bitrate Mode** on **Auto (CRF 24)** or choose **3–5 Mbps** at 1080p—or drop resolution to **720p at 2 Mbps** so every pixel gets more data budget instead of starving a full 1080p frame.",
             ],
           },
         ],

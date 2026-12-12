@@ -6,6 +6,7 @@ import BackButton from "@/components/BackButton";
 import SharedDropzone from "@/components/ui/SharedDropzone";
 import ToolSeoContent from "@/components/ToolSeoContent";
 import RelatedToolsStrip from "@/components/RelatedToolsStrip";
+import { ToolBreadcrumb, ToolFaqSection } from "@/components/ToolSchemaSection";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { PDFDocument } from "pdf-lib";
 import {
@@ -23,6 +24,8 @@ import {
   AlertCircle,
   AlertTriangle,
   ShieldCheck,
+  BookOpen,
+  ArrowRight,
   Sparkles,
   Plus,
 } from "lucide-react";
@@ -86,6 +89,29 @@ async function rasterizeImageToPngBytes(
 
   return new Uint8Array(await blob.arrayBuffer());
 }
+
+const MERGE_IMAGES_FAQS = [
+  {
+    question: "How do I combine multiple images into one JPG or PDF for free?",
+    answer:
+      "Drag and drop your JPG, PNG, or WebP photos into the upload box above, arrange them in the exact order you want using Move Up, Move Down, or drag handles, and click Merge into JPG for one continuous vertical image or Merge into PDF for a multi-page PDF document.",
+  },
+  {
+    question: "Are my ID card photos or screenshots uploaded to any server?",
+    answer:
+      "No. Everything runs 100% locally in your browser using HTML5 Canvas (for stitched JPGs) and pdf-lib (for multi-page PDFs). Zero bytes leave your phone or computer.",
+  },
+  {
+    question: "Can I mix JPG, PNG, and WebP images in the same merge?",
+    answer:
+      "Yes. You can combine JPG, PNG, and WebP files together in one queue. When exporting to a single JPG, transparent PNG areas receive a clean white background automatically; when exporting to PDF, each photo sits cleanly on its own page.",
+  },
+  {
+    question: "Is there a limit on how many images I can combine?",
+    answer:
+      "There are no artificial file limits or watermarks. Because merging happens in your browser memory, keeping individual photos under 5 MB helps ensure fast, smooth performance on both mobile phones and laptops.",
+  },
+];
 
 export default function MergeImagesPage() {
   const [imageItems, setImageItems] = useState<ImageQueueItem[]>([]);
@@ -479,8 +505,12 @@ export default function MergeImagesPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BackButton />
+          <ToolBreadcrumb
+            toolName="Combine Images into One (JPG or PDF)"
+            toolPath="/tools/merge-images"
+          />
         </div>
 
         {/* Top Tool Header */}
@@ -491,7 +521,7 @@ export default function MergeImagesPage() {
               Image &amp; PDF Studio • HTML5 Canvas + pdf-lib
             </span>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-1">
-              Merge Images to JPG or PDF
+              Combine Multiple Images into One - JPG or PDF
             </h1>
             <p className="text-xs md:text-sm text-slate-400 mt-1 max-w-2xl">
               Combine multiple JPG, PNG, or WebP images into a single vertical JPG or a multi-page PDF document 100% locally inside your browser—free and private.
@@ -883,6 +913,30 @@ export default function MergeImagesPage() {
             "Free unlimited merging with no signup, no watermarks, and custom output filenames.",
           ]}
         />
+        {/* Cross-link to Companion Blog Guide */}
+        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <BookOpen className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-white">
+                Combining front &amp; back ID photos or long chat screenshots?
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Learn when to pick stitched JPG vs. multi-page PDF and how to stay under strict portal size limits.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/blog/how-to-merge-multiple-images-into-one-jpg-or-pdf-free-private"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold transition shrink-0"
+          >
+            <span>Read the full guide</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {/* Visible FAQs + FAQPage JSON-LD */}
+        <ToolFaqSection faqs={MERGE_IMAGES_FAQS} />
       </div>
     </div>
   );

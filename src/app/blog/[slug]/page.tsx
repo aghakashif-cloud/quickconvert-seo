@@ -69,7 +69,7 @@ export async function generateMetadata({
 
   if (!post) {
     return {
-      title: "Article Not Found | QuickConvertSEO",
+      title: "Article Not Found | QuickConvert & SEO Tools",
     };
   }
 
@@ -90,7 +90,7 @@ export async function generateMetadata({
       title: metaTitle,
       description: metaDescription,
       url: canonicalUrl,
-      siteName: "QuickConvertSEO",
+      siteName: "QuickConvert & SEO Tools",
       type: "article",
       images: [
         {

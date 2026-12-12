@@ -397,7 +397,7 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     slug: "compress-video",
     title: "Free Video Compressor Online - Shrink MP4 | QuickConvert",
     metaDescription:
-      "Compress MP4, MOV, and WebM videos online for free without losing quality or adding watermarks. Shrink large clips under 25MB locally in your browser with zero uploads.",
+      "Compress MP4, MOV, and WebM videos online for free with minimal quality loss and no watermarks. Shrink large clips locally in your browser with zero uploads.",
     h1: "Compress Video Online for Free",
     subtitle:
       "Shrink oversized 4K and 1080p MP4, MOV, or WebM videos for Gmail, Discord, WhatsApp, and web uploads—100% offline in your browser.",
@@ -406,7 +406,7 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Shrink large 4K and 1080p MP4 videos to fit email, WhatsApp, and Discord size limits. Balance resolution and bitrate for smooth, clear playback.",
     defaultOutputFormat: "mp4",
     defaultCompressMode: true,
-    howToHeading: "How to Compress a Video Without Losing Quality",
+    howToHeading: "How to Compress a Video With Minimal Quality Loss",
     howToSteps: [
       {
         title: "Drop Your Video File",
@@ -427,7 +427,7 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     content: [
       "Modern smartphones, action cameras, and OBS screen recorders shoot crisp 4K and 60fps 1080p video—meaning even a 30-second clip can easily balloon past 100MB to 300MB. The moment you try to share that recording via Gmail (25MB attachment limit), Outlook (20MB cap), WhatsApp (16MB inline video limit), Discord free tier (10MB cap), or Slack, you hit a brick wall. Turning to traditional online video compression websites usually feels even worse: uploading a 250MB clip on standard home Wi-Fi takes 10 to 15 minutes before compression even begins, only for the site to return a blurry video with a giant corner watermark unless you pay for a monthly subscription.",
       "QuickConvert flips that entire experience upside down by running FFmpeg WebAssembly directly inside your own web browser. Because compression runs locally on your own computer or phone, there is zero upload delay—processing starts immediately the second you click Convert. Just as importantly, your private family videos, screen recordings showing internal dashboards, client review drafts, and unreleased YouTube edits never leave your device, guaranteeing 100% end-to-end privacy.",
-      "The secret to compressing video without turning it into a blocky, pixelated mess is pairing the right resolution with the right bitrate. When you drop a video on this page, MP4 (H.264 Universal) is automatically pre-selected and Advanced Compression Settings open right away. Downscaling a massive 4K phone clip to clean 1080p or 720p at a balanced 2 Mbps H.264 bitrate routinely shrinks file weight by 70% to 90% while keeping faces, colors, and on-screen UI text razor-sharp on phones and laptops.",
+      "The secret to compressing video with minimal quality loss is pairing the right resolution with the right bitrate. When you drop a video on this page, MP4 (H.264 Universal) is automatically pre-selected with Balanced preset and Auto CRF rate control. In our test, a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps. Fine detail gets softer at low bitrates, so use 720p or a higher bitrate for the best quality.",
       "You can also combine compression with precision trimming right inside the same panel. Cutting 10 seconds of dead air off the beginning and end of a 40-second recording frees up 25% more file-size budget for the actual footage you care about—making it effortless to slip a crisp video comfortably beneath Gmail's 25MB limit or Discord's 10MB cap without paying for Nitro or cloud storage links.",
       "With zero watermarks, zero account walls, zero file-count paywalls, and full support for MP4, MOV, WebM, MKV, and AVI inputs, QuickConvert is the fastest, safest way to compress videos online completely free.",
       "For best results on longer 2-to-5-minute recordings, close extra heavy browser tabs while FFmpeg WebAssembly encodes your clip so your computer's CPU finishes quickly. Use 720p at 2 Mbps when targeting WhatsApp's 16MB or Gmail's 25MB limit, and choose 480p when squeezing longer clips under Discord's strict 10MB cap—giving you smooth motion and crisp dialogue without paying for monthly compression subscriptions.",
@@ -450,16 +450,16 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       },
     ],
     blogGuideUrl: "/blog/how-to-compress-video-files-for-free-without-losing-quality",
-    blogGuideTitle: "How to Compress Video Files for Free Without Losing Quality",
+    blogGuideTitle: "How to Compress Video Files for Free With Minimal Quality Loss",
     relatedSlugs: ["mov-to-mp4", "mp4-to-mp3", "video-to-gif"],
   },
 
   "mov-to-mp4": {
     slug: "mov-to-mp4",
-    title: "Free MOV to MP4 Converter Online (iPhone & Mac Video) | QuickConvert",
+    title: "MOV to MP4 Converter Free (iPhone & QuickTime)",
     metaDescription:
       "Convert Apple QuickTime MOV videos to universal MP4 online for free. Fast 100% private client-side MOV to MP4 conversion with FFmpeg WASM and zero uploads.",
-    h1: "Convert MOV to MP4 for Free",
+    h1: "Convert MOV to MP4 Free",
     subtitle:
       "Turn iPhone, iPad, and Mac QuickTime (.mov) videos into universal H.264 MP4 files that play smoothly on Windows, Android, and every social platform.",
     badgeLabel: "Video Conversion • Pre-selected to MP4",

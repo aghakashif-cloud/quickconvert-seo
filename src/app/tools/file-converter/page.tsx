@@ -12,7 +12,7 @@ const VIDEO_COMPRESSOR_FAQS = [
   {
     question: "How much can I compress a video?",
     answer:
-      "On typical 4K smartphone clips and OBS screen recordings, downscaling to crisp 1080p or 720p H.264 MP4 at 1.5–3.0 Mbps routinely shrinks file sizes by 70% to 93%. For example, a 240 MB 4K iPhone recording can drop under 15 MB—easily passing Gmail's 25 MB limit, Outlook's 20 MB cap, and WhatsApp's 16 MB sharing limit.",
+      "In our test, a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps. Fine detail gets softer at low bitrates, so use 720p or a higher bitrate for the best quality.",
   },
   {
     question: "Will compressing ruin the quality?",
@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: "Free File Converter & Video Compressor - MP4, MP3 & PDF (No Upload)",
     description:
-      "Convert and compress MP4, MOV, WebM, MP3, JPG, WebP, and PDF files locally in your browser without losing quality. 100% private, free, and watermark-free.",
+      "Convert and compress MP4, MOV, WebM, MP3, JPG, WebP, and PDF files locally in your browser with minimal quality loss. 100% private, free, and watermark-free.",
     path: "/",
   });
 }
@@ -85,29 +85,26 @@ export default function FileConverterPage() {
             }}
           />
 
-          {/* Deep 400+ Word SEO Guide: How to Compress Video Without Losing Quality */}
+          {/* Deep 400+ Word SEO Guide: How to Compress Video With Minimal Quality Loss */}
           <section className="mt-8 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6">
             <div className="space-y-3">
               <h2 className="text-xl md:text-2xl font-extrabold text-white tracking-tight">
-                How to Compress Video Without Losing Quality
+                How to Compress Video With Minimal Quality Loss
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
                 Modern smartphones and desktop screen recorders capture stunning 4K footage—but they also write massive{" "}
                 <strong className="text-white">35 to 60 Mbps</strong> raw bitrates that turn a simple one-minute video into a bloated{" "}
                 <strong className="text-white">250 MB to 400 MB</strong> file. The moment you try to attach that recording in Gmail (25 MB limit), Outlook (20 MB limit), Discord (10 MB free limit), or WhatsApp, uploads either bounce outright or get aggressively crushed into blurry blocks. Understanding{" "}
                 <strong className="text-white">
-                  how to compress video without losing quality
+                  how to compress video with minimal quality loss
                 </strong>{" "}
-                lets you shrink giant MP4, MOV, WebM, and MKV files by up to 90% while keeping faces, colors, and on-screen text razor sharp.
+                lets you shrink giant MP4, MOV, WebM, and MKV files substantially while keeping faces, colors, and on-screen text clear.
               </p>
               <p className="text-sm text-slate-300 leading-relaxed">
                 Instead of uploading confidential recordings to slow cloud queues that stamp logos onto your footage, QuickConvert runs real{" "}
-                <strong className="text-white">FFmpeg WebAssembly</strong> strictly inside your web browser. The secret to clean, blur-free compression is balancing{" "}
+                <strong className="text-white">FFmpeg WebAssembly</strong> strictly inside your web browser. The secret to clean compression is balancing{" "}
                 <strong className="text-white">resolution</strong> and{" "}
-                <strong className="text-white">bitrate</strong> together: downscaling an oversized 4K recording to crisp{" "}
-                <strong className="text-white">1080p Full HD</strong> or{" "}
-                <strong className="text-white">720p HD</strong> at a steady{" "}
-                <strong className="text-white">1.5 to 3.5 Mbps H.264 MP4</strong> bitrate eliminates invisible redundant pixel data while keeping every frame sharp on laptops and mobile screens. Based on calculated file sizes, downscaling a 240 MB 4K phone clip to 1080p at 2.2 Mbps yields an estimated 14.8 MB (93% smaller) while preserving crisp visual detail.
+                <strong className="text-white">bitrate</strong> together. In our test, a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps. Fine detail gets softer at low bitrates, so use 720p or a higher bitrate for the best quality.
               </p>
               <p className="text-sm text-slate-300 leading-relaxed">
                 You can also trim dead intro or outro seconds directly inside the{" "}
