@@ -3086,12 +3086,17 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         subSections: [
           {
-            subheading: "Measured Local Test: 417.6 MB 1080p Video → 70.4 MB at 2 Mbps",
+            subheading: "Balancing Resolution and Bitrate for Sharp Playback",
             paragraphs: [
-              "In our test inside our browser-based [Free Video Compressor](/convert/compress-video), a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps. Fine detail gets softer at low bitrates, so use 720p or a higher bitrate for the best quality.",
-              "When you need sharper text on UI tutorials or fast-moving 1080p footage, keep **Bitrate Mode** on **Auto (CRF 24)** or choose **3–5 Mbps** at 1080p—or drop resolution to **720p at 2 Mbps** so every pixel gets more data budget instead of starving a full 1080p frame.",
+              "When you need sharper text on UI tutorials or fast-moving 1080p footage inside our browser-based [Free Video Compressor](/convert/compress-video), keep **Bitrate Mode** on **Auto (CRF 24)** or choose **3–5 Mbps** at 1080p—or drop resolution to **720p at 2 Mbps** so every pixel gets more data budget instead of starving a full 1080p frame.",
             ],
           },
+        ],
+      },
+      {
+        heading: "Can You Compress a Video Without Losing Quality?",
+        paragraphs: [
+          "Some loss is unavoidable, but at the right settings it is hard to notice. In our test a 4:49 minute 1080p video went from 417.6 MB to 70.4 MB at 2 Mbps, and detail got softer.",
         ],
       },
       {
@@ -3109,13 +3114,13 @@ export const BLOG_POSTS: BlogPost[] = [
           {
             subheading: "Gmail (25MB) & Outlook (20MB) Email Attachments",
             paragraphs: [
-              "Because email MIME encoding adds roughly 15%–20% overhead, always target a finished MP4 **under 18 MB** so both Gmail and Outlook deliver without forcing a Google Drive link. For 20–35 second demos, export **1080p at ~3.5 Mbps**; for 60–120 second videos, drop to **720p at 1.5–2.0 Mbps** with 128 kbps AAC audio.",
+              "Email attachments are base64 encoded, which increases file size by about one-third. This means a 25 MB email limit actually allows a file of around 18 MB. For 20–35 second demos, export **1080p at ~3.5 Mbps**; for 60–120 second videos, drop to **720p at 1.5–2.0 Mbps** with 128 kbps AAC audio.",
             ],
           },
           {
             subheading: "WhatsApp, Discord & Website Hero Videos (MP4 vs. WebM)",
             paragraphs: [
-              "Sending a raw phone video directly from your gallery lets WhatsApp aggressively re-crush it into blurry shadows. Pre-compressing locally to **1080p at 3 Mbps** (or **720p at 1.5–2 Mbps**) and sending the MP4 **as a Document** inside WhatsApp/Telegram delivers your exact crisp bytes untouched (also see our dedicated [WhatsApp & Discord limits walkthrough](/blog/how-to-compress-video-files-for-whatsapp-and-discord-without-losing-quality)). For silent looping website hero banners, choosing **WebM** instead of MP4 shaves off an extra 15%–20% to speed up Core Web Vitals.",
+              "Sending a raw phone video directly from your gallery lets WhatsApp aggressively re-crush it into blurry shadows. Pre-compressing locally to **1080p at 3 Mbps** (or **720p at 1.5–2 Mbps**) and sending the MP4 **as a Document** inside WhatsApp/Telegram delivers your exact crisp bytes untouched (also see our dedicated [WhatsApp & Discord limits walkthrough](/blog/how-to-compress-video-files-for-whatsapp-and-discord-without-losing-quality)). For silent looping website hero banners, **WebM is often noticeably smaller** than MP4, which helps speed up Core Web Vitals.",
             ],
           },
         ],
@@ -3161,6 +3166,11 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
     faqs: [
+      {
+        question: "Can You Compress a Video Without Losing Quality?",
+        answer:
+          "Some loss is unavoidable, but at the right settings it is hard to notice. Pairing Auto CRF 24 or 720p at 2–3 Mbps keeps motion and text clear while substantially reducing file size.",
+      },
       {
         question: "How do I compress a 100MB or 300MB video under 25MB for Gmail without making it blurry?",
         answer:

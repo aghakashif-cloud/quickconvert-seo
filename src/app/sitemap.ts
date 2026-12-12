@@ -7,6 +7,7 @@ import { CONVERT_PAGE_SLUGS } from "@/lib/convertPagesData";
  * Never use dynamic `new Date()` (which falsely tells Google every URL changed today).
  */
 const HOMEPAGE_LAST_MOD = new Date("2026-12-09T00:00:00Z");
+const HUB_PAGES_LAST_MOD = new Date("2026-12-12T00:00:00Z");
 const CONVERT_PAGES_LAST_MOD = new Date("2026-12-09T00:00:00Z");
 const STATIC_LEGAL_PAGES_LAST_MOD = new Date("2026-11-20T00:00:00Z");
 const BLOG_FALLBACK_DATE = new Date("2026-11-17T00:00:00Z");
@@ -81,6 +82,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: HOMEPAGE_LAST_MOD,
       changeFrequency: "weekly",
       priority: 1.0,
+    },
+    {
+      url: `${baseUrl}/convert`,
+      lastModified: HUB_PAGES_LAST_MOD,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/tools`,
+      lastModified: HUB_PAGES_LAST_MOD,
+      changeFrequency: "weekly",
+      priority: 0.95,
     },
     {
       url: `${baseUrl}/tools/youtube-ai-studio`,

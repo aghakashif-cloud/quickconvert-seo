@@ -54,7 +54,7 @@ export async function generateMetadata({
       title: pageData.title,
       description: pageData.metaDescription,
       url: canonicalUrl,
-      siteName: "QuickConvert",
+      siteName: "QuickConvert & SEO Tools",
       type: "website",
       images: [
         {
@@ -112,7 +112,7 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
         "@type": "ListItem",
         position: 2,
         name: "Convert",
-        item: `${siteUrl}/`,
+        item: `${siteUrl}/convert`,
       },
       {
         "@type": "ListItem",
@@ -152,7 +152,7 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
                   Home
                 </Link>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-                <Link href="/" className="hover:text-indigo-300 transition">
+                <Link href="/convert" className="hover:text-indigo-300 transition">
                   Convert
                 </Link>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
@@ -276,7 +276,7 @@ export default async function ConvertLandingPage({ params }: ConvertPageProps) {
                   id="convert-about-heading"
                   className="text-xl sm:text-2xl font-bold text-white tracking-tight"
                 >
-                  Why Use QuickConvert to {pageData.h1}?
+                  Why Use QuickConvert to {pageData.h1}
                 </h2>
               </div>
               <p className="text-sm sm:text-base text-slate-200 font-medium leading-relaxed">

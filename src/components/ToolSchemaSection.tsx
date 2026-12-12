@@ -31,7 +31,7 @@ export function ToolBreadcrumb({
         "@type": "ListItem",
         position: 2,
         name: "Tools",
-        item: `${SITE_URL}/`,
+        item: `${SITE_URL}/tools`,
       },
       {
         "@type": "ListItem",
@@ -56,7 +56,7 @@ export function ToolBreadcrumb({
           Home
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <Link href="/" className="hover:text-indigo-300 transition">
+        <Link href="/tools" className="hover:text-indigo-300 transition">
           Tools
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />

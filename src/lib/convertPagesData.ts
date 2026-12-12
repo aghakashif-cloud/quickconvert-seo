@@ -594,9 +594,9 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
           "Drag and drop any MP4, MOV, WebM, MKV, or AVI file into the converter above. Your clip stays locally in your browser.",
       },
       {
-        title: "Trim Start/End & Pick Resolution",
+        title: "Set Start Time, Duration & Width",
         detail:
-          "GIF is pre-selected automatically. Open Advanced Options to set Start and End times (3–6 seconds works best) and choose your target width.",
+          "GIF is pre-selected automatically. Set Start Time and Duration (3–6 seconds works best, up to 15 seconds max) along with FPS and width.",
       },
       {
         title: "Convert & Download GIF",
@@ -615,20 +615,19 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
       "Animated GIFs remain the most effortless way to share short visual moments across Discord servers, Slack channels, GitHub pull requests, email newsletters, product documentation, and social media threads. Unlike MP4 videos—which require recipients to click play, load a media player, or deal with unexpected audio—an animated GIF plays immediately inline and loops seamlessly on every phone, desktop browser, and chat app in the world.",
       "Creating a high-quality GIF from an MP4 or screen recording online, however, is usually a frustrating experience. Most free video-to-GIF websites force you to upload your entire video file to remote servers, wait in slow processing queues, accept ugly muddy color banding, and download a GIF stamped with a giant brand logo in the corner unless you upgrade to a paid plan. If you are turning an internal software bug demo, private work tutorial, or family clip into a looping GIF, uploading raw footage to third-party servers is also an unnecessary privacy risk.",
       "QuickConvert delivers clean, watermark-free video to GIF conversion 100% privately inside your own web browser. Powered by on-demand FFmpeg WebAssembly, our converter automatically pre-selects GIF when you drop an MP4, MOV, WebM, MKV, or AVI file into the workspace above. Your browser decodes the clip and encodes the animated GIF right inside local memory—so zero bytes of your video ever touch an external server, and conversion begins the instant you click Convert.",
-      "To get the crispest, smallest looping GIF that slides effortlessly beneath Discord's 10MB limit and loads fast inside blog posts or Notion docs, use the built-in Advanced Options panel before converting. Enter exact Start Time and End Time timestamps to isolate the tightest 3-to-6-second highlight from a longer video, and pick a web-friendly resolution (such as 480p or 720p) so motion stays smooth without bloated file sizes.",
-      "Whether you are building reaction GIFs from YouTube edits, showcasing UI interactions inside a GitHub README, or creating punchy silent teasers for email marketing, QuickConvert lets you convert video to GIF online completely free—no watermarks, no account registration, no file limits, and 100% local browser privacy.",
-      "Keep one golden rule in mind when crafting shareable GIFs: shorter loops almost always look sharper and load dramatically faster than 20-second clips. Trimming your video down to the punchiest 3 to 6 seconds at 480p or 720p produces a clean, fluid animated GIF that stays well below Discord's 10MB cap, embeds cleanly inside Notion or Slack, and loops smoothly across both mobile and desktop screens.",
+      "To get the crispest, smallest looping GIF that slides effortlessly beneath Discord's 10MB limit and loads fast inside blog posts or Notion docs, use the built-in GIF settings panel before converting. Enter exact Start Time and Duration values to isolate the tightest 3-to-6-second highlight from a longer video, and pick a web-friendly width (such as 480px) so motion stays smooth without bloated file sizes.",
+      "Whether you are building reaction GIFs from YouTube edits, showcasing UI interactions inside a GitHub README, or creating punchy silent teasers for email marketing, QuickConvert lets you convert video to GIF online completely free—no watermarks, no account registration, no file limits, and 100% local browser privacy. Keep one golden rule in mind when crafting shareable GIFs: shorter loops almost always look sharper and load dramatically faster than long clips, so trimming your video down to the punchiest 3 to 6 seconds at 480px width produces a clean, fluid animated GIF that stays well below Discord's 10MB cap, embeds cleanly inside Notion or Slack, and loops smoothly across both mobile and desktop screens.",
     ],
     faqs: [
       {
         question: "What is the maximum video length for a GIF?",
         answer:
-          "There is no strict artificial duration cap because conversion runs locally in your browser, though keeping GIFs between 3 and 10 seconds produces the best balance of smooth motion and manageable file size. For longer videos, use Trim Start and Trim End in Advanced Options to capture just the highlight.",
+          "The tool supports GIF clips up to 15 seconds long, though 3–6 seconds is best for smooth motion and manageable file size. For longer videos, use Start Time and Duration in the GIF settings to capture just the highlight.",
       },
       {
         question: "How do I reduce the file size of my GIF?",
         answer:
-          "Open Advanced Options before converting, trim the clip down to 3–6 seconds, and select a smaller resolution such as 480p. Reducing duration and pixel width dramatically cuts GIF weight so it fits cleanly under Discord's 10 MB upload limit.",
+          "Set Start Time and Duration down to 3–6 seconds, lower the output width to 480px, and keep frame rate around 10–12 FPS. Reducing duration, FPS, and pixel width dramatically cuts GIF weight so it fits cleanly under Discord's 10 MB upload limit.",
       },
       {
         question: "Do converted GIFs loop automatically?",
