@@ -1,7 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@distube/ytdl-core", "jsdom", "bgutils-js", "msedge-tts"],
+  serverExternalPackages: [
+    "@distube/ytdl-core",
+    "meriyah",
+    "jsdom",
+    "bgutils-js",
+    "msedge-tts",
+  ],
+  outputFileTracingIncludes: {
+    "/api/extract-audio": [
+      "./node_modules/@distube/ytdl-core/**/*",
+      "./node_modules/meriyah/**/*",
+    ],
+  },
   async redirects() {
     return [
       {

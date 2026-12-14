@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@distube/ytdl-core": "^5.2.1",
+    "@distube/ytdl-core": "^5.2.3",
     "@ffmpeg/core": "^0.12.6",
     "@ffmpeg/ffmpeg": "^0.12.10",
     "@ffmpeg/util": "^0.12.1",

@@ -614,6 +614,7 @@ export async function POST(request: NextRequest) {
     );
   } catch (err: unknown) {
     clearDeadline();
+    console.error("[/api/extract-audio] Extraction error:", err);
 
     if (abortController.signal.aborted) {
       return NextResponse.json(
@@ -625,27 +626,50 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const rawMessage =
+      err instanceof Error ? err.message : String(err ?? "");
+
+    const isRestrictedOrForbidden =
+      (err instanceof YtdlError &&
+        [
+          "PRIVATE",
+          "UNAVAILABLE",
+          "AGE_RESTRICTED",
+          "LOGIN_REQUIRED",
+          "GEO_BLOCKED",
+          "BOT_CHECK",
+          "HTTP_403",
+        ].includes(String(err.code))) ||
+      /\b403\b|forbidden|private|restricted|sign in|age[- ]restricted|unavailable/i.test(
+        rawMessage
+      );
+
+    if (isRestrictedOrForbidden) {
+      return NextResponse.json(
+        {
+          error:
+            "Video is private or restricted. Please try a different video.",
+        },
+        { status: 400 }
+      );
+    }
+
     if (err instanceof YtdlError) {
       return NextResponse.json(
         {
           error:
-            err.message ||
-            "YouTube blocked or could not resolve this video stream. Try another public link or upload the file directly.",
+            "Video is private or restricted, or YouTube blocked audio extraction for this link. Please try a different video or download and upload the file directly.",
         },
-        { status: 422 }
+        { status: 400 }
       );
     }
 
-    const message =
-      err instanceof Error
-        ? err.message
-        : "Failed to extract audio from the provided link.";
-
     return NextResponse.json(
       {
-        error: `${message} If the video is private, age-restricted, or region-locked, please download and upload it directly.`,
+        error:
+          "Failed to extract audio from this link. The video may be private or restricted—please try a different video or upload the file directly.",
       },
-      { status: 500 }
+      { status: 400 }
     );
   }
 }

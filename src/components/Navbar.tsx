@@ -52,64 +52,92 @@ interface NavDropdownItem {
 
 interface NavCategory {
   title: string;
+  twoColumn?: boolean;
+  footerLink?: { label: string; href: string };
   items: NavDropdownItem[];
 }
 
 const NAV_CATEGORIES: NavCategory[] = [
   {
     title: "Convert",
+    twoColumn: true,
+    footerLink: { label: "All Converters", href: "/convert" },
     items: [
       {
         label: "Universal File Converter",
-        description: "MP4, WebM, MOV, MP3, PNG, JPG, WebP, PDF & DOCX locally",
+        description: "MP4, MP3, PNG, PDF & DOCX locally",
         href: "/",
         icon: <FileVideo className="w-4 h-4 text-indigo-400" />,
       },
       {
         label: "Audio Converter",
-        description: "Convert MP4 to MP3, WAV, OGG, M4A & FLAC audio locally",
+        description: "MP4 to MP3, WAV, OGG & FLAC",
         href: "/convert/mp4-to-mp3",
         icon: <FileAudio className="w-4 h-4 text-amber-400" />,
       },
       {
+        label: "MOV to MP4",
+        description: "iPhone & QuickTime MOV to MP4",
+        href: "/convert/mov-to-mp4",
+        icon: <FileVideo className="w-4 h-4 text-cyan-400" />,
+      },
+      {
+        label: "Video to GIF Converter",
+        description: "MP4, MOV & WebM to looping GIF",
+        href: "/convert/video-to-gif",
+        icon: <Film className="w-4 h-4 text-purple-400" />,
+      },
+      {
         label: "Image Converter",
-        description: "HEIC, WebP, PNG, JPG, AVIF, BMP & Image to PDF",
+        description: "HEIC to JPG & batch photo formats",
         href: "/convert/heic-to-jpg",
         icon: <FileImage className="w-4 h-4 text-emerald-400" />,
       },
       {
+        label: "PNG to WebP",
+        description: "Lightweight WebP with transparency",
+        href: "/convert/png-to-webp",
+        icon: <FileImage className="w-4 h-4 text-cyan-400" />,
+      },
+      {
+        label: "WebP to JPG",
+        description: "Convert WebP photos to standard JPG",
+        href: "/convert/webp-to-jpg",
+        icon: <FileImage className="w-4 h-4 text-indigo-400" />,
+      },
+      {
         label: "Compress Image",
-        description: "Reduce JPG, PNG & WebP image file size locally with zero uploads",
+        description: "Shrink JPG, PNG & WebP locally",
         href: "/convert/compress-image",
         icon: <Minimize2 className="w-4 h-4 text-emerald-400" />,
       },
       {
         label: "Document Converter",
-        description: "PDF to DOCX/Word, DOCX to PDF, PNG/JPG & TXT locally",
+        description: "Convert PDF files to editable DOCX",
         href: "/convert/pdf-to-docx",
         icon: <FileText className="w-4 h-4 text-cyan-400" />,
       },
       {
-        label: "Video to GIF Converter",
-        description: "Convert MP4, MOV & WebM clips into animated GIFs",
-        href: "/convert/video-to-gif",
-        icon: <Film className="w-4 h-4 text-purple-400" />,
+        label: "DOCX to PDF",
+        description: "Turn Word documents into clean PDF",
+        href: "/convert/docx-to-pdf",
+        icon: <FileText className="w-4 h-4 text-rose-400" />,
       },
       {
         label: "PDF to Audiobook",
-        description: "Listen to any PDF aloud locally with browser Text-to-Speech",
+        description: "Listen to any PDF with browser TTS",
         href: "/tools/pdf-to-audiobook",
         icon: <Headphones className="w-4 h-4 text-cyan-400" />,
       },
       {
         label: "Merge PDF",
-        description: "Combine & reorder multiple PDF files locally with zero uploads",
+        description: "Combine & reorder multiple PDFs",
         href: "/tools/merge-pdf",
         icon: <Files className="w-4 h-4 text-rose-400" />,
       },
       {
         label: "Merge Images",
-        description: "Combine JPG, PNG & WebP photos into one long JPG or PDF",
+        description: "Combine photos into one JPG or PDF",
         href: "/tools/merge-images",
         icon: <Images className="w-4 h-4 text-emerald-400" />,
       },
@@ -200,6 +228,12 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Shrink 4K & 1080p MP4/MOV clips under 25MB with zero uploads",
         href: "/convert/compress-video",
         icon: <Minimize2 className="w-4 h-4 text-amber-400" />,
+      },
+      {
+        label: "MOV to MP4",
+        description: "Convert iPhone & QuickTime MOV videos to universal MP4 locally",
+        href: "/convert/mov-to-mp4",
+        icon: <FileVideo className="w-4 h-4 text-cyan-400" />,
       },
     ],
   },
@@ -355,27 +389,50 @@ export default function Navbar() {
               </button>
 
               {/* Dropdown Panel */}
-              <div className="invisible opacity-0 translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 ease-out absolute left-0 top-full pt-2 w-72 z-50">
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl shadow-black/60 p-2 space-y-1">
-                  {category.items.map((item) => (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/90 transition group/item"
-                    >
-                      <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 group-hover/item:border-indigo-500/40 transition shrink-0 mt-0.5">
-                        {item.icon}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-100 group-hover/item:text-indigo-300 transition flex items-center gap-1">
-                          <span>{item.label}</span>
+              <div
+                className={`invisible opacity-0 translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 ease-out absolute left-0 top-full pt-2 z-50 ${
+                  category.twoColumn ? "w-[540px]" : "w-72"
+                }`}
+              >
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl shadow-black/60 p-2">
+                  <div
+                    className={
+                      category.twoColumn
+                        ? "grid grid-cols-2 gap-1"
+                        : "space-y-1"
+                    }
+                  >
+                    {category.items.map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        className="flex items-start gap-2.5 p-2 rounded-xl hover:bg-slate-800/90 transition group/item"
+                      >
+                        <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 group-hover/item:border-indigo-500/40 transition shrink-0 mt-0.5">
+                          {item.icon}
                         </div>
-                        <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
-                          {item.description}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-100 group-hover/item:text-indigo-300 transition flex items-center gap-1">
+                            <span className="truncate">{item.label}</span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 leading-snug mt-0.5 line-clamp-1">
+                            {item.description}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+
+                  {category.footerLink && (
+                    <div className="mt-2 pt-2 border-t border-slate-800/90 px-2 pb-1">
+                      <Link
+                        href={category.footerLink.href}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-600/15 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-xs font-bold transition"
+                      >
+                        <span>{category.footerLink.label} →</span>
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -528,6 +585,17 @@ export default function Navbar() {
                             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           </Link>
                         ))}
+                        {category.footerLink && (
+                          <div className="pt-2 mt-1 border-t border-slate-800/70">
+                            <Link
+                              href={category.footerLink.href}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-600/15 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-xs font-bold transition"
+                            >
+                              <span>{category.footerLink.label} →</span>
+                            </Link>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

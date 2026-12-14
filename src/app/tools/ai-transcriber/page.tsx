@@ -1112,7 +1112,7 @@ export default function AudioTranscriberPage() {
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs md:text-sm text-amber-200">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                Transcribing from links is limited to shorter videos (under 10 minutes) due to server limits. For longer files, please download and upload them directly.
+                Transcribing from links is limited to shorter videos (under 10 minutes) due to server processing limits. For longer files, please download and upload them directly.
               </span>
             </div>
 

@@ -27,6 +27,7 @@ export interface ConvertPageData {
   disclaimerNote?: string;
   blogGuideUrl: string;
   blogGuideTitle: string;
+  blogGuideCtaLabel?: string;
   relatedSlugs: string[];
 }
 
@@ -511,6 +512,7 @@ export const CONVERT_PAGES_DATA: Record<string, ConvertPageData> = {
     ],
     blogGuideUrl: "/blog/how-to-compress-video-files-for-free-without-losing-quality",
     blogGuideTitle: "How to Convert & Compress iPhone MOV Videos to MP4 Locally",
+    blogGuideCtaLabel: "Read our video compression guide",
     relatedSlugs: ["compress-video", "mp4-to-mp3", "video-to-gif"],
   },
 
