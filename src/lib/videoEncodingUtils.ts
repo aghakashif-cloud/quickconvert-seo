@@ -337,6 +337,7 @@ export function buildVideoFFmpegOutputArgs(options: {
 
 export function getOutputFileExtension(targetFormat: string): string {
   if (targetFormat === "mp4-baseline") return "mp4";
+  if (targetFormat === "m4a-copy") return "m4a";
   return targetFormat;
 }
 

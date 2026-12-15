@@ -40,7 +40,21 @@ import {
   buildVideoFFmpegOutputArgs,
   getOutputFileExtension,
   containsFFmpegAbortText,
+  parseTimecodeToSeconds,
 } from "@/lib/videoEncodingUtils";
+import {
+  type Mp3QualityProfile,
+  LARGE_AUDIO_EXTRACT_SIZE_BYTES,
+  LONG_AUDIO_GUARD_WARNING,
+  FORCE_TRIM_REQUIRED_ERROR,
+  isFastAudioCopyFormat,
+  requiresLongAudioGuard,
+  isLargeFileMissingTrimEnd,
+  buildMp3ChunkPlan,
+  buildChunkedMp3FFmpegArgs,
+  buildFastAudioCopyFFmpegArgs,
+  shouldUseChunkedMp3,
+} from "@/lib/audioExtractionUtils";
 import {
   Upload,
   FileVideo,
@@ -142,6 +156,7 @@ interface AdvancedSettings {
   bitrateMode: VideoBitrateMode;
   manualVideoBitrate: string;
   bitrate: "auto" | "128k" | "192k" | "320k" | "2M";
+  mp3Profile: Mp3QualityProfile;
   trimStart: string; // e.g., "00:00:00" or seconds
   trimEnd: string;   // e.g., "00:00:10" or seconds
   // Animated GIF options
@@ -194,6 +209,11 @@ const FORMAT_OPTIONS: Record<
     { label: "AVI (Audio Video Interleave)", value: "avi", mime: "video/x-msvideo" },
     { label: "MKV (Matroska)", value: "mkv", mime: "video/x-matroska" },
     { label: "MP3 (Extract Audio)", value: "mp3", mime: "audio/mpeg" },
+    {
+      label: "M4A (Audio Extract - Fast Copy)",
+      value: "m4a-copy",
+      mime: "audio/mp4",
+    },
     { label: "WAV (Extract Lossless Audio)", value: "wav", mime: "audio/wav" },
   ],
   audio: [
@@ -368,6 +388,20 @@ function formatBytes(bytes?: number): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
+function formatDurationShort(seconds?: number): string | null {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
+    return null;
+  }
+  const total = Math.round(seconds);
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
 // Helper to build a valid uncompressed 24/32-bit BMP file buffer from ImageData
 function encodeBMPFromCanvas(canvas: HTMLCanvasElement): Blob {
   const width = canvas.width;
@@ -473,9 +507,15 @@ export default function FileConverter({
   const ffmpegRef = useRef<FFmpegInstance | null>(null);
   const loadPromiseRef = useRef<Promise<FFmpegInstance> | null>(null);
   const activeItemIdRef = useRef<string | null>(null);
+  const chunkProgressRangeRef = useRef<{ base: number; span: number } | null>(null);
   const ffmpegAbortedInLogRef = useRef<boolean>(false);
   const recentFfmpegLogsRef = useRef<string[]>([]);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queueRef = useRef<QueueItem[]>([]);
+
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
 
   const showEngineToast = useCallback((message: string) => {
     setEngineToast(message);
@@ -493,6 +533,11 @@ export default function FileConverter({
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
+      queueRef.current.forEach((item) => {
+        if (item.outputUrl) {
+          URL.revokeObjectURL(item.outputUrl);
+        }
+      });
     };
   }, []);
 
@@ -540,7 +585,17 @@ export default function FileConverter({
         ffmpeg.on("progress", ({ progress }) => {
           const currentId = activeItemIdRef.current;
           if (currentId) {
-            const pct = Math.min(98, Math.max(8, Math.round(progress * 100)));
+            const clamped = Math.min(1, Math.max(0, progress));
+            const chunkRange = chunkProgressRangeRef.current;
+            const pct = chunkRange
+              ? Math.min(
+                  98,
+                  Math.max(
+                    8,
+                    Math.round(chunkRange.base + clamped * chunkRange.span)
+                  )
+                )
+              : Math.min(98, Math.max(8, Math.round(clamped * 100)));
             setQueue((prev) =>
               prev.map((item) =>
                 item.id === currentId ? { ...item, progress: pct } : item
@@ -631,7 +686,9 @@ export default function FileConverter({
             ? getDefaultQualityPresetForSize(file.size)
             : { preset: "balanced" as VideoQualityPreset, autoFastApplied: false };
         const videoMeta =
-          category === "video" ? await extractVideoMetadata(file) : undefined;
+          category === "video" || category === "audio"
+            ? await extractVideoMetadata(file)
+            : undefined;
 
         newItems.push({
           id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -651,6 +708,7 @@ export default function FileConverter({
             bitrateMode: "auto",
             manualVideoBitrate: "2M",
             bitrate: defaultCompressMode ? "2M" : "auto",
+            mp3Profile: "speech",
             trimStart: "",
             trimEnd: "",
             gifWidth: clampGifWidth(defaultGifWidth),
@@ -903,16 +961,232 @@ export default function FileConverter({
     };
   };
 
-  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with WORKERFS, Resolution, Bitrate, Trim & GIF Palette)
+  // 2A. CHUNKED MP3 EXTRACTION (5-minute segments with terminate/reload between chunks & zero full-buffer readFile)
+  const convertChunkedMp3WithFFmpeg = async (
+    item: QueueItem,
+    startSec: number,
+    endSec: number
+  ): Promise<{ url: string; size: number; outputName: string }> => {
+    const WASM_SAFE_MEMORY_LIMIT = WASM_SAFE_MEMORY_LIMIT_BYTES; // 2 GB
+    const mountDir = "/input";
+    const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
+    const inputExt = item.file.name.split(".").pop()?.toLowerCase() || "dat";
+    const fallbackInputName = `in_${safeId}.${inputExt}`;
+
+    const chunks = buildMp3ChunkPlan(startSec, endSec);
+    if (chunks.length === 0) {
+      throw new Error(
+        "Invalid trim range. Please ensure Trim End is greater than Trim Start."
+      );
+    }
+
+    const mp3ChunkBlobs: Blob[] = [];
+    const profileLabel =
+      item.advanced.mp3Profile === "music"
+        ? "Stereo 44.1kHz 128k"
+        : "Speech Mono 16kHz 64k";
+
+    try {
+      for (let i = 0; i < chunks.length; i++) {
+        const seg = chunks[i];
+        const basePct = Math.round(10 + (i / chunks.length) * 85);
+        const spanPct = Math.max(1, Math.round(85 / chunks.length));
+        chunkProgressRangeRef.current = { base: basePct, span: spanPct };
+
+        setItemProgress(
+          item.id,
+          basePct,
+          `Encoding MP3 chunk ${i + 1} of ${chunks.length} (${profileLabel})...`
+        );
+
+        ffmpegAbortedInLogRef.current = false;
+        recentFfmpegLogsRef.current = [];
+        const ffmpeg = await ensureFFmpegLoaded(i > 0);
+        activeItemIdRef.current = item.id;
+
+        const chunkOut = `chunk_${safeId}_${i}.mp3`;
+        let inputPath = "";
+        let mountedWorkerFS = false;
+
+        // Clean any leftover /input mount
+        try {
+          await ffmpeg.unmount(mountDir);
+        } catch {
+          // ignore
+        }
+        try {
+          await ffmpeg.deleteDir(mountDir);
+        } catch {
+          // ignore
+        }
+
+        try {
+          await ffmpeg.createDir(mountDir);
+          await ffmpeg.mount(
+            "WORKERFS" as FFFSType,
+            { files: [item.file] },
+            mountDir
+          );
+          inputPath = `${mountDir}/${item.file.name}`;
+          mountedWorkerFS = true;
+        } catch {
+          try {
+            await ffmpeg.deleteDir(mountDir);
+          } catch {
+            // ignore
+          }
+          if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
+            throw new Error(LARGE_FILE_ERROR_MSG);
+          }
+          const { fetchFile } = await import("@ffmpeg/util");
+          await ffmpeg.writeFile(fallbackInputName, await fetchFile(item.file));
+          inputPath = fallbackInputName;
+        }
+
+        try {
+          const args = buildChunkedMp3FFmpegArgs({
+            inputPath,
+            outputFileName: chunkOut,
+            startSec: seg.startSec,
+            durationSec: seg.durationSec,
+            profile: item.advanced.mp3Profile,
+          });
+
+          const exitCode = await ffmpeg.exec(args);
+          if (ffmpegAbortedInLogRef.current) {
+            console.error(
+              "[FFmpeg WASM Memory Abort during chunked MP3 exec]",
+              recentFfmpegLogsRef.current
+            );
+            throw new FFmpegAbortedError();
+          }
+          if (exitCode !== 0) {
+            throw new Error(
+              `FFmpeg failed on MP3 segment ${i + 1}/${chunks.length} (exit code ${exitCode}). Try M4A (Audio Extract - Fast Copy) for near-zero memory extraction.`
+            );
+          }
+
+          // Read ONLY this small 5-minute MP3 chunk and store it as an independent Blob
+          const chunkData = await ffmpeg.readFile(chunkOut);
+          if (ffmpegAbortedInLogRef.current) {
+            throw new FFmpegAbortedError();
+          }
+          const chunkBytes =
+            chunkData instanceof Uint8Array
+              ? chunkData
+              : new TextEncoder().encode(String(chunkData));
+          mp3ChunkBlobs.push(
+            new Blob([chunkBytes.slice().buffer], { type: "audio/mpeg" })
+          );
+
+          try {
+            await ffmpeg.deleteFile(chunkOut);
+          } catch {
+            // ignore
+          }
+        } finally {
+          activeItemIdRef.current = null;
+          if (mountedWorkerFS) {
+            try {
+              await ffmpeg.unmount(mountDir);
+            } catch {
+              // ignore
+            }
+            try {
+              await ffmpeg.deleteDir(mountDir);
+            } catch {
+              // ignore
+            }
+          } else if (inputPath) {
+            try {
+              await ffmpeg.deleteFile(inputPath);
+            } catch {
+              // ignore
+            }
+          }
+
+          // Terminate FFmpeg after EVERY chunk to release WebAssembly RAM completely
+          ffmpegRef.current = null;
+          loadPromiseRef.current = null;
+          setFfmpegLoaded(false);
+          try {
+            await ffmpeg.terminate();
+          } catch {
+            // ignore terminate errors
+          }
+        }
+      }
+
+      // Merge small chunk Blobs directly without creating a single full ArrayBuffer in RAM
+      setItemProgress(
+        item.id,
+        96,
+        `Merging ${mp3ChunkBlobs.length} MP3 segment${mp3ChunkBlobs.length === 1 ? "" : "s"}...`
+      );
+      const mergedBlob = new Blob(mp3ChunkBlobs, { type: "audio/mpeg" });
+      const baseName = item.file.name.replace(/\.[^/.]+$/, "");
+      const outputName = `${baseName}-converted.mp3`;
+
+      // Reload a fresh clean FFmpeg worker in the background for the next job
+      void ensureFFmpegLoaded(true).catch(() => {
+        // user can retry on next job
+      });
+
+      return {
+        url: URL.createObjectURL(mergedBlob),
+        size: mergedBlob.size,
+        outputName,
+      };
+    } catch (err) {
+      console.error(err);
+      const isWasmMemoryErr =
+        err instanceof FFmpegAbortedError ||
+        ffmpegAbortedInLogRef.current ||
+        isFFmpegCrashError(err) ||
+        containsFFmpegAbortText(String(err));
+      if (isWasmMemoryErr) {
+        throw new FFmpegAbortedError();
+      }
+      throw err;
+    } finally {
+      activeItemIdRef.current = null;
+      chunkProgressRangeRef.current = null;
+    }
+  };
+
+  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with WORKERFS, Resolution, Bitrate, Trim, Fast Audio Copy & Chunked MP3)
   const convertMediaWithFFmpeg = async (
     item: QueueItem
   ): Promise<{ url: string; size: number; outputName: string }> => {
+    const startSec = parseTimecodeToSeconds(item.advanced.trimStart.trim()) ?? 0;
+    const rawTrimEnd = item.advanced.trimEnd.trim();
+    const parsedTrimEnd =
+      rawTrimEnd && !/^end of file$/i.test(rawTrimEnd)
+        ? parseTimecodeToSeconds(rawTrimEnd)
+        : null;
+    const effectiveEndSec = parsedTrimEnd ?? item.videoMeta?.duration ?? null;
+
+    // Use sequential chunked MP3 conversion (5-min chunks + terminate/reload) for long/large MP3 jobs
+    if (
+      shouldUseChunkedMp3({
+        targetFormat: item.targetFormat,
+        fileSizeBytes: item.file.size,
+        startSec,
+        endSec: effectiveEndSec,
+        sourceDuration: item.videoMeta?.duration,
+      }) &&
+      effectiveEndSec !== null
+    ) {
+      return await convertChunkedMp3WithFFmpeg(item, startSec, effectiveEndSec);
+    }
+
     const WASM_SAFE_MEMORY_LIMIT = WASM_SAFE_MEMORY_LIMIT_BYTES; // 2 GB
     const mountDir = "/input";
 
     setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
     ffmpegAbortedInLogRef.current = false;
     recentFfmpegLogsRef.current = [];
+    chunkProgressRangeRef.current = null;
     const ffmpeg = await ensureFFmpegLoaded();
     activeItemIdRef.current = item.id;
 
@@ -980,6 +1254,7 @@ export default function FileConverter({
     }
 
     const isGifOutput = item.targetFormat === "gif";
+    const isFastCopyOutput = isFastAudioCopyFormat(item.targetFormat);
     let terminatedOnError = false;
 
     try {
@@ -989,7 +1264,15 @@ export default function FileConverter({
 
       let args: string[] = [];
 
-      if (isGifOutput) {
+      if (isFastCopyOutput) {
+        // Near-zero RAM audio stream copy (-vn -c:a copy) for full 2.7GB+ files
+        args = buildFastAudioCopyFFmpegArgs({
+          inputPath,
+          outputFileName,
+          trimStart: item.advanced.trimStart,
+          trimEnd: item.advanced.trimEnd,
+        });
+      } else if (isGifOutput) {
         const safeDuration = clampGifDuration(item.advanced.gifDuration);
         const safeWidth = clampGifWidth(item.advanced.gifWidth);
         const safeFps = clampGifFps(item.advanced.gifFps);
@@ -1019,7 +1302,10 @@ export default function FileConverter({
         args.push("-i", inputPath);
 
         // Optional Trim End (non-GIF formats)
-        if (item.advanced.trimEnd.trim()) {
+        if (
+          item.advanced.trimEnd.trim() &&
+          !/^end of file$/i.test(item.advanced.trimEnd.trim())
+        ) {
           args.push("-to", item.advanced.trimEnd.trim());
         }
 
@@ -1027,6 +1313,16 @@ export default function FileConverter({
           args.push("-vn");
           if (item.targetFormat === "mp3") {
             args.push("-acodec", "libmp3lame");
+            if (item.advanced.mp3Profile === "music") {
+              args.push("-ac", "2", "-ar", "44100", "-b:a", "128k");
+            } else if (
+              item.advanced.bitrate !== "auto" &&
+              ["128k", "192k", "320k"].includes(item.advanced.bitrate)
+            ) {
+              args.push("-b:a", item.advanced.bitrate);
+            } else {
+              args.push("-ac", "1", "-ar", "16000", "-b:a", "64k");
+            }
           } else if (item.targetFormat === "wav") {
             args.push("-acodec", "pcm_s16le");
           } else if (item.targetFormat === "ogg") {
@@ -1038,6 +1334,7 @@ export default function FileConverter({
           }
 
           if (
+            item.targetFormat !== "mp3" &&
             item.advanced.bitrate !== "auto" &&
             ["128k", "192k", "320k"].includes(item.advanced.bitrate)
           ) {
@@ -1063,7 +1360,9 @@ export default function FileConverter({
       setItemProgress(
         item.id,
         30,
-        `Transcoding to .${outputExt.toUpperCase()}...`
+        isFastCopyOutput
+          ? "Fast-copying audio stream to .M4A (no re-encoding)..."
+          : `Transcoding to .${outputExt.toUpperCase()}...`
       );
       const exitCode = await ffmpeg.exec(args);
       if (ffmpegAbortedInLogRef.current) {
@@ -1075,13 +1374,15 @@ export default function FileConverter({
       }
       if (exitCode !== 0) {
         const exitErr = new Error(
-          `FFmpeg conversion failed (exit code ${exitCode}). Please check the input file or try different settings.`
+          isFastCopyOutput
+            ? "Fast Audio Copy failed because this video's audio codec is not directly compatible with M4A containers. Try setting a 5–10 minute Trim End and converting to MP3 instead."
+            : `FFmpeg conversion failed (exit code ${exitCode}). Please check the input file or try different settings.`
         );
         console.error(exitErr, {
           args,
           recentLogs: recentFfmpegLogsRef.current,
         });
-        if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
+        if (!isFastCopyOutput && item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
           throw new Error(LARGE_FILE_ERROR_MSG);
         }
         throw exitErr;
@@ -1641,6 +1942,46 @@ export default function FileConverter({
     const target = queue.find((q) => q.id === id);
     if (!target || target.status === "converting") return;
 
+    // Duration & >300MB trim guard for media conversions (M4A Fast Copy & GIF stay unblocked)
+    if (
+      (target.category === "video" || target.category === "audio") &&
+      isLargeFileMissingTrimEnd({
+        fileSizeBytes: target.file.size,
+        durationSeconds: target.videoMeta?.duration,
+        targetFormat: target.targetFormat,
+        trimStart: target.advanced.trimStart,
+        trimEnd: target.advanced.trimEnd,
+      })
+    ) {
+      const guardMessage = requiresLongAudioGuard({
+        fileSizeBytes: target.file.size,
+        durationSeconds: target.videoMeta?.duration,
+        targetFormat: target.targetFormat,
+      })
+        ? LONG_AUDIO_GUARD_WARNING
+        : FORCE_TRIM_REQUIRED_ERROR;
+
+      setQueue((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status: "error",
+                progress: 0,
+                statusMessage: undefined,
+                errorMessage: guardMessage,
+              }
+            : item
+        )
+      );
+      return;
+    }
+
+    // Revoke any previous output blob URL before starting a fresh conversion
+    if (target.outputUrl) {
+      URL.revokeObjectURL(target.outputUrl);
+    }
+
     setQueue((prev) =>
       prev.map((item) =>
         item.id === id
@@ -1648,6 +1989,7 @@ export default function FileConverter({
               ...item,
               status: "converting",
               progress: 12,
+              outputUrl: undefined,
               statusMessage: "Starting local conversion...",
               errorMessage: undefined,
             }
@@ -1688,10 +2030,11 @@ export default function FileConverter({
         )
       );
 
-      // Reclaim WebAssembly heap memory after processing large files (> 500 MB)
+      // Reclaim WebAssembly heap memory after processing large files (> 300 MB / 500 MB)
       if (
         (target.category === "video" || target.category === "audio") &&
-        target.file.size > LARGE_FILE_CLEANUP_THRESHOLD_BYTES
+        (target.file.size > LARGE_AUDIO_EXTRACT_SIZE_BYTES ||
+          target.file.size > LARGE_FILE_CLEANUP_THRESHOLD_BYTES)
       ) {
         void restartFFmpegEngine(
           "Clearing WebAssembly memory after large file conversion..."
@@ -1783,18 +2126,20 @@ export default function FileConverter({
 
   const updateFormat = (id: string, targetFormat: string) => {
     setQueue((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              targetFormat,
-              status: "idle",
-              progress: 0,
-              outputUrl: undefined,
-              statusMessage: undefined,
-            }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+        return {
+          ...item,
+          targetFormat,
+          status: "idle",
+          progress: 0,
+          outputUrl: undefined,
+          outputSize: undefined,
+          statusMessage: undefined,
+          errorMessage: undefined,
+        };
+      })
     );
   };
 
@@ -1812,17 +2157,19 @@ export default function FileConverter({
     value: AdvancedSettings[K]
   ) => {
     setQueue((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              advanced: { ...item.advanced, [key]: value },
-              status: "idle",
-              progress: 0,
-              outputUrl: undefined,
-            }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+        return {
+          ...item,
+          advanced: { ...item.advanced, [key]: value },
+          status: "idle",
+          progress: 0,
+          outputUrl: undefined,
+          outputSize: undefined,
+          errorMessage: undefined,
+        };
+      })
     );
   };
 
@@ -2242,6 +2589,27 @@ export default function FileConverter({
                 ["mp4", "mp4-baseline", "webm", "avi", "mkv"].includes(
                   item.targetFormat
                 );
+              const isVideoToAudioExtraction =
+                item.category === "video" &&
+                ["mp3", "m4a-copy", "wav"].includes(item.targetFormat);
+              const isFastAudioCopy = isFastAudioCopyFormat(item.targetFormat);
+              const showLongAudioGuard =
+                (item.category === "video" || item.category === "audio") &&
+                requiresLongAudioGuard({
+                  fileSizeBytes: item.file.size,
+                  durationSeconds: item.videoMeta?.duration,
+                  targetFormat: item.targetFormat,
+                });
+              const isBlockedByTrimGuard =
+                (item.category === "video" || item.category === "audio") &&
+                isLargeFileMissingTrimEnd({
+                  fileSizeBytes: item.file.size,
+                  durationSeconds: item.videoMeta?.duration,
+                  targetFormat: item.targetFormat,
+                  trimStart: item.advanced.trimStart,
+                  trimEnd: item.advanced.trimEnd,
+                });
+              const durationLabel = formatDurationShort(item.videoMeta?.duration);
               const outputExtLabel = getOutputFileExtension(
                 item.targetFormat
               ).toUpperCase();
@@ -2307,7 +2675,8 @@ export default function FileConverter({
                 item.category === "image" ||
                 (item.category === "video" &&
                   !isGifConversion &&
-                  !isVideoToVideoConversion) ||
+                  !isVideoToVideoConversion &&
+                  !isVideoToAudioExtraction) ||
                 item.category === "audio" ||
                 (item.category === "pdf" &&
                   (item.targetFormat === "png" || item.targetFormat === "jpg"));
@@ -2342,6 +2711,14 @@ export default function FileConverter({
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mt-1">
                           <span>{formatBytes(item.file.size)}</span>
+                          {durationLabel && (
+                            <>
+                              <span>•</span>
+                              <span className="font-mono text-[11px] text-slate-300">
+                                {durationLabel}
+                              </span>
+                            </>
+                          )}
                           <span>•</span>
                           <span className="font-mono text-[11px] text-slate-400">
                             {item.detectedMime}
@@ -2416,10 +2793,18 @@ export default function FileConverter({
                           type="button"
                           disabled={
                             item.status === "converting" ||
-                            item.category === "unknown"
+                            item.category === "unknown" ||
+                            isBlockedByTrimGuard
+                          }
+                          title={
+                            isBlockedByTrimGuard
+                              ? showLongAudioGuard
+                                ? LONG_AUDIO_GUARD_WARNING
+                                : FORCE_TRIM_REQUIRED_ERROR
+                              : undefined
                           }
                           onClick={() => convertItem(item.id)}
-                          className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition"
+                          className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition"
                         >
                           {item.status === "converting" ? (
                             <>
@@ -2738,6 +3123,244 @@ export default function FileConverter({
                           <span>{LOW_BITRATE_WARNING}</span>
                         </div>
                       )}
+
+                      {isBlockedByTrimGuard && (
+                        <div
+                          role="alert"
+                          className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-3 space-y-2.5 text-xs text-amber-200"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                            <span>{FORCE_TRIM_REQUIRED_ERROR}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 pl-6">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateAdvanced(item.id, "trimEnd", "00:05:00")
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
+                            >
+                              Set Trim End: 5 min (00:05:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateAdvanced(item.id, "trimEnd", "00:10:00")
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
+                            >
+                              Set Trim End: 10 min (00:10:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateFormat(item.id, "m4a-copy")}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 font-semibold transition"
+                            >
+                              Use Fast Audio Copy (M4A)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Dedicated Audio Extraction Settings (Fast M4A Copy & Chunked MP3 Guard) */}
+                  {isVideoToAudioExtraction && (
+                    <div className="bg-slate-950/90 border border-slate-800/90 rounded-xl p-4 space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                          <Sliders className="w-3.5 h-3.5" />
+                          <span>
+                            {isFastAudioCopy
+                              ? "Fast Audio Copy Settings (M4A Stream Copy)"
+                              : "Audio Extraction Settings"}
+                          </span>
+                        </div>
+                        {isFastAudioCopy ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300">
+                            Near-Zero RAM • Full File Supported (2.7GB+)
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-200">
+                            {item.targetFormat === "mp3"
+                              ? "5-Min Chunked MP3 Engine"
+                              : "Lossless WAV Extraction"}
+                          </span>
+                        )}
+                      </div>
+
+                      {isFastAudioCopy && (
+                        <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-xs text-emerald-200">
+                          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>
+                            Uses direct stream copy (<code className="font-mono">-vn -c:a copy</code>) with no re-encoding and near-zero RAM. Ideal for full-length multi-gigabyte MP4 files.
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {item.targetFormat === "mp3" && (
+                          <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                            <label
+                              htmlFor={`mp3-profile-${item.id}`}
+                              className="block text-xs text-slate-300 mb-1"
+                            >
+                              MP3 Memory Profile
+                            </label>
+                            <select
+                              id={`mp3-profile-${item.id}`}
+                              aria-label={`MP3 quality profile for ${item.file.name}`}
+                              disabled={item.status === "converting"}
+                              value={item.advanced.mp3Profile}
+                              onChange={(e) =>
+                                updateAdvanced(
+                                  item.id,
+                                  "mp3Profile",
+                                  e.target.value as Mp3QualityProfile
+                                )
+                              }
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                            >
+                              <option value="speech">
+                                Speech — Low RAM (Mono, 16kHz, 64k)
+                              </option>
+                              <option value="music">
+                                Music — Stereo (44.1kHz, 128k)
+                              </option>
+                            </select>
+                          </div>
+                        )}
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                          <label
+                            htmlFor={`audio-trim-start-${item.id}`}
+                            className="block text-xs text-slate-300 mb-1"
+                          >
+                            Trim Start (HH:MM:SS)
+                          </label>
+                          <input
+                            id={`audio-trim-start-${item.id}`}
+                            type="text"
+                            aria-label={`Trim start time for ${item.file.name}`}
+                            placeholder="00:00:00"
+                            disabled={item.status === "converting"}
+                            value={item.advanced.trimStart}
+                            onChange={(e) =>
+                              updateAdvanced(item.id, "trimStart", e.target.value)
+                            }
+                            className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-100"
+                          />
+                        </div>
+
+                        <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
+                          <label
+                            htmlFor={`audio-trim-end-${item.id}`}
+                            className="block text-xs text-slate-300 mb-1"
+                          >
+                            Trim End {showLongAudioGuard ? "(Required for MP3)" : "(Optional)"}
+                          </label>
+                          <input
+                            id={`audio-trim-end-${item.id}`}
+                            type="text"
+                            aria-label={`Trim end time for ${item.file.name}`}
+                            placeholder={
+                              showLongAudioGuard ? "e.g. 00:05:00 or 00:10:00" : "End of file"
+                            }
+                            disabled={item.status === "converting"}
+                            value={item.advanced.trimEnd}
+                            onChange={(e) =>
+                              updateAdvanced(item.id, "trimEnd", e.target.value)
+                            }
+                            className={`w-full bg-slate-950 border rounded px-2.5 py-1.5 text-xs text-slate-100 ${
+                              isBlockedByTrimGuard
+                                ? "border-amber-500/70 focus:ring-amber-500"
+                                : "border-slate-700"
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      {showLongAudioGuard && (
+                        <div
+                          role="alert"
+                          className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-3 space-y-2.5 text-xs text-amber-200"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                            <span>{LONG_AUDIO_GUARD_WARNING}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 pl-6">
+                            <button
+                              type="button"
+                              onClick={() => updateFormat(item.id, "m4a-copy")}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition"
+                            >
+                              Switch to Fast Audio Copy (M4A)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateAdvanced(item.id, "trimEnd", "00:05:00")
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
+                            >
+                              Set 5 min (00:05:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateAdvanced(item.id, "trimEnd", "00:10:00")
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
+                            >
+                              Set 10 min (00:10:00)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {showLongAudioGuard && !isBlockedByTrimGuard && item.targetFormat === "mp3" && (
+                        <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-xl px-3.5 py-2 flex items-start gap-2 text-xs text-indigo-200">
+                          <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                          <span>
+                            Chunked MP3 mode active: converts sequentially in 5-minute segments, restarting FFmpeg between chunks to keep browser memory low.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Audio-File Guard Banner (>300MB or >15 min standalone audio) */}
+                  {item.category === "audio" && isBlockedByTrimGuard && (
+                    <div
+                      role="alert"
+                      className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-3 space-y-2.5 text-xs text-amber-200"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <span>{LONG_AUDIO_GUARD_WARNING}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pl-6">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateAdvanced(item.id, "trimEnd", "00:05:00")
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
+                        >
+                          Set Trim End: 5 min (00:05:00)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateAdvanced(item.id, "trimEnd", "00:10:00")
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
+                        >
+                          Set Trim End: 10 min (00:10:00)
+                        </button>
+                      </div>
                     </div>
                   )}
 
