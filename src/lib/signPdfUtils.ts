@@ -101,3 +101,144 @@ export function buildSignedPdfFilename(originalName: string): string {
     .trim();
   return `${base || "document"}-signed.pdf`;
 }
+
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Adaptive pixel filter for photographed paper signatures.
+ * Removes white, off-white, and grey shadowed paper backgrounds while keeping
+ * dark ink (and blue/red pen ink) sharp with smooth anti-aliased edges.
+ * Preserves images that already have transparent backgrounds.
+ */
+export function removePaperBackgroundFromImageData(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  const pixelCount = width * height;
+  if (pixelCount <= 0 || data.length < pixelCount * 4) return;
+
+  // 1. Check if image is already transparent (e.g., an exported PNG signature)
+  let transparentPixels = 0;
+  const lumHistogram = new Uint32Array(256);
+
+  for (let i = 0; i < pixelCount; i++) {
+    const idx = i * 4;
+    const a = data[idx + 3];
+    if (a < 25) {
+      transparentPixels++;
+      continue;
+    }
+    const r = data[idx];
+    const g = data[idx + 1];
+    const b = data[idx + 2];
+    const lum = Math.min(255, Math.round(0.299 * r + 0.587 * g + 0.114 * b));
+    lumHistogram[lum]++;
+  }
+
+  // If >15% of pixels are already transparent, keep existing alpha untouched
+  if (transparentPixels / pixelCount > 0.15) {
+    return;
+  }
+
+  // 2. Estimate paper background luminance using the 80th percentile of opaque pixels
+  // (robust against shadows, warm lighting, and thick dark signatures)
+  const opaqueCount = Math.max(1, pixelCount - transparentPixels);
+  const targetRank = Math.floor(opaqueCount * 0.8);
+  let cumulative = 0;
+  let paperLum = 235;
+  for (let l = 0; l < 256; l++) {
+    cumulative += lumHistogram[l];
+    if (cumulative >= targetRank) {
+      paperLum = l;
+      break;
+    }
+  }
+
+  // Clamp paper luminance to realistic paper range (handles dim grey photos ~135 up to bright white 255)
+  const effectivePaperLum = Math.max(135, Math.min(255, paperLum));
+  // Neutral pixels brighter than bgCutoff become completely transparent
+  const bgCutoff = Math.max(115, effectivePaperLum - 32);
+  // Pixels darker than inkFullCutoff remain 100% opaque ink
+  const inkFullCutoff = Math.max(60, bgCutoff - 55);
+  const featherSpan = Math.max(1, bgCutoff - inkFullCutoff);
+
+  for (let i = 0; i < pixelCount; i++) {
+    const idx = i * 4;
+    const origAlpha = data[idx + 3];
+    if (origAlpha === 0) continue;
+
+    const r = data[idx];
+    const g = data[idx + 1];
+    const b = data[idx + 2];
+
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const maxCh = Math.max(r, g, b);
+    const minCh = Math.min(r, g, b);
+    const chroma = maxCh - minCh;
+
+    // Colored pen ink (e.g., royal blue or red pen) has high chroma even if medium brightness
+    const effectiveLum = chroma > 38 ? lum - chroma * 0.65 : lum;
+
+    if (effectiveLum >= bgCutoff) {
+      // Paper background -> fully transparent
+      data[idx + 3] = 0;
+    } else if (effectiveLum <= inkFullCutoff) {
+      // Dark ink -> fully opaque, with subtle contrast boost against paper tint
+      data[idx + 3] = origAlpha;
+      const darkenFactor = 0.88;
+      data[idx] = Math.max(0, Math.round(r * darkenFactor));
+      data[idx + 1] = Math.max(0, Math.round(g * darkenFactor));
+      data[idx + 2] = Math.max(0, Math.round(b * darkenFactor));
+    } else {
+      // Anti-aliased ink edge -> smooth alpha feathering
+      const inkStrength = (bgCutoff - effectiveLum) / featherSpan;
+      const smoothAlpha = Math.round(origAlpha * Math.pow(inkStrength, 0.85));
+      data[idx + 3] = Math.min(255, Math.max(0, smoothAlpha));
+    }
+  }
+}
+
+/**
+ * Finds the tight non-transparent bounding box around a signature with optional padding.
+ */
+export function findTrimmedBounds(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  pad = 10,
+  alphaThreshold = 16
+): BoundingBox | null {
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const alpha = data[(y * width + x) * 4 + 3];
+      if (alpha >= alphaThreshold) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) {
+    return null;
+  }
+
+  const cropX = Math.max(0, minX - pad);
+  const cropY = Math.max(0, minY - pad);
+  const cropW = Math.min(width - cropX, maxX - minX + 1 + pad * 2);
+  const cropH = Math.min(height - cropY, maxY - minY + 1 + pad * 2);
+
+  return { x: cropX, y: cropY, width: cropW, height: cropH };
+}

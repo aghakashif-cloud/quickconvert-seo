@@ -17,6 +17,8 @@ import {
   convertUiRectToPdfRect,
   clampUiSignatureRect,
   buildSignedPdfFilename,
+  removePaperBackgroundFromImageData,
+  findTrimmedBounds,
 } from "@/lib/signPdfUtils";
 import {
   PenTool,
@@ -146,64 +148,41 @@ function exportTrimmedCanvasToPng(
 
   const { width, height } = sourceCanvas;
   const imgData = ctx.getImageData(0, 0, width, height).data;
-
-  let minX = width;
-  let minY = height;
-  let maxX = 0;
-  let maxY = 0;
-  let hasPixels = false;
-
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const alpha = imgData[(y * width + x) * 4 + 3];
-      if (alpha > 10) {
-        hasPixels = true;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-
-  if (!hasPixels) return null;
-
-  const pad = 12;
-  const cropX = Math.max(0, minX - pad);
-  const cropY = Math.max(0, minY - pad);
-  const cropW = Math.min(width - cropX, maxX - minX + 1 + pad * 2);
-  const cropH = Math.min(height - cropY, maxY - minY + 1 + pad * 2);
+  const bounds = findTrimmedBounds(imgData, width, height, 10, 16);
+  if (!bounds) return null;
 
   const outCanvas = document.createElement("canvas");
-  outCanvas.width = cropW;
-  outCanvas.height = cropH;
+  outCanvas.width = bounds.width;
+  outCanvas.height = bounds.height;
   const outCtx = outCanvas.getContext("2d");
   if (!outCtx) return null;
 
   outCtx.drawImage(
     sourceCanvas,
-    cropX,
-    cropY,
-    cropW,
-    cropH,
+    bounds.x,
+    bounds.y,
+    bounds.width,
+    bounds.height,
     0,
     0,
-    cropW,
-    cropH
+    bounds.width,
+    bounds.height
   );
 
   return {
     dataUrl: outCanvas.toDataURL("image/png"),
-    aspectRatio: Math.max(0.4, cropW / Math.max(1, cropH)),
+    aspectRatio: Math.max(0.4, bounds.width / Math.max(1, bounds.height)),
   };
 }
 
 /**
- * Converts an uploaded PNG/JPG/WebP signature image into a clean PNG (optionally stripping near-white paper pixels).
+ * Automatically processes an uploaded signature image/photo on an HTML5 canvas:
+ * removes white/off-white/grey paper backgrounds (keeping dark & colored ink crisp
+ * with smooth anti-aliased edges) and trims empty whitespace into a clean cut-out PNG.
  */
 async function processUploadedSignatureImage(
   file: File,
-  removeWhiteBg: boolean
+  removePaperBg: boolean
 ): Promise<{ dataUrl: string; aspectRatio: number }> {
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -214,7 +193,7 @@ async function processUploadedSignatureImage(
       el.src = objectUrl;
     });
 
-    const maxDim = 900;
+    const maxDim = 1200;
     const scale = Math.min(
       1,
       maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1)
@@ -225,23 +204,14 @@ async function processUploadedSignatureImage(
     const canvas = document.createElement("canvas");
     canvas.width = targetW;
     canvas.height = targetH;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("Canvas context unavailable.");
 
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    if (removeWhiteBg) {
+    if (removePaperBg) {
       const imageData = ctx.getImageData(0, 0, targetW, targetH);
-      const d = imageData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i];
-        const g = d[i + 1];
-        const b = d[i + 2];
-        // Treat very bright near-white pixels as transparent paper background
-        if (r > 232 && g > 232 && b > 232) {
-          d[i + 3] = 0;
-        }
-      }
+      removePaperBackgroundFromImageData(imageData.data, targetW, targetH);
       ctx.putImageData(imageData, 0, 0);
     }
 
@@ -593,9 +563,12 @@ export default function SignPdfPage() {
   // Step 2B: Uploaded Signature Image Handler
   const handleSignatureImageUpload = async (
     file: File,
-    stripWhite: boolean
+    stripWhite: boolean,
+    replaceExisting = false
   ) => {
     setErrorMessage(null);
+    const prevUploadDataUrl =
+      activeSignature?.source === "upload" ? activeSignature.dataUrl : null;
     try {
       const processed = await processUploadedSignatureImage(file, stripWhite);
       const asset: ActiveSignatureAsset = {
@@ -605,7 +578,20 @@ export default function SignPdfPage() {
       };
       setUploadedSigFile(file);
       setActiveSignature(asset);
-      if (pdfFile) {
+      if (replaceExisting && prevUploadDataUrl) {
+        clearSignedOutput();
+        setPlacedSignatures((prev) =>
+          prev.map((sig) =>
+            sig.dataUrl === prevUploadDataUrl
+              ? {
+                  ...sig,
+                  dataUrl: asset.dataUrl,
+                  aspectRatio: asset.aspectRatio,
+                }
+              : sig
+          )
+        );
+      } else if (pdfFile) {
         placeSignatureOnPage(asset, currentPage);
       }
     } catch (err: unknown) {
@@ -1176,7 +1162,7 @@ export default function SignPdfPage() {
                         Upload Signature Image (PNG, JPG, or WebP)
                       </label>
                       <p className="text-xs text-slate-400">
-                        Transparent PNG works best, or check &quot;Remove white background&quot; for photographed paper signatures.
+                        Automatically removes white/grey paper backgrounds, preserves dark or blue ink, and trims empty whitespace into a clean transparent cut-out.
                       </p>
                     </div>
                     <input
@@ -1204,14 +1190,15 @@ export default function SignPdfPage() {
                         if (uploadedSigFile) {
                           void handleSignatureImageUpload(
                             uploadedSigFile,
-                            next
+                            next,
+                            true
                           );
                         }
                       }}
                       className="rounded accent-indigo-500"
                     />
                     <span>
-                      Remove white background automatically (recommended for scanned/paper signatures)
+                      Auto-remove white/grey paper background &amp; trim whitespace (recommended for paper signature photos)
                     </span>
                   </label>
                 </div>
