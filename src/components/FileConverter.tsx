@@ -8,10 +8,8 @@ import type { FFmpeg as FFmpegInstance, FFFSType } from "@ffmpeg/ffmpeg";
 import {
   GIF_DEFAULTS,
   LARGE_FILE_CLEANUP_THRESHOLD_BYTES,
-  WASM_SAFE_MEMORY_LIMIT_BYTES,
   GIF_PRE_CONVERSION_WARNING,
   GIF_POST_CONVERSION_HINT,
-  LARGE_FILE_ERROR_MSG,
   clampGifWidth,
   clampGifFps,
   clampGifDuration,
@@ -45,15 +43,27 @@ import {
 import {
   type Mp3QualityProfile,
   LARGE_AUDIO_EXTRACT_SIZE_BYTES,
+  MAX_FFMPEG_LOG_LINES,
   LONG_AUDIO_GUARD_WARNING,
+  OVER_1GB_M4A_RECOMMENDATION,
   FORCE_TRIM_REQUIRED_ERROR,
   isFastAudioCopyFormat,
+  isOver1GBFile,
+  shouldDefaultToFastAudioCopy,
   requiresLongAudioGuard,
   isLargeFileMissingTrimEnd,
   buildMp3ChunkPlan,
+  buildAudioExtractStep1Args,
   buildChunkedMp3FFmpegArgs,
+  buildConcatListContent,
+  buildConcatMp3FFmpegArgs,
   buildFastAudioCopyFFmpegArgs,
   shouldUseChunkedMp3,
+  parseDurationFromFFmpegLogs,
+  verifyMediaOutputBytes,
+  isExplicitOomError,
+  extractFFmpegErrorSummary,
+  formatFFmpegErrorDetails,
 } from "@/lib/audioExtractionUtils";
 import {
   Upload,
@@ -89,10 +99,24 @@ type FileCategory =
   | "document"
   | "unknown";
 
-class FFmpegAbortedError extends Error {
-  constructor() {
-    super(FFMPEG_MEMORY_RESTART_MESSAGE);
-    this.name = "FFmpegAbortedError";
+class FFmpegDiagnosticError extends Error {
+  summary: string;
+  details: string;
+  isOom: boolean;
+  needsRestart: boolean;
+
+  constructor(params: {
+    summary: string;
+    details: string;
+    isOom: boolean;
+    needsRestart: boolean;
+  }) {
+    super(params.summary);
+    this.name = "FFmpegDiagnosticError";
+    this.summary = params.summary;
+    this.details = params.details;
+    this.isOom = params.isOom;
+    this.needsRestart = params.needsRestart;
   }
 }
 
@@ -182,6 +206,8 @@ interface QueueItem {
   outputSize?: number;
   statusMessage?: string;
   errorMessage?: string;
+  errorDetails?: string;
+  showErrorDetails?: boolean;
 }
 
 const FORMAT_OPTIONS: Record<
@@ -571,13 +597,11 @@ export default function FileConverter({
 
         ffmpeg.on("log", ({ message }) => {
           recentFfmpegLogsRef.current = [
-            ...recentFfmpegLogsRef.current.slice(-14),
+            ...recentFfmpegLogsRef.current.slice(-(MAX_FFMPEG_LOG_LINES - 1)),
             message,
           ];
           if (containsFFmpegAbortText(message)) {
             ffmpegAbortedInLogRef.current = true;
-            setFfmpegLog("Video engine hit a memory limit — restarting...");
-            return;
           }
           setFfmpegLog(message);
         });
@@ -587,15 +611,16 @@ export default function FileConverter({
           if (currentId) {
             const clamped = Math.min(1, Math.max(0, progress));
             const chunkRange = chunkProgressRangeRef.current;
+            // Cap progress at 95% until final output has been read and header-verified
             const pct = chunkRange
               ? Math.min(
-                  98,
+                  95,
                   Math.max(
-                    8,
+                    5,
                     Math.round(chunkRange.base + clamped * chunkRange.span)
                   )
                 )
-              : Math.min(98, Math.max(8, Math.round(clamped * 100)));
+              : Math.min(95, Math.max(8, Math.round(clamped * 95)));
             setQueue((prev) =>
               prev.map((item) =>
                 item.id === currentId ? { ...item, progress: pct } : item
@@ -628,7 +653,20 @@ export default function FileConverter({
         setFfmpegLoading(false);
         setFfmpegRestarting(false);
         if (isFFmpegCrashError(err) || containsFFmpegAbortText(String(err))) {
-          throw new FFmpegAbortedError();
+          const logs = [...recentFfmpegLogsRef.current];
+          const isOom = isExplicitOomError(String(err), logs);
+          throw new FFmpegDiagnosticError({
+            summary: isOom
+              ? FFMPEG_MEMORY_RESTART_MESSAGE
+              : `FFmpeg WebAssembly failed to initialize: ${err instanceof Error ? err.message : String(err)}`,
+            details: formatFFmpegErrorDetails({
+              stage: "FFmpeg WASM Initialization",
+              error: err,
+              logs,
+            }),
+            isOom,
+            needsRestart: true,
+          });
         }
         throw new Error(
           `Failed to initialize FFmpeg WASM: ${err instanceof Error ? err.message : String(err)}`
@@ -676,11 +714,20 @@ export default function FileConverter({
 
       for (const file of acceptedFiles) {
         const { category, detectedMime, ext } = await detectSmartCategory(file);
-        const resolvedTarget = getDefaultTargetFormat(
+        const baseTarget = getDefaultTargetFormat(
           category,
           ext,
           defaultOutputFormat
         );
+        // For >1 GB video files, default MP3 targets to Fast Audio Copy (M4A)
+        // while still allowing the user to select two-step chunked MP3
+        const resolvedTarget = shouldDefaultToFastAudioCopy({
+          category,
+          fileSizeBytes: file.size,
+          targetFormat: baseTarget,
+        })
+          ? "m4a-copy"
+          : baseTarget;
         const { preset: defaultPreset, autoFastApplied } =
           category === "video"
             ? getDefaultQualityPresetForSize(file.size)
@@ -961,242 +1008,12 @@ export default function FileConverter({
     };
   };
 
-  // 2A. CHUNKED MP3 EXTRACTION (5-minute segments with terminate/reload between chunks & zero full-buffer readFile)
-  const convertChunkedMp3WithFFmpeg = async (
-    item: QueueItem,
-    startSec: number,
-    endSec: number
-  ): Promise<{ url: string; size: number; outputName: string }> => {
-    const WASM_SAFE_MEMORY_LIMIT = WASM_SAFE_MEMORY_LIMIT_BYTES; // 2 GB
-    const mountDir = "/input";
-    const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
-    const inputExt = item.file.name.split(".").pop()?.toLowerCase() || "dat";
-    const fallbackInputName = `in_${safeId}.${inputExt}`;
-
-    const chunks = buildMp3ChunkPlan(startSec, endSec);
-    if (chunks.length === 0) {
-      throw new Error(
-        "Invalid trim range. Please ensure Trim End is greater than Trim Start."
-      );
-    }
-
-    const mp3ChunkBlobs: Blob[] = [];
-    const profileLabel =
-      item.advanced.mp3Profile === "music"
-        ? "Stereo 44.1kHz 128k"
-        : "Speech Mono 16kHz 64k";
-
-    try {
-      for (let i = 0; i < chunks.length; i++) {
-        const seg = chunks[i];
-        const basePct = Math.round(10 + (i / chunks.length) * 85);
-        const spanPct = Math.max(1, Math.round(85 / chunks.length));
-        chunkProgressRangeRef.current = { base: basePct, span: spanPct };
-
-        setItemProgress(
-          item.id,
-          basePct,
-          `Encoding MP3 chunk ${i + 1} of ${chunks.length} (${profileLabel})...`
-        );
-
-        ffmpegAbortedInLogRef.current = false;
-        recentFfmpegLogsRef.current = [];
-        const ffmpeg = await ensureFFmpegLoaded(i > 0);
-        activeItemIdRef.current = item.id;
-
-        const chunkOut = `chunk_${safeId}_${i}.mp3`;
-        let inputPath = "";
-        let mountedWorkerFS = false;
-
-        // Clean any leftover /input mount
-        try {
-          await ffmpeg.unmount(mountDir);
-        } catch {
-          // ignore
-        }
-        try {
-          await ffmpeg.deleteDir(mountDir);
-        } catch {
-          // ignore
-        }
-
-        try {
-          await ffmpeg.createDir(mountDir);
-          await ffmpeg.mount(
-            "WORKERFS" as FFFSType,
-            { files: [item.file] },
-            mountDir
-          );
-          inputPath = `${mountDir}/${item.file.name}`;
-          mountedWorkerFS = true;
-        } catch {
-          try {
-            await ffmpeg.deleteDir(mountDir);
-          } catch {
-            // ignore
-          }
-          if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
-            throw new Error(LARGE_FILE_ERROR_MSG);
-          }
-          const { fetchFile } = await import("@ffmpeg/util");
-          await ffmpeg.writeFile(fallbackInputName, await fetchFile(item.file));
-          inputPath = fallbackInputName;
-        }
-
-        try {
-          const args = buildChunkedMp3FFmpegArgs({
-            inputPath,
-            outputFileName: chunkOut,
-            startSec: seg.startSec,
-            durationSec: seg.durationSec,
-            profile: item.advanced.mp3Profile,
-          });
-
-          const exitCode = await ffmpeg.exec(args);
-          if (ffmpegAbortedInLogRef.current) {
-            console.error(
-              "[FFmpeg WASM Memory Abort during chunked MP3 exec]",
-              recentFfmpegLogsRef.current
-            );
-            throw new FFmpegAbortedError();
-          }
-          if (exitCode !== 0) {
-            throw new Error(
-              `FFmpeg failed on MP3 segment ${i + 1}/${chunks.length} (exit code ${exitCode}). Try M4A (Audio Extract - Fast Copy) for near-zero memory extraction.`
-            );
-          }
-
-          // Read ONLY this small 5-minute MP3 chunk and store it as an independent Blob
-          const chunkData = await ffmpeg.readFile(chunkOut);
-          if (ffmpegAbortedInLogRef.current) {
-            throw new FFmpegAbortedError();
-          }
-          const chunkBytes =
-            chunkData instanceof Uint8Array
-              ? chunkData
-              : new TextEncoder().encode(String(chunkData));
-          mp3ChunkBlobs.push(
-            new Blob([chunkBytes.slice().buffer], { type: "audio/mpeg" })
-          );
-
-          try {
-            await ffmpeg.deleteFile(chunkOut);
-          } catch {
-            // ignore
-          }
-        } finally {
-          activeItemIdRef.current = null;
-          if (mountedWorkerFS) {
-            try {
-              await ffmpeg.unmount(mountDir);
-            } catch {
-              // ignore
-            }
-            try {
-              await ffmpeg.deleteDir(mountDir);
-            } catch {
-              // ignore
-            }
-          } else if (inputPath) {
-            try {
-              await ffmpeg.deleteFile(inputPath);
-            } catch {
-              // ignore
-            }
-          }
-
-          // Terminate FFmpeg after EVERY chunk to release WebAssembly RAM completely
-          ffmpegRef.current = null;
-          loadPromiseRef.current = null;
-          setFfmpegLoaded(false);
-          try {
-            await ffmpeg.terminate();
-          } catch {
-            // ignore terminate errors
-          }
-        }
-      }
-
-      // Merge small chunk Blobs directly without creating a single full ArrayBuffer in RAM
-      setItemProgress(
-        item.id,
-        96,
-        `Merging ${mp3ChunkBlobs.length} MP3 segment${mp3ChunkBlobs.length === 1 ? "" : "s"}...`
-      );
-      const mergedBlob = new Blob(mp3ChunkBlobs, { type: "audio/mpeg" });
-      const baseName = item.file.name.replace(/\.[^/.]+$/, "");
-      const outputName = `${baseName}-converted.mp3`;
-
-      // Reload a fresh clean FFmpeg worker in the background for the next job
-      void ensureFFmpegLoaded(true).catch(() => {
-        // user can retry on next job
-      });
-
-      return {
-        url: URL.createObjectURL(mergedBlob),
-        size: mergedBlob.size,
-        outputName,
-      };
-    } catch (err) {
-      console.error(err);
-      const isWasmMemoryErr =
-        err instanceof FFmpegAbortedError ||
-        ffmpegAbortedInLogRef.current ||
-        isFFmpegCrashError(err) ||
-        containsFFmpegAbortText(String(err));
-      if (isWasmMemoryErr) {
-        throw new FFmpegAbortedError();
-      }
-      throw err;
-    } finally {
-      activeItemIdRef.current = null;
-      chunkProgressRangeRef.current = null;
-    }
-  };
-
-  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM with WORKERFS, Resolution, Bitrate, Trim, Fast Audio Copy & Chunked MP3)
-  const convertMediaWithFFmpeg = async (
-    item: QueueItem
-  ): Promise<{ url: string; size: number; outputName: string }> => {
-    const startSec = parseTimecodeToSeconds(item.advanced.trimStart.trim()) ?? 0;
-    const rawTrimEnd = item.advanced.trimEnd.trim();
-    const parsedTrimEnd =
-      rawTrimEnd && !/^end of file$/i.test(rawTrimEnd)
-        ? parseTimecodeToSeconds(rawTrimEnd)
-        : null;
-    const effectiveEndSec = parsedTrimEnd ?? item.videoMeta?.duration ?? null;
-
-    // Use sequential chunked MP3 conversion (5-min chunks + terminate/reload) for long/large MP3 jobs
-    if (
-      shouldUseChunkedMp3({
-        targetFormat: item.targetFormat,
-        fileSizeBytes: item.file.size,
-        startSec,
-        endSec: effectiveEndSec,
-        sourceDuration: item.videoMeta?.duration,
-      }) &&
-      effectiveEndSec !== null
-    ) {
-      return await convertChunkedMp3WithFFmpeg(item, startSec, effectiveEndSec);
-    }
-
-    const WASM_SAFE_MEMORY_LIMIT = WASM_SAFE_MEMORY_LIMIT_BYTES; // 2 GB
-    const mountDir = "/input";
-
-    setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
-    ffmpegAbortedInLogRef.current = false;
-    recentFfmpegLogsRef.current = [];
-    chunkProgressRangeRef.current = null;
-    const ffmpeg = await ensureFFmpegLoaded();
-    activeItemIdRef.current = item.id;
-
-    const inputExt = item.file.name.split(".").pop()?.toLowerCase() || "dat";
-    const outputExt = getOutputFileExtension(item.targetFormat);
-    const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
-    const fallbackInputName = `in_${safeId}.${inputExt}`;
-    const outputFileName = `out_${safeId}.${outputExt}`;
-
-    // Defensively clear any leftover /input mount from an aborted run
+  // Helper: mount File(s) strictly via WORKERFS (zero full-file copy into MEMFS/RAM)
+  const mountFilesViaWorkerFS = async (
+    ffmpeg: FFmpegInstance,
+    files: File[],
+    mountDir: string
+  ): Promise<void> => {
     try {
       await ffmpeg.unmount(mountDir);
     } catch {
@@ -1207,54 +1024,604 @@ export default function FileConverter({
     } catch {
       // directory did not exist
     }
+    try {
+      await ffmpeg.createDir(mountDir);
+    } catch {
+      // ignore EEXIST if dir already exists
+    }
+    await ffmpeg.mount("WORKERFS" as FFFSType, { files }, mountDir);
+  };
 
-    let inputPath = "";
-    let mountedWorkerFS = false;
+  // Helper: cleanly terminate and detach FFmpeg worker to release WASM memory
+  const terminateFFmpegInstance = async (ffmpeg: FFmpegInstance | null): Promise<void> => {
+    ffmpegRef.current = null;
+    loadPromiseRef.current = null;
+    setFfmpegLoaded(false);
+    if (ffmpeg) {
+      try {
+        await ffmpeg.terminate();
+      } catch {
+        // ignore terminate errors on an already-terminated worker
+      }
+    }
+  };
+
+  // Helper: build rich FFmpegDiagnosticError with exact JS error, stack trace & last 50 FFmpeg log lines
+  const buildDiagnosticError = (params: {
+    stage: string;
+    error: unknown;
+    exitCode?: number;
+    args?: string[];
+    logs: string[];
+    defaultSummary?: string;
+    needsRestart?: boolean;
+  }): FFmpegDiagnosticError => {
+    const rawMsg =
+      params.error instanceof Error
+        ? params.error.message
+        : String(params.error ?? "Unknown error");
+    const isOom = isExplicitOomError(rawMsg, params.logs);
+    const logSummary = extractFFmpegErrorSummary(params.logs);
+    const summary = isOom
+      ? `${params.stage} ran out of browser memory (OOM). Use Fast Audio Copy (M4A) or trim to a shorter segment.`
+      : params.defaultSummary ||
+        (logSummary
+          ? `${params.stage} failed: ${logSummary}`
+          : `${params.stage} failed: ${rawMsg}`);
+    const details = formatFFmpegErrorDetails({
+      stage: params.stage,
+      error: params.error,
+      exitCode: params.exitCode,
+      args: params.args,
+      logs: params.logs,
+    });
+    const crashed =
+      Boolean(params.needsRestart) ||
+      isOom ||
+      ffmpegAbortedInLogRef.current ||
+      isFFmpegCrashError(params.error) ||
+      containsFFmpegAbortText(rawMsg);
+
+    return new FFmpegDiagnosticError({
+      summary,
+      details,
+      isOom,
+      needsRestart: crashed,
+    });
+  };
+
+  // 2A. TWO-STEP CHUNKED MP3 PIPELINE (MANDATORY FOR VIDEO -> MP3 & LONG AUDIO -> MP3)
+  // Step 1: Extract audio container once via WORKERFS (-vn -c:a copy /tmp/tmp.m4a) — zero video decoding
+  // Step 2: Encode 5-minute MP3 chunks from extracted audio via WORKERFS + immediate deleteFile + worker terminate
+  // Step 3: Join chunks with FFmpeg concat demuxer (-f concat -safe 0 -i list.txt -c copy) & verify header before 100%
+  const convertVideoToMp3TwoStep = async (
+    item: QueueItem,
+    trimStartSec: number,
+    trimEndSec: number | null
+  ): Promise<{ url: string; size: number; outputName: string }> => {
+    const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
+    const profileLabel =
+      item.advanced.mp3Profile === "music"
+        ? "Stereo 44.1kHz 128k"
+        : "Speech Mono 16kHz 64k";
+
+    let extractedAudioFile: File | null = null;
+    let extractedDurationSec: number | null = null;
+
+    try {
+      // --- STEP 1: Extract audio-only container once via WORKERFS (-vn -c:a copy) ---
+      if (item.category === "video") {
+        chunkProgressRangeRef.current = { base: 5, span: 20 };
+        setItemProgress(
+          item.id,
+          6,
+          "Step 1/3: Extracting audio track (-vn -c:a copy, no video decode)..."
+        );
+
+        ffmpegAbortedInLogRef.current = false;
+        recentFfmpegLogsRef.current = [];
+        const ffmpeg1 = await ensureFFmpegLoaded(false);
+        activeItemIdRef.current = item.id;
+
+        const inputMountDir = "/input";
+        const inputPath = `${inputMountDir}/${item.file.name}`;
+        let step1Args: string[] = [];
+        let tempAudioPath = "/tmp/tmp.m4a";
+        let tempAudioName = "tmp.m4a";
+        let tempAudioMime = "audio/mp4";
+
+        try {
+          await mountFilesViaWorkerFS(ffmpeg1, [item.file], inputMountDir);
+          try {
+            await ffmpeg1.createDir("/tmp");
+          } catch {
+            // /tmp already exists in Emscripten MEMFS
+          }
+
+          // Compute exact trim arguments for Step 1
+          const hasTrimRange =
+            trimEndSec !== null && trimEndSec > trimStartSec;
+          const step1TrimStart = item.advanced.trimStart.trim();
+          const step1TrimEnd =
+            !hasTrimRange &&
+            item.advanced.trimEnd.trim() &&
+            !/^end of file$/i.test(item.advanced.trimEnd.trim())
+              ? item.advanced.trimEnd.trim()
+              : undefined;
+
+          if (hasTrimRange) {
+            step1Args = [
+              ...(trimStartSec > 0 ? ["-ss", String(trimStartSec)] : []),
+              "-t",
+              String(Number((trimEndSec - trimStartSec).toFixed(3))),
+              "-i",
+              inputPath,
+              "-vn",
+              "-c:a",
+              "copy",
+              tempAudioPath,
+            ];
+          } else {
+            step1Args = buildAudioExtractStep1Args({
+              inputPath,
+              tempOutputPath: tempAudioPath,
+              trimStart: step1TrimStart,
+              trimEnd: step1TrimEnd,
+            });
+          }
+
+          let exitCode1 = await ffmpeg1.exec(step1Args);
+
+          // If container audio codec (e.g., Opus/Vorbis in WebM/MKV) is not M4A-compatible, fallback to Matroska audio (.mka)
+          if (exitCode1 !== 0) {
+            const firstLogs = [...recentFfmpegLogsRef.current];
+            try {
+              await ffmpeg1.deleteFile(tempAudioPath);
+            } catch {
+              // ignore
+            }
+            tempAudioPath = "/tmp/tmp.mka";
+            tempAudioName = "tmp.mka";
+            tempAudioMime = "audio/x-matroska";
+            const fallbackArgs = [...step1Args.slice(0, -1), tempAudioPath];
+            step1Args = fallbackArgs;
+            ffmpegAbortedInLogRef.current = false;
+            recentFfmpegLogsRef.current = [];
+            exitCode1 = await ffmpeg1.exec(fallbackArgs);
+
+            if (exitCode1 !== 0) {
+              const combinedLogs = [...firstLogs, ...recentFfmpegLogsRef.current];
+              throw buildDiagnosticError({
+                stage: "Step 1: Extract audio container (-vn -c:a copy)",
+                error: new Error(`FFmpeg exited with code ${exitCode1}`),
+                exitCode: exitCode1,
+                args: fallbackArgs,
+                logs: combinedLogs,
+              });
+            }
+          }
+
+          const parsedStep1Duration = parseDurationFromFFmpegLogs(
+            recentFfmpegLogsRef.current
+          );
+
+          const tmpData = await ffmpeg1.readFile(tempAudioPath);
+          const tmpBytes =
+            tmpData instanceof Uint8Array
+              ? tmpData
+              : new TextEncoder().encode(String(tmpData));
+
+          try {
+            await ffmpeg1.deleteFile(tempAudioPath);
+          } catch {
+            // ignore cleanup errors
+          }
+
+          if (tmpBytes.byteLength < 64) {
+            throw buildDiagnosticError({
+              stage: "Step 1: Verify extracted audio track",
+              error: new Error(
+                `Extracted audio file is empty (${tmpBytes.byteLength} bytes). Ensure this video has an audio track.`
+              ),
+              args: step1Args,
+              logs: [...recentFfmpegLogsRef.current],
+            });
+          }
+
+          extractedAudioFile = new File([tmpBytes.slice().buffer], tempAudioName, {
+            type: tempAudioMime,
+          });
+
+          if (hasTrimRange && trimEndSec !== null) {
+            extractedDurationSec = trimEndSec - trimStartSec;
+          } else {
+            const fullSourceDuration =
+              item.videoMeta?.duration ?? parsedStep1Duration ?? null;
+            if (fullSourceDuration !== null) {
+              extractedDurationSec = Math.max(
+                1,
+                fullSourceDuration - trimStartSec
+              );
+            }
+          }
+        } catch (err) {
+          if (err instanceof FFmpegDiagnosticError) throw err;
+          throw buildDiagnosticError({
+            stage: "Step 1: Extract audio container (-vn -c:a copy)",
+            error: err,
+            args: step1Args,
+            logs: [...recentFfmpegLogsRef.current],
+          });
+        } finally {
+          activeItemIdRef.current = null;
+          try {
+            await ffmpeg1.unmount(inputMountDir);
+          } catch {
+            // ignore
+          }
+          try {
+            await ffmpeg1.deleteDir(inputMountDir);
+          } catch {
+            // ignore
+          }
+          await terminateFFmpegInstance(ffmpeg1);
+        }
+      } else {
+        // Standalone audio file: mount directly via WORKERFS without copying into MEMFS
+        extractedAudioFile = item.file;
+        if (trimEndSec !== null && trimEndSec > trimStartSec) {
+          extractedDurationSec = trimEndSec;
+        } else {
+          extractedDurationSec = item.videoMeta?.duration ?? null;
+        }
+      }
+
+      if (!extractedAudioFile) {
+        throw new Error("Audio source file was not prepared for MP3 encoding.");
+      }
+
+      // --- STEP 2: Encode 5-minute MP3 chunks from extracted audio via WORKERFS ---
+      const chunkStartOffset = item.category === "video" ? 0 : trimStartSec;
+      const chunkEndOffset =
+        item.category === "video"
+          ? extractedDurationSec
+          : trimEndSec ?? extractedDurationSec;
+
+      const chunks =
+        chunkEndOffset !== null && chunkEndOffset > chunkStartOffset
+          ? buildMp3ChunkPlan(chunkStartOffset, chunkEndOffset)
+          : [{ index: 0, startSec: chunkStartOffset, durationSec: 0 }];
+
+      const chunkFiles: File[] = [];
+
+      for (let i = 0; i < chunks.length; i++) {
+        const seg = chunks[i];
+        const basePct = Math.round(25 + (i / chunks.length) * 60);
+        const spanPct = Math.max(1, Math.round(60 / chunks.length));
+        chunkProgressRangeRef.current = { base: basePct, span: spanPct };
+
+        setItemProgress(
+          item.id,
+          basePct,
+          `Step 2/3: Encoding MP3 chunk ${i + 1} of ${chunks.length} (${profileLabel})...`
+        );
+
+        ffmpegAbortedInLogRef.current = false;
+        recentFfmpegLogsRef.current = [];
+        const ffmpegChunk = await ensureFFmpegLoaded(true);
+        activeItemIdRef.current = item.id;
+
+        const audioMountDir = "/audio_in";
+        const audioInputPath = `${audioMountDir}/${extractedAudioFile.name}`;
+        const chunkFileName = `chunk_${safeId}_${i}.mp3`;
+        const chunkOutPath = `/tmp/${chunkFileName}`;
+        let chunkArgs: string[] = [];
+
+        try {
+          await mountFilesViaWorkerFS(
+            ffmpegChunk,
+            [extractedAudioFile],
+            audioMountDir
+          );
+          try {
+            await ffmpegChunk.createDir("/tmp");
+          } catch {
+            // /tmp already exists
+          }
+
+          if (seg.durationSec > 0) {
+            chunkArgs = buildChunkedMp3FFmpegArgs({
+              inputPath: audioInputPath,
+              outputFileName: chunkOutPath,
+              startSec: seg.startSec,
+              durationSec: seg.durationSec,
+              profile: item.advanced.mp3Profile,
+            });
+          } else {
+            // Fallback single-pass encode when duration metadata wasn't available
+            chunkArgs = [
+              ...(seg.startSec > 0 ? ["-ss", String(seg.startSec)] : []),
+              "-i",
+              audioInputPath,
+              "-vn",
+              "-acodec",
+              "libmp3lame",
+              ...(item.advanced.mp3Profile === "music"
+                ? ["-ac", "2", "-ar", "44100", "-b:a", "128k"]
+                : ["-ac", "1", "-ar", "16000", "-b:a", "64k"]),
+              chunkOutPath,
+            ];
+          }
+
+          const exitCode = await ffmpegChunk.exec(chunkArgs);
+          if (exitCode !== 0) {
+            throw buildDiagnosticError({
+              stage: `Step 2: Encode MP3 chunk ${i + 1}/${chunks.length}`,
+              error: new Error(`FFmpeg exited with code ${exitCode}`),
+              exitCode,
+              args: chunkArgs,
+              logs: [...recentFfmpegLogsRef.current],
+            });
+          }
+
+          // Read chunk immediately and delete from WASM MEMFS to keep memory low
+          const chunkData = await ffmpegChunk.readFile(chunkOutPath);
+          const chunkBytes =
+            chunkData instanceof Uint8Array
+              ? chunkData
+              : new TextEncoder().encode(String(chunkData));
+
+          try {
+            await ffmpegChunk.deleteFile(chunkOutPath);
+          } catch {
+            // ignore cleanup errors
+          }
+
+          if (chunkBytes.byteLength === 0) {
+            // Tail segment beyond actual audio end can safely produce 0 bytes if earlier chunks succeeded
+            if (i > 0 && i === chunks.length - 1) {
+              continue;
+            }
+            throw buildDiagnosticError({
+              stage: `Step 2: Verify MP3 chunk ${i + 1}/${chunks.length}`,
+              error: new Error("Encoded MP3 chunk is empty (0 bytes)."),
+              args: chunkArgs,
+              logs: [...recentFfmpegLogsRef.current],
+            });
+          }
+
+          chunkFiles.push(
+            new File([chunkBytes.slice().buffer], chunkFileName, {
+              type: "audio/mpeg",
+            })
+          );
+        } catch (err) {
+          if (err instanceof FFmpegDiagnosticError) throw err;
+          throw buildDiagnosticError({
+            stage: `Step 2: Encode MP3 chunk ${i + 1}/${chunks.length}`,
+            error: err,
+            args: chunkArgs,
+            logs: [...recentFfmpegLogsRef.current],
+          });
+        } finally {
+          activeItemIdRef.current = null;
+          try {
+            await ffmpegChunk.unmount(audioMountDir);
+          } catch {
+            // ignore
+          }
+          try {
+            await ffmpegChunk.deleteDir(audioMountDir);
+          } catch {
+            // ignore
+          }
+          await terminateFFmpegInstance(ffmpegChunk);
+        }
+      }
+
+      // Release reference to intermediate Step 1 audio container now that all chunks are encoded
+      extractedAudioFile = null;
+
+      if (chunkFiles.length === 0) {
+        throw new Error("No valid MP3 audio chunks were produced.");
+      }
+
+      // --- STEP 3: Join chunks via FFmpeg concat demuxer (WORKERFS) & verify final output ---
+      let finalMp3Bytes: Uint8Array;
+
+      if (chunkFiles.length === 1) {
+        setItemProgress(item.id, 92, "Step 3/3: Verifying final MP3 output...");
+        finalMp3Bytes = new Uint8Array(await chunkFiles[0].arrayBuffer());
+      } else {
+        chunkProgressRangeRef.current = { base: 86, span: 9 };
+        setItemProgress(
+          item.id,
+          87,
+          `Step 3/3: Joining ${chunkFiles.length} MP3 chunks via FFmpeg concat...`
+        );
+
+        ffmpegAbortedInLogRef.current = false;
+        recentFfmpegLogsRef.current = [];
+        const ffmpegConcat = await ensureFFmpegLoaded(true);
+        activeItemIdRef.current = item.id;
+
+        const chunksMountDir = "/chunks";
+        const concatListPath = `/tmp/concat_${safeId}.txt`;
+        const finalOutPath = `/tmp/final_${safeId}.mp3`;
+        const concatArgs = buildConcatMp3FFmpegArgs(concatListPath, finalOutPath);
+
+        try {
+          await mountFilesViaWorkerFS(ffmpegConcat, chunkFiles, chunksMountDir);
+          try {
+            await ffmpegConcat.createDir("/tmp");
+          } catch {
+            // /tmp already exists
+          }
+
+          const listContent = buildConcatListContent(
+            chunksMountDir,
+            chunkFiles.map((f) => f.name)
+          );
+          await ffmpegConcat.writeFile(concatListPath, listContent);
+
+          const concatExit = await ffmpegConcat.exec(concatArgs);
+          if (concatExit !== 0) {
+            throw buildDiagnosticError({
+              stage: "Step 3: FFmpeg concat join",
+              error: new Error(`FFmpeg concat exited with code ${concatExit}`),
+              exitCode: concatExit,
+              args: concatArgs,
+              logs: [...recentFfmpegLogsRef.current],
+            });
+          }
+
+          const finalData = await ffmpegConcat.readFile(finalOutPath);
+          finalMp3Bytes =
+            finalData instanceof Uint8Array
+              ? finalData.slice()
+              : new TextEncoder().encode(String(finalData));
+
+          try {
+            await ffmpegConcat.deleteFile(finalOutPath);
+          } catch {
+            // ignore
+          }
+          try {
+            await ffmpegConcat.deleteFile(concatListPath);
+          } catch {
+            // ignore
+          }
+        } catch (err) {
+          if (err instanceof FFmpegDiagnosticError) throw err;
+          throw buildDiagnosticError({
+            stage: "Step 3: FFmpeg concat join",
+            error: err,
+            args: concatArgs,
+            logs: [...recentFfmpegLogsRef.current],
+          });
+        } finally {
+          activeItemIdRef.current = null;
+          try {
+            await ffmpegConcat.unmount(chunksMountDir);
+          } catch {
+            // ignore
+          }
+          try {
+            await ffmpegConcat.deleteDir(chunksMountDir);
+          } catch {
+            // ignore
+          }
+          await terminateFFmpegInstance(ffmpegConcat);
+        }
+      }
+
+      // Mandatory verification BEFORE reporting completion / 100%
+      setItemProgress(item.id, 95, "Verifying MP3 header and file integrity...");
+      const check = verifyMediaOutputBytes(finalMp3Bytes, "mp3");
+      if (!check.valid) {
+        throw buildDiagnosticError({
+          stage: "Final MP3 Output Verification",
+          error: new Error(check.reason || "Output MP3 failed integrity verification."),
+          logs: [...recentFfmpegLogsRef.current],
+        });
+      }
+
+      const finalBlob = new Blob([finalMp3Bytes.buffer as ArrayBuffer], {
+        type: "audio/mpeg",
+      });
+      const baseName = item.file.name.replace(/\.[^/.]+$/, "");
+      const outputName = `${baseName}-converted.mp3`;
+
+      // Pre-warm a fresh FFmpeg worker in background for the next job
+      void ensureFFmpegLoaded(true).catch(() => {
+        // will load on demand next run
+      });
+
+      return {
+        url: URL.createObjectURL(finalBlob),
+        size: finalBlob.size,
+        outputName,
+      };
+    } catch (err) {
+      console.error("[Two-Step MP3 Pipeline Error]", err);
+      if (err instanceof FFmpegDiagnosticError) throw err;
+      throw buildDiagnosticError({
+        stage: "Two-Step MP3 Pipeline",
+        error: err,
+        logs: [...recentFfmpegLogsRef.current],
+      });
+    } finally {
+      activeItemIdRef.current = null;
+      chunkProgressRangeRef.current = null;
+    }
+  };
+
+  // 2. VIDEO & AUDIO CONVERSIONS (@ffmpeg/ffmpeg WASM strictly via WORKERFS — no full-file MEMFS copy)
+  const convertMediaWithFFmpeg = async (
+    item: QueueItem
+  ): Promise<{ url: string; size: number; outputName: string }> => {
+    const startSec = parseTimecodeToSeconds(item.advanced.trimStart.trim()) ?? 0;
+    const rawTrimEnd = item.advanced.trimEnd.trim();
+    const parsedTrimEnd =
+      rawTrimEnd && !/^end of file$/i.test(rawTrimEnd)
+        ? parseTimecodeToSeconds(rawTrimEnd)
+        : null;
+
+    // Mandatory two-step chunked pipeline for ALL video -> MP3 conversions and long/large audio -> MP3
+    if (
+      item.targetFormat === "mp3" &&
+      (item.category === "video" ||
+        shouldUseChunkedMp3({
+          targetFormat: item.targetFormat,
+          fileSizeBytes: item.file.size,
+          startSec,
+          endSec: parsedTrimEnd ?? item.videoMeta?.duration ?? null,
+          sourceDuration: item.videoMeta?.duration,
+        }))
+    ) {
+      return await convertVideoToMp3TwoStep(item, startSec, parsedTrimEnd);
+    }
+
+    const mountDir = "/input";
+    setItemProgress(item.id, 10, "Loading FFmpeg WebAssembly engine...");
+    ffmpegAbortedInLogRef.current = false;
+    recentFfmpegLogsRef.current = [];
+    chunkProgressRangeRef.current = null;
+    const ffmpeg = await ensureFFmpegLoaded();
+    activeItemIdRef.current = item.id;
+
+    const outputExt = getOutputFileExtension(item.targetFormat);
+    const safeId = item.id.replace(/[^a-zA-Z0-9]/g, "");
+    const outputFileName = `/tmp/out_${safeId}.${outputExt}`;
+    const inputPath = `${mountDir}/${item.file.name}`;
 
     setItemProgress(
       item.id,
-      20,
+      18,
       "Mounting media file via WORKERFS (zero-copy)..."
     );
     try {
-      await ffmpeg.createDir(mountDir);
-      await ffmpeg.mount(
-        "WORKERFS" as FFFSType,
-        { files: [item.file] },
-        mountDir
-      );
-      inputPath = `${mountDir}/${item.file.name}`;
-      mountedWorkerFS = true;
-    } catch {
+      await mountFilesViaWorkerFS(ffmpeg, [item.file], mountDir);
       try {
-        await ffmpeg.deleteDir(mountDir);
+        await ffmpeg.createDir("/tmp");
       } catch {
-        // ignore partial directory cleanup error
+        // /tmp already exists
       }
-
-      // If WORKERFS fails on large files (>2GB), do not attempt arrayBuffer copy
-      if (item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
-        activeItemIdRef.current = null;
-        throw new Error(LARGE_FILE_ERROR_MSG);
-      }
-
-      try {
-        setItemProgress(
-          item.id,
-          20,
-          "Writing media buffer to local WASM filesystem..."
-        );
-        const { fetchFile } = await import("@ffmpeg/util");
-        await ffmpeg.writeFile(fallbackInputName, await fetchFile(item.file));
-        inputPath = fallbackInputName;
-      } catch {
-        activeItemIdRef.current = null;
-        throw new Error(LARGE_FILE_ERROR_MSG);
-      }
+    } catch (mountErr) {
+      activeItemIdRef.current = null;
+      throw buildDiagnosticError({
+        stage: "Mount input file via WORKERFS",
+        error: mountErr,
+        logs: [...recentFfmpegLogsRef.current],
+        defaultSummary: `Could not mount "${item.file.name}" via WORKERFS: ${
+          mountErr instanceof Error ? mountErr.message : String(mountErr)
+        }`,
+      });
     }
 
     const isGifOutput = item.targetFormat === "gif";
     const isFastCopyOutput = isFastAudioCopyFormat(item.targetFormat);
+    let args: string[] = [];
     let terminatedOnError = false;
 
     try {
@@ -1262,10 +1629,8 @@ export default function FileConverter({
         item.targetFormat
       );
 
-      let args: string[] = [];
-
       if (isFastCopyOutput) {
-        // Near-zero RAM audio stream copy (-vn -c:a copy) for full 2.7GB+ files
+        // Near-zero RAM audio stream copy (-vn -c:a copy) for full 2.5GB+ files
         args = buildFastAudioCopyFFmpegArgs({
           inputPath,
           outputFileName,
@@ -1278,7 +1643,7 @@ export default function FileConverter({
         const safeFps = clampGifFps(item.advanced.gifFps);
 
         // Pass -t BEFORE -i so FFmpeg stops reading the input after the selected duration
-        const ffmpegArgs = [
+        args = [
           ...(item.advanced.trimStart.trim()
             ? ["-ss", item.advanced.trimStart.trim()]
             : []),
@@ -1292,7 +1657,6 @@ export default function FileConverter({
           "0",
           outputFileName,
         ];
-        args = ffmpegArgs;
       } else {
         // Optional Trim Start
         if (item.advanced.trimStart.trim()) {
@@ -1359,42 +1723,52 @@ export default function FileConverter({
 
       setItemProgress(
         item.id,
-        30,
+        25,
         isFastCopyOutput
           ? "Fast-copying audio stream to .M4A (no re-encoding)..."
           : `Transcoding to .${outputExt.toUpperCase()}...`
       );
       const exitCode = await ffmpeg.exec(args);
-      if (ffmpegAbortedInLogRef.current) {
-        console.error(
-          "[FFmpeg WASM Memory Abort during exec]",
-          recentFfmpegLogsRef.current
-        );
-        throw new FFmpegAbortedError();
-      }
       if (exitCode !== 0) {
-        const exitErr = new Error(
-          isFastCopyOutput
-            ? "Fast Audio Copy failed because this video's audio codec is not directly compatible with M4A containers. Try setting a 5–10 minute Trim End and converting to MP3 instead."
-            : `FFmpeg conversion failed (exit code ${exitCode}). Please check the input file or try different settings.`
-        );
-        console.error(exitErr, {
+        const logHint = extractFFmpegErrorSummary(recentFfmpegLogsRef.current);
+        throw buildDiagnosticError({
+          stage: isFastCopyOutput
+            ? "Fast Audio Copy (M4A)"
+            : `FFmpeg transcode (.${outputExt.toUpperCase()})`,
+          error: new Error(
+            logHint || `FFmpeg exited with status code ${exitCode}`
+          ),
+          exitCode,
           args,
-          recentLogs: recentFfmpegLogsRef.current,
+          logs: [...recentFfmpegLogsRef.current],
+          defaultSummary: isFastCopyOutput
+            ? `Fast Audio Copy failed (exit code ${exitCode}). This video's audio codec may not be M4A-compatible—try MP3 (two-step chunked) instead.`
+            : undefined,
         });
-        if (!isFastCopyOutput && item.file.size >= WASM_SAFE_MEMORY_LIMIT) {
-          throw new Error(LARGE_FILE_ERROR_MSG);
-        }
-        throw exitErr;
       }
 
+      setItemProgress(
+        item.id,
+        95,
+        `Reading & verifying .${outputExt.toUpperCase()} output...`
+      );
       const data = await ffmpeg.readFile(outputFileName);
-      if (ffmpegAbortedInLogRef.current) {
-        console.error(
-          "[FFmpeg WASM Memory Abort during readFile]",
-          recentFfmpegLogsRef.current
-        );
-        throw new FFmpegAbortedError();
+      const uint8 =
+        data instanceof Uint8Array
+          ? data.slice()
+          : new TextEncoder().encode(String(data));
+
+      // Verify output file is non-zero and has a valid header BEFORE marking 100% complete
+      const verification = verifyMediaOutputBytes(uint8, item.targetFormat);
+      if (!verification.valid) {
+        throw buildDiagnosticError({
+          stage: `Verify .${outputExt.toUpperCase()} output`,
+          error: new Error(
+            verification.reason || "Output file failed integrity check."
+          ),
+          args,
+          logs: [...recentFfmpegLogsRef.current],
+        });
       }
 
       const formatList = [...FORMAT_OPTIONS.video, ...FORMAT_OPTIONS.audio];
@@ -1402,10 +1776,6 @@ export default function FileConverter({
         formatList.find((f) => f.value === item.targetFormat)?.mime ||
         "application/octet-stream";
 
-      const uint8 =
-        data instanceof Uint8Array
-          ? data
-          : new TextEncoder().encode(String(data));
       const blob = new Blob([uint8.buffer as ArrayBuffer], {
         type: matchedMime,
       });
@@ -1414,57 +1784,44 @@ export default function FileConverter({
 
       return { url: URL.createObjectURL(blob), size: blob.size, outputName };
     } catch (err) {
-      console.error(err);
+      console.error("[FFmpeg Media Conversion Error]", err);
 
-      const isWasmMemoryErr =
-        err instanceof FFmpegAbortedError ||
+      // Free WASM memory immediately on crash or GIF errors
+      if (
+        isGifOutput ||
         ffmpegAbortedInLogRef.current ||
         isFFmpegCrashError(err) ||
-        containsFFmpegAbortText(String(err));
-
-      // Free WASM memory immediately if an error occurs during GIF conversion
-      if (isGifOutput) {
-        terminatedOnError = true;
-        ffmpegRef.current = null;
-        loadPromiseRef.current = null;
-        setFfmpegLoaded(false);
-        try {
-          await ffmpeg.terminate();
-        } catch {
-          // ignore terminate errors on already-terminated worker
-        }
-      }
-
-      if (isWasmMemoryErr) {
-        throw new FFmpegAbortedError();
-      }
-      if (
-        item.file.size >= WASM_SAFE_MEMORY_LIMIT &&
-        (!(err instanceof Error) || err.message !== LARGE_FILE_ERROR_MSG)
+        containsFFmpegAbortText(String(err))
       ) {
-        throw new Error(LARGE_FILE_ERROR_MSG);
+        terminatedOnError = true;
+        await terminateFFmpegInstance(ffmpeg);
       }
-      throw err;
+
+      if (err instanceof FFmpegDiagnosticError) {
+        throw err;
+      }
+
+      throw buildDiagnosticError({
+        stage: isFastCopyOutput
+          ? "Fast Audio Copy (M4A)"
+          : `FFmpeg transcode (.${outputExt.toUpperCase()})`,
+        error: err,
+        args,
+        logs: [...recentFfmpegLogsRef.current],
+        needsRestart: terminatedOnError,
+      });
     } finally {
       activeItemIdRef.current = null;
       if (!terminatedOnError) {
-        if (mountedWorkerFS) {
-          try {
-            await ffmpeg.unmount(mountDir);
-          } catch {
-            // ignore unmount cleanup errors
-          }
-          try {
-            await ffmpeg.deleteDir(mountDir);
-          } catch {
-            // ignore deleteDir cleanup errors
-          }
-        } else if (inputPath) {
-          try {
-            await ffmpeg.deleteFile(inputPath);
-          } catch {
-            // ignore virtual fs cleanup errors
-          }
+        try {
+          await ffmpeg.unmount(mountDir);
+        } catch {
+          // ignore unmount cleanup errors
+        }
+        try {
+          await ffmpeg.deleteDir(mountDir);
+        } catch {
+          // ignore deleteDir cleanup errors
         }
         try {
           await ffmpeg.deleteFile(outputFileName);
@@ -1988,10 +2345,12 @@ export default function FileConverter({
           ? {
               ...item,
               status: "converting",
-              progress: 12,
+              progress: 10,
               outputUrl: undefined,
               statusMessage: "Starting local conversion...",
               errorMessage: undefined,
+              errorDetails: undefined,
+              showErrorDetails: false,
             }
           : item
       )
@@ -2041,44 +2400,42 @@ export default function FileConverter({
         );
       }
     } catch (err: unknown) {
-      console.error(err);
+      console.error("[Conversion Failed]", err);
       const isMediaJob =
         target.category === "video" || target.category === "audio";
-      const rawMsg = err instanceof Error ? err.message : String(err ?? "");
+      const capturedLogs = [...recentFfmpegLogsRef.current];
 
-      const isWasmMemoryCrash =
-        err instanceof FFmpegAbortedError ||
-        ffmpegAbortedInLogRef.current ||
-        (isMediaJob &&
-          (isFFmpegCrashError(err) || containsFFmpegAbortText(rawMsg)));
+      let summary: string;
+      let details: string;
+      let shouldRestartEngine = false;
 
-      if (isWasmMemoryCrash) {
-        ffmpegAbortedInLogRef.current = false;
-        // Hide raw Aborted() / WASM memory errors, restart FFmpeg cleanly, and show a friendly UI message
-        setQueue((prev) =>
-          prev.map((item) =>
-            item.id === id
-              ? {
-                  ...item,
-                  status: "idle",
-                  progress: 0,
-                  statusMessage: undefined,
-                  errorMessage: undefined,
-                }
-              : item
-          )
-        );
-        showEngineToast(FFMPEG_MEMORY_RESTART_MESSAGE);
-        await restartFFmpegEngine(
-          "Restarting video engine to clear memory..."
-        );
-        return;
+      if (err instanceof FFmpegDiagnosticError) {
+        summary = err.summary;
+        details = err.details;
+        shouldRestartEngine = err.needsRestart;
+      } else {
+        const rawMsg =
+          err instanceof Error ? err.message : String(err ?? "Unknown error");
+        const isOom = isExplicitOomError(rawMsg, capturedLogs);
+        summary = isOom
+          ? FFMPEG_MEMORY_RESTART_MESSAGE
+          : rawMsg || "Conversion failed. Click 'Show details' to inspect the error.";
+        details = formatFFmpegErrorDetails({
+          stage: `${target.category} -> .${target.targetFormat}`,
+          error: err,
+          logs: capturedLogs,
+        });
+        shouldRestartEngine =
+          isMediaJob &&
+          (isOom ||
+            ffmpegAbortedInLogRef.current ||
+            isFFmpegCrashError(err) ||
+            containsFFmpegAbortText(rawMsg));
       }
 
-      const msg =
-        rawMsg && !containsFFmpegAbortText(rawMsg)
-          ? rawMsg
-          : "Conversion failed. Please check the file and try again.";
+      ffmpegAbortedInLogRef.current = false;
+
+      // Always surface the real error + expandable "Show details" log block instead of hiding it
       setQueue((prev) =>
         prev.map((item) =>
           item.id === id
@@ -2087,11 +2444,22 @@ export default function FileConverter({
                 status: "error",
                 progress: 0,
                 statusMessage: undefined,
-                errorMessage: msg,
+                errorMessage: summary,
+                errorDetails: details,
+                showErrorDetails: false,
               }
             : item
         )
       );
+
+      if (shouldRestartEngine) {
+        showEngineToast(
+          "Video engine encountered an error and restarted cleanly. Click 'Show details' on the file to inspect the real error."
+        );
+        void restartFFmpegEngine(
+          "Restarting video engine after conversion error..."
+        );
+      }
     }
   };
 
@@ -2147,6 +2515,16 @@ export default function FileConverter({
     setQueue((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, showAdvanced: !item.showAdvanced } : item
+      )
+    );
+  };
+
+  const toggleErrorDetails = (id: string) => {
+    setQueue((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, showErrorDetails: !item.showErrorDetails }
+          : item
       )
     );
   };
@@ -2593,6 +2971,7 @@ export default function FileConverter({
                 item.category === "video" &&
                 ["mp3", "m4a-copy", "wav"].includes(item.targetFormat);
               const isFastAudioCopy = isFastAudioCopyFormat(item.targetFormat);
+              const isOver1GB = isOver1GBFile(item.file.size);
               const showLongAudioGuard =
                 (item.category === "video" || item.category === "audio") &&
                 requiresLongAudioGuard({
@@ -3190,6 +3569,24 @@ export default function FileConverter({
                         )}
                       </div>
 
+                      {isOver1GB && (
+                        <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-200">
+                          <div className="flex items-start gap-2">
+                            <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                            <span>{OVER_1GB_M4A_RECOMMENDATION}</span>
+                          </div>
+                          {!isFastAudioCopy && (
+                            <button
+                              type="button"
+                              onClick={() => updateFormat(item.id, "m4a-copy")}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shrink-0"
+                            >
+                              Use Fast Audio Copy (M4A)
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                       {isFastAudioCopy && (
                         <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-xs text-emerald-200">
                           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -3258,14 +3655,16 @@ export default function FileConverter({
                             htmlFor={`audio-trim-end-${item.id}`}
                             className="block text-xs text-slate-300 mb-1"
                           >
-                            Trim End {showLongAudioGuard ? "(Required for MP3)" : "(Optional)"}
+                            Trim End {isBlockedByTrimGuard ? "(Required)" : "(Optional)"}
                           </label>
                           <input
                             id={`audio-trim-end-${item.id}`}
                             type="text"
                             aria-label={`Trim end time for ${item.file.name}`}
                             placeholder={
-                              showLongAudioGuard ? "e.g. 00:05:00 or 00:10:00" : "End of file"
+                              showLongAudioGuard
+                                ? "Full file (chunked) or e.g. 00:10:00"
+                                : "End of file"
                             }
                             disabled={item.status === "converting"}
                             value={item.advanced.trimEnd}
@@ -3288,7 +3687,11 @@ export default function FileConverter({
                         >
                           <div className="flex items-start gap-2.5">
                             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                            <span>{LONG_AUDIO_GUARD_WARNING}</span>
+                            <span>
+                              {item.targetFormat === "mp3"
+                                ? "Two-step chunked MP3 active: extracts audio first (-vn -c:a copy), encodes 5-minute chunks, and joins via FFmpeg concat. For instant zero-re-encode output, switch to Fast Audio Copy (M4A) or trim a segment."
+                                : LONG_AUDIO_GUARD_WARNING}
+                            </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2 pl-6">
                             <button
@@ -3305,7 +3708,7 @@ export default function FileConverter({
                               }
                               className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
                             >
-                              Set 5 min (00:05:00)
+                              Trim 5 min (00:05:00)
                             </button>
                             <button
                               type="button"
@@ -3314,18 +3717,9 @@ export default function FileConverter({
                               }
                               className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold transition"
                             >
-                              Set 10 min (00:10:00)
+                              Trim 10 min (00:10:00)
                             </button>
                           </div>
-                        </div>
-                      )}
-
-                      {showLongAudioGuard && !isBlockedByTrimGuard && item.targetFormat === "mp3" && (
-                        <div className="bg-indigo-500/10 border border-indigo-500/30 rounded-xl px-3.5 py-2 flex items-start gap-2 text-xs text-indigo-200">
-                          <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                          <span>
-                            Chunked MP3 mode active: converts sequentially in 5-minute segments, restarting FFmpeg between chunks to keep browser memory low.
-                          </span>
                         </div>
                       )}
                     </div>
@@ -3783,11 +4177,33 @@ export default function FileConverter({
                     </div>
                   )}
 
-                  {/* Error Message */}
+                  {/* Error Message with Real Diagnostic "Show details" Toggle */}
                   {item.status === "error" && item.errorMessage && (
-                    <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2 flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{item.errorMessage}</span>
+                    <div
+                      role="alert"
+                      className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
+                          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                          <span className="break-words">{item.errorMessage}</span>
+                        </div>
+                        {item.errorDetails && (
+                          <button
+                            type="button"
+                            onClick={() => toggleErrorDetails(item.id)}
+                            aria-expanded={Boolean(item.showErrorDetails)}
+                            className="text-[11px] font-semibold text-rose-200 hover:text-white underline underline-offset-2 shrink-0"
+                          >
+                            {item.showErrorDetails ? "Hide details" : "Show details"}
+                          </button>
+                        )}
+                      </div>
+                      {item.showErrorDetails && item.errorDetails && (
+                        <pre className="bg-slate-950/95 border border-rose-500/20 rounded-lg p-3 text-[11px] leading-relaxed font-mono text-slate-300 overflow-x-auto max-h-64 overflow-y-auto whitespace-pre-wrap break-all">
+                          {item.errorDetails}
+                        </pre>
+                      )}
                     </div>
                   )}
                 </div>
