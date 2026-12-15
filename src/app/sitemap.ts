@@ -23,6 +23,7 @@ const TOOL_LAST_MOD: Record<string, Date> = {
   "thumbnail-downloader": new Date("2026-12-09T00:00:00Z"),
   "youtube-seo-audit": new Date("2026-11-28T00:00:00Z"),
   "merge-pdf": new Date("2026-11-26T00:00:00Z"),
+  "sign-pdf": new Date("2026-12-15T00:00:00Z"),
   "merge-images": new Date("2026-11-26T00:00:00Z"),
   "video-to-seo": new Date("2026-11-28T00:00:00Z"),
   "background-remover": new Date("2026-11-29T00:00:00Z"),
@@ -152,6 +153,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${baseUrl}/tools/merge-pdf`,
       lastModified: TOOL_LAST_MOD["merge-pdf"],
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/tools/sign-pdf`,
+      lastModified: TOOL_LAST_MOD["sign-pdf"],
       changeFrequency: "weekly",
       priority: 0.9,
     },

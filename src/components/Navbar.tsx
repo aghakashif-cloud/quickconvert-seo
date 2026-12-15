@@ -41,6 +41,7 @@ import {
   Clapperboard,
   Volume2,
   Languages,
+  PenTool,
 } from "lucide-react";
 
 interface NavDropdownItem {
@@ -134,6 +135,12 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Combine & reorder multiple PDFs",
         href: "/tools/merge-pdf",
         icon: <Files className="w-4 h-4 text-rose-400" />,
+      },
+      {
+        label: "Sign PDF",
+        description: "Draw or upload signatures onto PDF",
+        href: "/tools/sign-pdf",
+        icon: <PenTool className="w-4 h-4 text-indigo-400" />,
       },
       {
         label: "Merge Images",

@@ -17,6 +17,7 @@ import {
   MonitorPlay,
   Headphones,
   Files,
+  PenTool,
   Images,
   Percent,
   AlignLeft,
@@ -149,6 +150,12 @@ const TOOL_CATEGORIES: ToolDirectoryCategory[] = [
         description: "Combine and reorder multiple PDF documents into one clean file with zero uploads.",
         href: "/tools/merge-pdf",
         icon: <Files className="w-5 h-5 text-rose-400" />,
+      },
+      {
+        title: "Sign PDF",
+        description: "Draw, type, or upload a signature and place it anywhere on a PDF 100% locally.",
+        href: "/tools/sign-pdf",
+        icon: <PenTool className="w-5 h-5 text-indigo-400" />,
       },
       {
         title: "Combine Images (JPG or PDF)",

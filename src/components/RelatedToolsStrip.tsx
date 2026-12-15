@@ -27,6 +27,7 @@ import {
   FileImage,
   FileText,
   Minimize2,
+  PenTool,
   type LucideIcon,
 } from "lucide-react";
 
@@ -46,6 +47,7 @@ export type ToolSlug =
   | "image-to-3d"
   | "merge-images"
   | "merge-pdf"
+  | "sign-pdf"
   | "pdf-to-audiobook"
   | "file-converter"
   | "tax-calculator"
@@ -162,6 +164,12 @@ const TOOL_CATALOG: Record<string, RelatedToolItem> = {
     label: "PDF to Audiobook",
     href: "/tools/pdf-to-audiobook",
     icon: Headphones,
+    iconClass: "text-indigo-400/80",
+  },
+  "sign-pdf": {
+    label: "Sign PDF",
+    href: "/tools/sign-pdf",
+    icon: PenTool,
     iconClass: "text-indigo-400/80",
   },
   "tax-calculator": {
@@ -324,16 +332,22 @@ const RELATED_TOOLS_MAP: Record<ToolSlug, string[]> = {
     "merge-pdf",
   ],
   "merge-pdf": [
+    "sign-pdf",
     "pdf-to-docx",
     "docx-to-pdf",
     "pdf-to-audiobook",
-    "merge-images",
+  ],
+  "sign-pdf": [
+    "merge-pdf",
+    "pdf-to-docx",
+    "docx-to-pdf",
+    "pdf-to-audiobook",
   ],
   "pdf-to-audiobook": [
     "merge-pdf",
+    "sign-pdf",
     "pdf-to-docx",
     "ai-voiceover",
-    "ai-transcriber",
   ],
   "file-converter": [
     "compress-video",

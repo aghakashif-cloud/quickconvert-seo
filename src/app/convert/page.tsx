@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ShieldCheck,
   Files,
+  PenTool,
   Images,
 } from "lucide-react";
 import { buildPageMetadata, SITE_URL } from "@/lib/seo";
@@ -144,6 +145,12 @@ const CONVERTER_CATEGORIES: ConverterCategory[] = [
         description: "Combine and reorder multiple PDF files into a single document 100% locally.",
         href: "/tools/merge-pdf",
         icon: <Files className="w-5 h-5 text-rose-400" />,
+      },
+      {
+        title: "Sign PDF",
+        description: "Add a drawn, typed, or uploaded signature to any PDF privately in your browser.",
+        href: "/tools/sign-pdf",
+        icon: <PenTool className="w-5 h-5 text-indigo-400" />,
       },
     ],
   },

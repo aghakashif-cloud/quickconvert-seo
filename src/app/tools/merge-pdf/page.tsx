@@ -44,7 +44,6 @@ import {
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
-  Sparkles,
   Plus,
 } from "lucide-react";
 
@@ -313,6 +312,12 @@ export default function MergePdfPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
+              href="/tools/sign-pdf"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition"
+            >
+              Sign PDF
+            </Link>
+            <Link
               href="/"
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
             >
@@ -323,13 +328,6 @@ export default function MergePdfPage() {
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
             >
               PDF to Audiobook
-            </Link>
-            <Link
-              href="/tools/youtube-ai-studio"
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              YouTube AI Studio
             </Link>
           </div>
         </div>
