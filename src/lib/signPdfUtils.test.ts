@@ -5,6 +5,10 @@ import {
   buildSignedPdfFilename,
   removePaperBackgroundFromImageData,
   findTrimmedBounds,
+  formatTodayDateLabel,
+  convertUiTextToPdfCoords,
+  hexToPdfRgb,
+  sanitizeWinAnsiText,
 } from "./signPdfUtils";
 
 function createSolidImageData(
@@ -150,5 +154,35 @@ describe("signPdfUtils", () => {
     removePaperBackgroundFromImageData(data, w, h);
 
     expect(data[(5 * w + 5) * 4 + 3]).toBe(255);
+  });
+
+  it("formats today's date cleanly as 'Mon D, YYYY'", () => {
+    const formatted = formatTodayDateLabel(new Date("2026-12-15T12:00:00Z"));
+    expect(formatted).toBe("Dec 15, 2026");
+  });
+
+  it("converts UI top-left text coordinates accurately to PDF bottom-left coordinates", () => {
+    const res = convertUiTextToPdfCoords({
+      uiX: 100,
+      uiY: 200,
+      uiFontSizePx: 16,
+      renderedWidth: 612,
+      renderedHeight: 792,
+      pdfPageWidth: 612,
+      pdfPageHeight: 792,
+    });
+    expect(res.x).toBeCloseTo(100, 4);
+    expect(res.size).toBeCloseTo(16, 4);
+    expect(res.y).toBeCloseTo(792 - 200 - 16, 4); // 576
+  });
+
+  it("converts hex colors to normalized RGB and sanitizes WinAnsi text", () => {
+    const blue = hexToPdfRgb("#1e3a8a");
+    expect(blue.r).toBeCloseTo(0x1e / 255, 3);
+    expect(blue.g).toBeCloseTo(0x3a / 255, 3);
+    expect(blue.b).toBeCloseTo(0x8a / 255, 3);
+    expect(sanitizeWinAnsiText("John\u2019s ID \u2014 42101")).toBe(
+      "John's ID - 42101"
+    );
   });
 });

@@ -242,3 +242,103 @@ export function findTrimmedBounds(
 
   return { x: cropX, y: cropY, width: cropW, height: cropH };
 }
+
+export interface PdfTextCoords {
+  x: number;
+  y: number;
+  size: number;
+}
+
+/**
+ * Formats a Date object like "Dec 15, 2026".
+ */
+export function formatTodayDateLabel(date: Date = new Date()): string {
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/**
+ * Converts a UI top-left text overlay position & font size (CSS px) to pdf-lib
+ * bottom-left PDF coordinates (points):
+ *   pdfY = pdfPageHeight - uiY_in_pts - textHeight
+ */
+export function convertUiTextToPdfCoords(params: {
+  uiX: number;
+  uiY: number;
+  uiFontSizePx: number;
+  renderedWidth: number;
+  renderedHeight: number;
+  pdfPageWidth: number;
+  pdfPageHeight: number;
+}): PdfTextCoords {
+  const {
+    uiX,
+    uiY,
+    uiFontSizePx,
+    renderedWidth,
+    renderedHeight,
+    pdfPageWidth,
+    pdfPageHeight,
+  } = params;
+
+  if (
+    renderedWidth <= 0 ||
+    renderedHeight <= 0 ||
+    pdfPageWidth <= 0 ||
+    pdfPageHeight <= 0
+  ) {
+    return { x: 0, y: 0, size: 12 };
+  }
+
+  const scaleX = pdfPageWidth / renderedWidth;
+  const scaleY = pdfPageHeight / renderedHeight;
+
+  const size = Math.max(6, uiFontSizePx * scaleY);
+  const textHeight = size;
+
+  const uiXInPts = uiX * scaleX;
+  const uiYInPts = uiY * scaleY;
+
+  const rawPdfX = uiXInPts;
+  const rawPdfY = pdfPageHeight - uiYInPts - textHeight;
+
+  const x = Math.min(Math.max(0, rawPdfX), pdfPageWidth);
+  const y = Math.min(
+    Math.max(0, rawPdfY),
+    Math.max(0, pdfPageHeight - textHeight)
+  );
+
+  return { x, y, size };
+}
+
+/**
+ * Parses a #RRGGBB hex color into normalized [0..1] RGB components for pdf-lib's rgb().
+ */
+export function hexToPdfRgb(hex: string): { r: number; g: number; b: number } {
+  const cleaned = hex.replace(/^#/, "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+    return { r: 0.06, g: 0.09, b: 0.16 }; // default dark ink (#0f172a)
+  }
+  return {
+    r: parseInt(cleaned.slice(0, 2), 16) / 255,
+    g: parseInt(cleaned.slice(2, 4), 16) / 255,
+    b: parseInt(cleaned.slice(4, 6), 16) / 255,
+  };
+}
+
+/**
+ * Normalizes smart punctuation and strips characters unsupported by WinAnsi StandardFonts
+ * so pdf-lib's page.drawText never throws an encoding error.
+ */
+export function sanitizeWinAnsiText(input: string): string {
+  return input
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u00A0/g, " ")
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "")
+    .trim();
+}

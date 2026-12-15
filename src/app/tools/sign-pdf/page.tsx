@@ -19,6 +19,10 @@ import {
   buildSignedPdfFilename,
   removePaperBackgroundFromImageData,
   findTrimmedBounds,
+  formatTodayDateLabel,
+  convertUiTextToPdfCoords,
+  hexToPdfRgb,
+  sanitizeWinAnsiText,
 } from "@/lib/signPdfUtils";
 import {
   PenTool,
@@ -42,6 +46,9 @@ import {
   ArrowRight,
   Sparkles,
   RotateCcw,
+  Calendar,
+  User,
+  Tag,
 } from "lucide-react";
 
 const SIGN_PDF_FAQS: ToolFaqItem[] = [
@@ -81,6 +88,28 @@ interface PlacedSignature {
   wRatio: number;
   hRatio: number;
 }
+
+type TextFieldKind = "name" | "date" | "custom";
+type PdfTextFontFamily = "helvetica" | "times";
+
+interface PlacedTextField {
+  id: string;
+  pageNumber: number; // 1-indexed
+  kind: TextFieldKind;
+  text: string;
+  xRatio: number;
+  yRatio: number;
+  fontSizePx: number;
+  colorHex: string;
+  fontFamily: PdfTextFontFamily;
+}
+
+const TEXT_FIELD_FONT_SIZES = [12, 16, 20, 24] as const;
+
+const TEXT_FIELD_COLORS = [
+  { label: "Black", value: "#0f172a" },
+  { label: "Dark Blue", value: "#1e3a8a" },
+] as const;
 
 interface DragInteraction {
   sigId: string;
@@ -298,12 +327,25 @@ export default function SignPdfPage() {
   const isDrawingRef = useRef<boolean>(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Step 3: Placed Signatures on PDF Pages
+  // Step 3: Placed Signatures & Text Fields on PDF Pages
   const [placedSignatures, setPlacedSignatures] = useState<PlacedSignature[]>(
     []
   );
   const [selectedSigId, setSelectedSigId] = useState<string | null>(null);
   const dragStateRef = useRef<DragInteraction | null>(null);
+
+  // Text Fields Panel State (Name, Date, Custom Text)
+  const [textNameInput, setTextNameInput] = useState<string>("");
+  const [textDateInput, setTextDateInput] = useState<string>("");
+  const [textCustomInput, setTextCustomInput] = useState<string>("");
+  const [textFontSize, setTextFontSize] = useState<number>(16);
+  const [textColor, setTextColor] = useState<string>(
+    TEXT_FIELD_COLORS[0].value
+  );
+  const [textFontFamily, setTextFontFamily] =
+    useState<PdfTextFontFamily>("helvetica");
+  const [placedTexts, setPlacedTexts] = useState<PlacedTextField[]>([]);
+  const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
 
   // Step 4: Export / Download State
   const [exporting, setExporting] = useState<boolean>(false);
@@ -751,15 +793,149 @@ export default function SignPdfPage() {
     if (selectedSigId === sigId) setSelectedSigId(null);
   };
 
-  // Step 4: Embed Signatures into PDF with pdf-lib & Download
+  // Text Fields Placement, Drag & Resize Handlers
+  const placeTextOnPage = useCallback(
+    (kind: TextFieldKind, rawText: string) => {
+      const cleaned = sanitizeWinAnsiText(rawText);
+      if (!cleaned) {
+        setErrorMessage("Please enter text before adding it to the PDF.");
+        return;
+      }
+      setErrorMessage(null);
+      clearSignedOutput();
+
+      const offsetIndex = placedTexts.filter(
+        (t) => t.pageNumber === currentPage
+      ).length;
+      const defaultXRatio = kind === "date" ? 0.56 : 0.14;
+      const defaultYRatio = Math.min(0.88, 0.78 + (offsetIndex % 3) * 0.045);
+
+      const newField: PlacedTextField = {
+        id: `txt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        pageNumber: currentPage,
+        kind,
+        text: cleaned,
+        xRatio: defaultXRatio,
+        yRatio: defaultYRatio,
+        fontSizePx: textFontSize,
+        colorHex: textColor,
+        fontFamily: textFontFamily,
+      };
+
+      setPlacedTexts((prev) => [...prev, newField]);
+      setSelectedTextId(newField.id);
+      setSelectedSigId(null);
+    },
+    [
+      currentPage,
+      placedTexts,
+      textFontSize,
+      textColor,
+      textFontFamily,
+      clearSignedOutput,
+    ]
+  );
+
+  const handleAutoTodaysDate = () => {
+    const formatted = formatTodayDateLabel(new Date());
+    setTextDateInput(formatted);
+    if (pdfFile) {
+      placeTextOnPage("date", formatted);
+    }
+  };
+
+  const startTextInteraction = (
+    e: React.PointerEvent,
+    item: PlacedTextField,
+    mode: "move" | "resize"
+  ) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const pageW = renderedPageSize.width;
+    const pageH = renderedPageSize.height;
+    if (pageW <= 0 || pageH <= 0) return;
+
+    setSelectedTextId(item.id);
+    setSelectedSigId(null);
+
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const startUiX = item.xRatio * pageW;
+    const startUiY = item.yRatio * pageH;
+    const startFontSize = item.fontSizePx;
+
+    const handleMove = (moveEvt: PointerEvent) => {
+      const dx = moveEvt.clientX - startClientX;
+      const dy = moveEvt.clientY - startClientY;
+
+      clearSignedOutput();
+      setPlacedTexts((prev) =>
+        prev.map((t) => {
+          if (t.id !== item.id) return t;
+          if (mode === "move") {
+            const nextX = Math.min(
+              Math.max(0, startUiX + dx),
+              Math.max(0, pageW - 40)
+            );
+            const nextY = Math.min(
+              Math.max(0, startUiY + dy),
+              Math.max(0, pageH - t.fontSizePx - 8)
+            );
+            return {
+              ...t,
+              xRatio: nextX / pageW,
+              yRatio: nextY / pageH,
+            };
+          }
+          // Resize font size smoothly from drag delta
+          const delta = Math.round((dx + dy) / 6);
+          const nextSize = Math.min(40, Math.max(10, startFontSize + delta));
+          return {
+            ...t,
+            fontSizePx: nextSize,
+          };
+        })
+      );
+    };
+
+    const handleUp = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+    };
+
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+  };
+
+  const adjustTextFontSize = (textId: string, deltaPx: number) => {
+    clearSignedOutput();
+    setPlacedTexts((prev) =>
+      prev.map((t) =>
+        t.id === textId
+          ? {
+              ...t,
+              fontSizePx: Math.min(40, Math.max(10, t.fontSizePx + deltaPx)),
+            }
+          : t
+      )
+    );
+  };
+
+  const removePlacedText = (textId: string) => {
+    clearSignedOutput();
+    setPlacedTexts((prev) => prev.filter((t) => t.id !== textId));
+    if (selectedTextId === textId) setSelectedTextId(null);
+  };
+
+  // Step 4: Embed Signatures & Text Fields into PDF with pdf-lib & Download
   const handleDownloadSignedPdf = async () => {
     if (!pdfFile || !pdfBytesRef.current) {
       setErrorMessage("Please upload a PDF document first.");
       return;
     }
-    if (placedSignatures.length === 0) {
+    if (placedSignatures.length === 0 && placedTexts.length === 0) {
       setErrorMessage(
-        "Please create and place at least one signature on your PDF before downloading."
+        "Please place at least one signature or text field on your PDF before downloading."
       );
       return;
     }
@@ -769,7 +945,7 @@ export default function SignPdfPage() {
     clearSignedOutput();
 
     try {
-      const { PDFDocument } = await import("pdf-lib");
+      const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
       const pdfDoc = await PDFDocument.load(pdfBytesRef.current, {
         ignoreEncryption: true,
       });
@@ -819,6 +995,54 @@ export default function SignPdfPage() {
         });
       }
 
+      // Embed built-in StandardFonts and draw placed Text Fields (Name, Date, Custom Text)
+      if (placedTexts.length > 0) {
+        const fontCache = new Map<
+          PdfTextFontFamily,
+          Awaited<ReturnType<typeof pdfDoc.embedFont>>
+        >();
+
+        for (const item of placedTexts) {
+          const pageIndex = item.pageNumber - 1;
+          if (pageIndex < 0 || pageIndex >= pages.length) continue;
+
+          const cleanText = sanitizeWinAnsiText(item.text);
+          if (!cleanText) continue;
+
+          let font = fontCache.get(item.fontFamily);
+          if (!font) {
+            font = await pdfDoc.embedFont(
+              item.fontFamily === "times"
+                ? StandardFonts.TimesRoman
+                : StandardFonts.Helvetica
+            );
+            fontCache.set(item.fontFamily, font);
+          }
+
+          const targetPage = pages[pageIndex];
+          // Convert UI top-left coordinates to PDF bottom-left coordinates:
+          // pdfY = page.getHeight() - uiY - textHeight
+          const coords = convertUiTextToPdfCoords({
+            uiX: item.xRatio * refW,
+            uiY: item.yRatio * refH,
+            uiFontSizePx: item.fontSizePx,
+            renderedWidth: refW,
+            renderedHeight: refH,
+            pdfPageWidth: targetPage.getWidth(),
+            pdfPageHeight: targetPage.getHeight(),
+          });
+
+          const c = hexToPdfRgb(item.colorHex);
+          targetPage.drawText(cleanText, {
+            x: coords.x,
+            y: coords.y,
+            size: coords.size,
+            font,
+            color: rgb(c.r, c.g, c.b),
+          });
+        }
+      }
+
       const signedBytes = await pdfDoc.save();
       const signedBlob = new Blob([signedBytes.buffer as ArrayBuffer], {
         type: "application/pdf",
@@ -857,12 +1081,18 @@ export default function SignPdfPage() {
     setCurrentPage(1);
     setPlacedSignatures([]);
     setSelectedSigId(null);
+    setPlacedTexts([]);
+    setSelectedTextId(null);
     setErrorMessage(null);
   };
 
   const signaturesOnCurrentPage = placedSignatures.filter(
     (s) => s.pageNumber === currentPage
   );
+  const textsOnCurrentPage = placedTexts.filter(
+    (t) => t.pageNumber === currentPage
+  );
+  const totalPlacedElements = placedSignatures.length + placedTexts.length;
   const isOver50MB = Boolean(
     pdfFile && pdfFile.size > RECOMMENDED_MAX_PDF_BYTES
   );
@@ -981,8 +1211,14 @@ export default function SignPdfPage() {
                     <span className="text-indigo-300 font-semibold">
                       {placedSignatures.length}{" "}
                       {placedSignatures.length === 1
-                        ? "signature placed"
-                        : "signatures placed"}
+                        ? "signature"
+                        : "signatures"}
+                      {placedTexts.length > 0 &&
+                        ` • ${placedTexts.length} ${
+                          placedTexts.length === 1
+                            ? "text field"
+                            : "text fields"
+                        }`}
                     </span>
                   </p>
                 </div>
@@ -1005,11 +1241,13 @@ export default function SignPdfPage() {
               </div>
             </div>
 
-            {/* STEP 2: Create Signature Panel */}
-            <section
-              aria-labelledby="create-signature-heading"
-              className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 md:p-6 space-y-4"
-            >
+            {/* STEP 2: Create Signature + Text Fields Side-by-Side */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Signature Creator Panel */}
+              <section
+                aria-labelledby="create-signature-heading"
+                className="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 md:p-6 space-y-4"
+              >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
                 <h2
                   id="create-signature-heading"
@@ -1327,7 +1565,210 @@ export default function SignPdfPage() {
                   </button>
                 </div>
               )}
-            </section>
+              </section>
+
+              {/* Text Fields Panel (Name, Date, Custom Text) */}
+              <section
+                aria-labelledby="text-fields-heading"
+                className="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 md:p-6 space-y-4 flex flex-col justify-between"
+              >
+                <div className="space-y-4">
+                  <div className="border-b border-slate-800 pb-3.5">
+                    <h2
+                      id="text-fields-heading"
+                      className="text-base font-bold text-white flex items-center gap-2"
+                    >
+                      <Type className="w-4 h-4 text-cyan-400" />
+                      Text Fields (Name, Date &amp; Custom)
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Tip: Type your name and click Auto Date, then drag both onto the signature lines of your PDF.
+                    </p>
+                  </div>
+
+                  {/* Font Size, Built-in PDF Font & Color Controls */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="text-field-size"
+                        className="block text-[11px] font-semibold text-slate-400"
+                      >
+                        Font Size
+                      </label>
+                      <select
+                        id="text-field-size"
+                        aria-label="Text overlay font size"
+                        value={textFontSize}
+                        onChange={(e) =>
+                          setTextFontSize(Number(e.target.value))
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100"
+                      >
+                        {TEXT_FIELD_FONT_SIZES.map((sz) => (
+                          <option key={sz} value={sz}>
+                            {sz}px
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="text-field-font"
+                        className="block text-[11px] font-semibold text-slate-400"
+                      >
+                        PDF Font
+                      </label>
+                      <select
+                        id="text-field-font"
+                        aria-label="Text overlay PDF font"
+                        value={textFontFamily}
+                        onChange={(e) =>
+                          setTextFontFamily(
+                            e.target.value as PdfTextFontFamily
+                          )
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100"
+                      >
+                        <option value="helvetica">Helvetica</option>
+                        <option value="times">Times Roman</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-[11px] font-semibold text-slate-400">
+                        Color
+                      </span>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        {TEXT_FIELD_COLORS.map((c) => (
+                          <button
+                            key={c.value}
+                            type="button"
+                            aria-label={`Text color ${c.label}`}
+                            title={c.label}
+                            onClick={() => setTextColor(c.value)}
+                            className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 ${
+                              textColor === c.value
+                                ? "bg-indigo-600/20 border-indigo-400 text-white"
+                                : "bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500"
+                            }`}
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                              style={{ backgroundColor: c.value }}
+                            />
+                            <span className="hidden sm:inline">
+                              {c.label === "Black" ? "Blk" : "Blue"}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Full Name Field */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="pdf-field-name"
+                      className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"
+                    >
+                      <User className="w-3.5 h-3.5 text-cyan-400" />
+                      Full Name
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="pdf-field-name"
+                        type="text"
+                        value={textNameInput}
+                        onChange={(e) => setTextNameInput(e.target.value)}
+                        placeholder="e.g. Muhammad Kashif"
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                      />
+                      <button
+                        type="button"
+                        disabled={!textNameInput.trim()}
+                        onClick={() => placeTextOnPage("name", textNameInput)}
+                        className="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-45 text-white text-xs font-bold transition flex items-center gap-1 shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Date Field + Auto Today's Date */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="pdf-field-date"
+                        className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                        Date
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleAutoTodaysDate}
+                        className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition"
+                      >
+                        Auto Today&apos;s Date
+                      </button>
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        id="pdf-field-date"
+                        type="text"
+                        value={textDateInput}
+                        onChange={(e) => setTextDateInput(e.target.value)}
+                        placeholder="e.g. Dec 15, 2026"
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                      <button
+                        type="button"
+                        disabled={!textDateInput.trim()}
+                        onClick={() => placeTextOnPage("date", textDateInput)}
+                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white text-xs font-bold transition flex items-center gap-1 shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Custom Text Field (Designation / Title / CNIC / ID) */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="pdf-field-custom"
+                      className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"
+                    >
+                      <Tag className="w-3.5 h-3.5 text-amber-400" />
+                      Custom Text (Title, Designation or CNIC/ID)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="pdf-field-custom"
+                        type="text"
+                        value={textCustomInput}
+                        onChange={(e) => setTextCustomInput(e.target.value)}
+                        placeholder="e.g. Director / ID #42101-..."
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                      <button
+                        type="button"
+                        disabled={!textCustomInput.trim()}
+                        onClick={() =>
+                          placeTextOnPage("custom", textCustomInput)
+                        }
+                        className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-45 text-white text-xs font-bold transition flex items-center gap-1 shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
 
             {/* STEP 3: Interactive PDF Page Preview & Signature Placement */}
             <section
@@ -1385,7 +1826,10 @@ export default function SignPdfPage() {
               {/* Rendered PDF Canvas + Interactive Signature Overlays */}
               <div
                 ref={pdfContainerRef}
-                onClick={() => setSelectedSigId(null)}
+                onClick={() => {
+                  setSelectedSigId(null);
+                  setSelectedTextId(null);
+                }}
                 className="w-full overflow-x-auto bg-slate-950/90 border border-slate-800 rounded-xl p-2 sm:p-4 flex justify-center"
               >
                 <div
@@ -1502,31 +1946,136 @@ export default function SignPdfPage() {
                         </div>
                       );
                     })}
+
+                  {/* Draggable / Resizable Text Field Overlays (Name, Date, Custom Text) */}
+                  {renderedPageSize.width > 0 &&
+                    textsOnCurrentPage.map((item) => {
+                      const left = item.xRatio * renderedPageSize.width;
+                      const top = item.yRatio * renderedPageSize.height;
+                      const isSelected = selectedTextId === item.id;
+
+                      return (
+                        <div
+                          key={item.id}
+                          onPointerDown={(e) =>
+                            startTextInteraction(e, item, "move")
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTextId(item.id);
+                            setSelectedSigId(null);
+                          }}
+                          style={{
+                            left: `${left}px`,
+                            top: `${top}px`,
+                            touchAction: "none",
+                          }}
+                          className={`absolute cursor-move px-1.5 py-0.5 rounded whitespace-nowrap transition-shadow ${
+                            isSelected
+                              ? "ring-2 ring-cyan-500 bg-cyan-500/10"
+                              : "ring-1 ring-dashed ring-cyan-500/70 hover:ring-2 hover:ring-cyan-400"
+                          }`}
+                        >
+                          <span
+                            style={{
+                              fontSize: `${item.fontSizePx}px`,
+                              lineHeight: 1.15,
+                              color: item.colorHex,
+                              fontFamily:
+                                item.fontFamily === "times"
+                                  ? "'Times New Roman', Georgia, serif"
+                                  : "Helvetica, Arial, sans-serif",
+                            }}
+                            className="block select-none pointer-events-none font-normal"
+                          >
+                            {item.text}
+                          </span>
+
+                          {/* Floating Mini Controls (- / + Font Size & Delete) */}
+                          <div
+                            onPointerDown={(e) => e.stopPropagation()}
+                            className="absolute -top-8 left-0 flex items-center gap-1 bg-slate-900/95 border border-slate-700 rounded-lg px-1.5 py-1 shadow-lg"
+                          >
+                            <button
+                              type="button"
+                              aria-label="Decrease text size"
+                              title="Smaller font"
+                              onClick={() => adjustTextFontSize(item.id, -2)}
+                              className="p-0.5 rounded hover:bg-slate-800 text-slate-300 hover:text-white"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="text-[10px] font-mono text-slate-300 px-0.5">
+                              {item.fontSizePx}px
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Increase text size"
+                              title="Larger font"
+                              onClick={() => adjustTextFontSize(item.id, 2)}
+                              className="p-0.5 rounded hover:bg-slate-800 text-slate-300 hover:text-white"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Remove text field"
+                              title="Remove"
+                              onClick={() => removePlacedText(item.id)}
+                              className="p-0.5 rounded hover:bg-rose-500/20 text-rose-400"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+
+                          {/* Bottom-Right Resize Handle */}
+                          <div
+                            role="slider"
+                            aria-label="Resize text field handle"
+                            aria-valuenow={item.fontSizePx}
+                            tabIndex={0}
+                            onPointerDown={(e) =>
+                              startTextInteraction(e, item, "resize")
+                            }
+                            style={{ touchAction: "none" }}
+                            className="absolute -bottom-2 -right-2 w-3.5 h-3.5 rounded-full bg-cyan-500 border-2 border-white shadow cursor-nwse-resize"
+                          />
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
 
               {/* STEP 4: Download Signed PDF CTA */}
               <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                 <p className="text-xs text-slate-400">
-                  {placedSignatures.length === 0
-                    ? "Create and add a signature above to enable Download Signed PDF."
+                  {totalPlacedElements === 0
+                    ? "Add a signature or text field above to enable Download Signed PDF."
                     : `Ready to embed ${placedSignatures.length} ${
                         placedSignatures.length === 1
                           ? "signature"
                           : "signatures"
+                      }${
+                        placedTexts.length > 0
+                          ? ` and ${placedTexts.length} ${
+                              placedTexts.length === 1
+                                ? "text field"
+                                : "text fields"
+                            }`
+                          : ""
                       } directly into your PDF.`}
                 </p>
 
                 <button
                   type="button"
-                  disabled={exporting || placedSignatures.length === 0}
+                  disabled={exporting || totalPlacedElements === 0}
                   onClick={handleDownloadSignedPdf}
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-45 text-white text-sm font-bold shadow-lg shadow-emerald-600/25 transition flex items-center gap-2"
                 >
                   {exporting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      Embedding Signature...
+                      Saving Signed PDF...
                     </>
                   ) : (
                     <>
