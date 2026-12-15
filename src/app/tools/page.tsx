@@ -21,6 +21,7 @@ import {
   Images,
   Percent,
   AlignLeft,
+  FileCheck2,
   KeyRound,
   Globe,
   Landmark,
@@ -193,6 +194,12 @@ const TOOL_CATEGORIES: ToolDirectoryCategory[] = [
         description: "Count words, characters, sentences, reading time, and SEO meta length live.",
         href: "/tools/word-counter",
         icon: <AlignLeft className="w-5 h-5 text-cyan-400" />,
+      },
+      {
+        title: "Writing Checker",
+        description: "Check Flesch reading ease, grade level, sentence variety, filler phrases, and passive voice locally.",
+        href: "/tools/writing-checker",
+        icon: <FileCheck2 className="w-5 h-5 text-indigo-400" />,
       },
       {
         title: "Secure Password Generator",

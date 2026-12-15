@@ -28,6 +28,7 @@ import {
   FileText,
   Minimize2,
   PenTool,
+  FileCheck2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -54,6 +55,7 @@ export type ToolSlug =
   | "currency-converter"
   | "percentage-calculator"
   | "word-counter"
+  | "writing-checker"
   | "password-generator";
 
 interface RelatedToolItem {
@@ -194,6 +196,12 @@ const TOOL_CATALOG: Record<string, RelatedToolItem> = {
     label: "Word Counter",
     href: "/tools/word-counter",
     icon: AlignLeft,
+    iconClass: "text-cyan-400/80",
+  },
+  "writing-checker": {
+    label: "Writing Checker",
+    href: "/tools/writing-checker",
+    icon: FileCheck2,
     iconClass: "text-cyan-400/80",
   },
   "password-generator": {
@@ -371,10 +379,14 @@ const RELATED_TOOLS_MAP: Record<ToolSlug, string[]> = {
     "word-counter",
   ],
   "word-counter": [
+    "writing-checker",
     "youtube-ai-studio",
     "ai-transcriber",
     "percentage-calculator",
-    "password-generator",
+  ],
+  "writing-checker": [
+    "word-counter",
+    "youtube-ai-studio",
   ],
   "password-generator": [
     "word-counter",

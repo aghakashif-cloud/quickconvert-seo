@@ -42,6 +42,7 @@ import {
   Volume2,
   Languages,
   PenTool,
+  FileCheck2,
 } from "lucide-react";
 
 interface NavDropdownItem {
@@ -258,6 +259,12 @@ const NAV_CATEGORIES: NavCategory[] = [
         description: "Real-time words, characters, sentences, paragraphs & SEO limits",
         href: "/tools/word-counter",
         icon: <AlignLeft className="w-4 h-4 text-cyan-400" />,
+      },
+      {
+        label: "Writing Checker",
+        description: "Flesch readability, grade level, filler phrases & passive voice",
+        href: "/tools/writing-checker",
+        icon: <FileCheck2 className="w-4 h-4 text-indigo-400" />,
       },
       {
         label: "Password Generator",

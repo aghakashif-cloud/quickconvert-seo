@@ -125,6 +125,12 @@ export default function Footer() {
               All Tools
             </Link>
             <Link
+              href="/tools/writing-checker"
+              className="text-slate-400 hover:text-indigo-400 transition"
+            >
+              Writing Checker
+            </Link>
+            <Link
               href="/blog"
               className="text-slate-400 hover:text-indigo-400 transition"
             >
