@@ -447,7 +447,7 @@ export default function SignPdfPage() {
         pdfBytesRef.current = bytesCopy;
 
         const pdfjsLib = await import("pdfjs-dist");
-        pdfjsLib.GlobalWorkerOptions.workerSrc = `${window.location.origin}/pdf.worker.min.js`;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `${window.location.origin}/pdf.worker-3.11.174.min.js`;
 
         // Pass a fresh slice to PDF.js so pdfBytesRef stays intact for pdf-lib
         const loadingTask = pdfjsLib.getDocument({ data: bytesCopy.slice() });

@@ -857,7 +857,7 @@ export default function SubtitleTranslatorPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: fullText.slice(0, 8000),
+        text: fullText.slice(0, 2000),
         voice: voice.voiceId,
         lang: voice.ttsLang,
         provider: voice.provider,

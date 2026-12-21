@@ -4,8 +4,81 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-const MAX_SCRIPT_CHARS = 8000;
+const MAX_SCRIPT_CHARS = 2000;
 const CHUNK_TIMEOUT_MS = 35000;
+const DAILY_IP_LIMIT = Math.max(
+  1,
+  Number.parseInt(process.env.TTS_DAILY_IP_LIMIT || "20", 10) || 20
+);
+const MAX_TRACKED_IPS = 5000;
+
+interface DailyIpRecord {
+  day: string;
+  count: number;
+}
+
+// Per-instance daily IP rate limit store (resets automatically each UTC day)
+const dailyIpUsage = new Map<string, DailyIpRecord>();
+
+function getUtcDayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getClientIp(req: NextRequest): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const first = xff.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  return "unknown";
+}
+
+function checkAndIncrementDailyIpLimit(ip: string): {
+  allowed: boolean;
+  remaining: number;
+  resetSeconds: number;
+} {
+  const today = getUtcDayKey();
+
+  // Prune stale days if map grows large
+  if (dailyIpUsage.size > MAX_TRACKED_IPS) {
+    for (const [k, rec] of dailyIpUsage.entries()) {
+      if (rec.day !== today) dailyIpUsage.delete(k);
+    }
+  }
+
+  const now = new Date();
+  const nextUtcMidnight = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1
+  );
+  const resetSeconds = Math.max(
+    60,
+    Math.ceil((nextUtcMidnight - now.getTime()) / 1000)
+  );
+
+  const existing = dailyIpUsage.get(ip);
+  if (!existing || existing.day !== today) {
+    dailyIpUsage.set(ip, { day: today, count: 1 });
+    return { allowed: true, remaining: DAILY_IP_LIMIT - 1, resetSeconds };
+  }
+
+  if (existing.count >= DAILY_IP_LIMIT) {
+    return { allowed: false, remaining: 0, resetSeconds };
+  }
+
+  existing.count += 1;
+  return {
+    allowed: true,
+    remaining: Math.max(0, DAILY_IP_LIMIT - existing.count),
+    resetSeconds,
+  };
+}
 
 /**
  * Verified Microsoft Edge Neural voices (free, natural Male & Female voices across languages).
@@ -345,6 +418,25 @@ async function fetchGoogleTranslateMp3(
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const rateCheck = checkAndIncrementDailyIpLimit(clientIp);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: `Daily voiceover limit reached (${DAILY_IP_LIMIT} requests per IP per day). Please try again tomorrow.`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(rateCheck.resetSeconds),
+            "X-RateLimit-Limit": String(DAILY_IP_LIMIT),
+            "X-RateLimit-Remaining": "0",
+          },
+        }
+      );
+    }
+
     let body: {
       text?: string;
       voice?: string;
@@ -434,6 +526,8 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store",
         "X-TTS-Provider": usedProvider,
         "X-TTS-Voice": edgeVoice,
+        "X-RateLimit-Limit": String(DAILY_IP_LIMIT),
+        "X-RateLimit-Remaining": String(rateCheck.remaining),
       },
     });
   } catch (error: unknown) {

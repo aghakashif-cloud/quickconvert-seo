@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://www.quickconvertseo.com";
 export const SITE_NAME = "QuickConvert & SEO Tools";
-export const OG_IMAGE_PATH = "/og-image.png";
+export const OG_IMAGE_PATH = "/og-image-v2.jpg";
 
 export interface PageMetadataInput {
   title: string;

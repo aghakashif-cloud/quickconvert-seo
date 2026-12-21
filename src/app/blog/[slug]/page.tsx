@@ -21,6 +21,8 @@ interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return BLOG_POSTS.map((post) => ({
     slug: post.slug,
@@ -28,7 +30,7 @@ export async function generateStaticParams() {
 }
 
 const SITE_URL = "https://www.quickconvertseo.com";
-const OG_IMAGE_PATH = "/og-image.png";
+const OG_IMAGE_PATH = "/og-image-v2.jpg";
 const OG_IMAGE_ABS = `${SITE_URL}${OG_IMAGE_PATH}`;
 
 function cleanMetaTitle(text: string): string {

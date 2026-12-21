@@ -13,25 +13,33 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const MAX_TRANSCRIPT_CHARS = 30_000;
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
       transcript,
       audioBase64,
-      audioMimeType = "audio/mp3",
       videoDurationSeconds,
       targetClipLength = "30-60 seconds",
     } = body;
 
-    if (
-      (!transcript || typeof transcript !== "string" || !transcript.trim()) &&
-      (!audioBase64 || typeof audioBase64 !== "string")
-    ) {
+    if (audioBase64) {
       return NextResponse.json(
         {
           error:
-            "Please provide either a video transcript or extracted client-side audio to analyze for viral clips.",
+            "Base64 audio uploads are disabled to save bandwidth. Please transcribe audio locally in your browser and send transcript text only.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!transcript || typeof transcript !== "string" || !transcript.trim()) {
+      return NextResponse.json(
+        {
+          error:
+            "Please provide a text transcript (transcribed locally in your browser) to analyze for viral clips.",
         },
         { status: 400 }
       );
@@ -75,25 +83,14 @@ For each segment, return:
 - "whyItWorks": 1-2 sentences explaining why this moment will hold viewer retention.
 - "suggestedCaption": A ready-to-post social media caption with 3 hashtags.`;
 
-    const contentsParts: Array<
-      | { text: string }
-      | { inlineData: { mimeType: string; data: string } }
-    > = [{ text: systemInstructionText }];
-
-    if (transcript && typeof transcript === "string" && transcript.trim()) {
-      contentsParts.push({
-        text: `VIDEO TRANSCRIPT / NOTES:\n"""\n${transcript.trim()}\n"""`,
-      });
-    }
-
-    if (audioBase64 && typeof audioBase64 === "string") {
-      contentsParts.push({
-        inlineData: {
-          mimeType: audioMimeType,
-          data: audioBase64,
-        },
-      });
-    }
+    const contentsParts: Array<{ text: string }> = [
+      { text: systemInstructionText },
+      {
+        text: `VIDEO TRANSCRIPT / NOTES:\n"""\n${transcript
+          .trim()
+          .slice(0, MAX_TRANSCRIPT_CHARS)}\n"""`,
+      },
+    ];
 
     let lastError: unknown = null;
 

@@ -31,7 +31,7 @@ interface VoicePreset {
   tag?: string;
 }
 
-const MAX_CHARS = 2500;
+const MAX_CHARS = 2000;
 
 const VOICE_PRESETS: VoicePreset[] = [
   {

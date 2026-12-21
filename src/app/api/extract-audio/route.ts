@@ -558,6 +558,20 @@ async function extractFacebookAudio(
 }
 
 export async function POST(request: NextRequest) {
+  // Disabled by default (ENABLE_LINK_EXTRACTION=false) to prevent server audio/video streaming from exhausting Vercel Fast Origin Transfer
+  if (process.env.ENABLE_LINK_EXTRACTION !== "true") {
+    return NextResponse.json(
+      {
+        error:
+          "Link-based audio extraction is disabled. Please upload a local audio or video file directly to transcribe 100% privately in your browser.",
+      },
+      {
+        status: 403,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
+  }
+
   let body: { url?: unknown };
   try {
     body = await request.json();

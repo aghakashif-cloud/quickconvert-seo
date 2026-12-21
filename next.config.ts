@@ -67,6 +67,11 @@ const nextConfig: NextConfig = {
         destination: "/blog/how-to-see-the-tags-on-a-youtube-video-and-how-to-use-them",
         statusCode: 301,
       },
+      {
+        source: "/og-image.png",
+        destination: "/og-image-v2.jpg",
+        statusCode: 301,
+      },
     ];
   },
   async headers() {
@@ -108,6 +113,28 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Type",
             value: "application/wasm",
+          },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/og-image-v2.:ext",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/pdf.worker-3.11.174.min.js",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
           },
           {
             key: "Cache-Control",

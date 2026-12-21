@@ -1903,7 +1903,7 @@ export default function FileConverter({
   ): Promise<{ url: string; size: number; outputName: string }> => {
     setItemProgress(item.id, 20, "Loading PDF document locally...");
     const pdfjsLib = await import("pdfjs-dist");
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `${window.location.origin}/pdf.worker.min.js`;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `${window.location.origin}/pdf.worker-3.11.174.min.js`;
 
     const arrayBuffer = await item.file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });

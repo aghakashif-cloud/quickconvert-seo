@@ -26,6 +26,8 @@ interface ConvertPageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return CONVERT_PAGE_SLUGS.map((slug) => ({ slug }));
 }
@@ -58,7 +60,7 @@ export async function generateMetadata({
       type: "website",
       images: [
         {
-          url: "/og-image.png",
+          url: "/og-image-v2.jpg",
           width: 1200,
           height: 630,
           alt: pageData.title,
@@ -69,7 +71,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: pageData.title,
       description: pageData.metaDescription,
-      images: ["/og-image.png"],
+      images: ["/og-image-v2.jpg"],
     },
   };
 }

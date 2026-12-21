@@ -377,7 +377,7 @@ export default function PdfToAudiobookPage() {
 
     try {
       const pdfjsLib = await import("pdfjs-dist");
-      pdfjsLib.GlobalWorkerOptions.workerSrc = `${window.location.origin}/pdf.worker.min.js`;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = `${window.location.origin}/pdf.worker-3.11.174.min.js`;
 
       setExtractStatus("Reading PDF document locally in browser memory...");
       setExtractProgress(20);

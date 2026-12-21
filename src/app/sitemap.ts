@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "@/lib/blogData";
 import { CONVERT_PAGE_SLUGS } from "@/lib/convertPagesData";
 
+export const dynamic = "force-static";
+
 /**
  * Static lastModified dates — update a date ONLY when that page's content changes.
  * Never use dynamic `new Date()` (which falsely tells Google every URL changed today).
