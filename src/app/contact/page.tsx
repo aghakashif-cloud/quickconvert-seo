@@ -10,6 +10,8 @@ import {
   Loader2,
   MapPin,
   Clock,
+  Bug,
+  HelpCircle,
 } from "lucide-react";
 
 const WEB3FORMS_ACCESS_KEY = "35b7f2ce-025c-4af2-968d-632e16697751";
@@ -262,6 +264,144 @@ export default function ContactPage() {
             </form>
           </div>
         </div>
+
+        {/* What to Include in a Bug Report */}
+        <section
+          aria-labelledby="bug-report-guide-heading"
+          className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-5"
+        >
+          <div className="flex items-center gap-2.5 border-b border-slate-800/80 pb-4">
+            <Bug className="w-5 h-5 text-indigo-400 shrink-0" />
+            <h2
+              id="bug-report-guide-heading"
+              className="text-xl font-bold text-white"
+            >
+              What to Include When Reporting a Bug
+            </h2>
+          </div>
+
+          <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+            Because our file converters and PDF tools run locally inside your
+            browser without uploading your files to our servers, we cannot see
+            the file that triggered an error. Sharing a few specific details in
+            your message helps us reproduce and fix the issue much faster. We
+            review incoming messages daily and typically reply within{" "}
+            <strong className="text-white">24–48 business hours</strong> (1–2
+            business days).
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+              <h3 className="text-sm font-bold text-white">
+                1. Browser &amp; Device
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Tell us which browser and device you were using—for example,
+                Chrome on Windows, Edge on laptop, Safari on iPhone, or Chrome
+                on Android.
+              </p>
+            </div>
+
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+              <h3 className="text-sm font-bold text-white">
+                2. File Type &amp; File Size
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Include the input format, target format, and approximate file
+                size (for example: &ldquo;1.8 GB MP4 to MP3&rdquo; or &ldquo;12
+                MB scanned PDF to DOCX&rdquo;).
+              </p>
+            </div>
+
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+              <h3 className="text-sm font-bold text-white">
+                3. Error Text or Screenshot
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Copy the exact error text shown on screen—if the converter error
+                box has a <strong className="text-slate-200">Show details</strong>{" "}
+                button, include those details or email a screenshot to{" "}
+                <span className="text-indigo-300">
+                  support@quickconvertseo.com
+                </span>
+                .
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 4 Common Questions Before Contacting Support */}
+        <section
+          aria-labelledby="contact-faq-heading"
+          className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-5"
+        >
+          <div className="flex items-center gap-2.5 border-b border-slate-800/80 pb-4">
+            <HelpCircle className="w-5 h-5 text-indigo-400 shrink-0" />
+            <h2
+              id="contact-faq-heading"
+              className="text-xl font-bold text-white"
+            >
+              Common Questions Before You Write
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                1. My file did not convert—what should I try first?
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                First check that the file opens normally on your device and is
+                not password-protected or DRM-locked. If an error banner appears
+                in the converter, click{" "}
+                <strong className="text-white">Show details</strong> to see the
+                exact reason, refresh the tab once, and retry. If it still
+                fails, send us the file format, approximate size, and error
+                message.
+              </p>
+            </div>
+
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                2. Why did a large file crash or stop in my browser?
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Web browsers cap how much memory a single WebAssembly tab can
+                use. For large videos (especially over 1 GB), close extra tabs
+                and use <strong className="text-white">M4A (Audio Extract - Fast Copy)</strong>{" "}
+                when you only need the audio track, or trim long videos into
+                shorter segments. For full multi-gigabyte video re-encoding, a
+                desktop app is more dependable than a browser tab.
+              </p>
+            </div>
+
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                3. Why am I seeing an issue on my mobile phone?
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Phones give browser tabs much less RAM than desktop computers,
+                and in-app browsers inside WhatsApp, Facebook, or Instagram
+                often restrict file downloads and WebAssembly workers. Open the
+                page directly in Safari or Chrome instead of an in-app browser,
+                and use a desktop browser for large videos or local AI models.
+              </p>
+            </div>
+
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                4. Can I suggest a new tool or format?
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Yes—new tools on QuickConvert &amp; SEO Tools come directly from
+                creator and everyday user requests. Send a short note through
+                the form above describing the format or task you want simplified
+                (for example, a specific PDF, image, audio, or YouTube
+                workflow), and we will review it for future updates.
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

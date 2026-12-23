@@ -308,7 +308,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" />
-              {post.category}
+              {post.category.replace(/^Trending\s*•\s*/, "")}
             </span>
             <span className="flex items-center gap-1.5 text-slate-400">
               <Clock className="w-3.5 h-3.5 text-slate-400" />

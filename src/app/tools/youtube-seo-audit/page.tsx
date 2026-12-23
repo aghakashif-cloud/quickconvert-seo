@@ -860,6 +860,82 @@ export default function YouTubeAuditPage() {
             "Actionable, prioritized improvement tips tailored specifically to the audited video's topic and niche.",
           ]}
         />
+
+        {/* Detailed Scoring Methodology, Example Result & Limitations */}
+        <section
+          aria-labelledby="youtube-audit-methodology-heading"
+          className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6 text-slate-300 text-xs md:text-sm leading-relaxed"
+        >
+          <div className="space-y-2 border-b border-slate-800/80 pb-4">
+            <h2
+              id="youtube-audit-methodology-heading"
+              className="text-lg md:text-xl font-bold text-white"
+            >
+              How the 0–100 YouTube SEO Score Is Measured
+            </h2>
+            <p className="text-slate-400">
+              Every audit inspects the public metadata YouTube serves for your video and grades three core areas—Title, Description, and Tags—so you can see exactly where search context or click clarity is weak.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+              <h3 className="text-sm font-bold text-white">1. Title Scoring</h3>
+              <p className="text-slate-300">
+                Checks whether your title stays concise (ideally under 60 characters so it does not truncate on mobile search), places the primary keyword near the front, and gives viewers a clear reason to click without resorting to vague or misleading wording.
+              </p>
+            </div>
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                2. Description Scoring
+              </h3>
+              <p className="text-slate-300">
+                Evaluates the opening two lines visible above the &ldquo;Show more&rdquo; fold, overall explanation depth, natural keyword coverage, chapter timestamps, relevant links, and focused hashtags (3–5 relevant tags instead of stuffing).
+              </p>
+            </div>
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-4 space-y-2">
+              <h3 className="text-sm font-bold text-white">3. Tags Scoring</h3>
+              <p className="text-slate-300">
+                Reviews the number and relevance of extracted video tags, checking whether you cover core topic terms, common variations, and specific long-tail search phrases that help YouTube disambiguate spelling and niche context.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-slate-950/80 border border-indigo-500/25 rounded-xl p-5 space-y-3">
+            <h3 className="text-sm md:text-base font-bold text-white">
+              Example Audit Result (Sample Walkthrough)
+            </h3>
+            <p>
+              Suppose a creator publishes a video titled{" "}
+              <span className="text-slate-100 font-medium">
+                &ldquo;My New Tutorial Video Part 4 Editing Tips For Beginners 2026 Full Guide Watch Now&rdquo;
+              </span>{" "}
+              (81 characters) with a 2-sentence description and only 3 broad tags (
+              <code className="font-mono text-indigo-300">video, editing, tutorial</code>
+              ). A typical audit scores this metadata around{" "}
+              <strong className="text-amber-300">54 / 100</strong>—flagging the truncated title, weak opening lines, missing chapter timestamps, and overly generic tags.
+            </p>
+            <p>
+              After tightening the title to{" "}
+              <span className="text-emerald-300 font-medium">
+                &ldquo;CapCut Video Editing for Beginners (Step-by-Step Guide)&rdquo;
+              </span>{" "}
+              (54 characters), writing a 150-word description with timestamps and 3 hashtags, and adding 15 topic-specific tags, the same video&apos;s metadata scorecard rises into the{" "}
+              <strong className="text-emerald-300">85–90 / 100</strong> range with much clearer search intent.
+            </p>
+          </div>
+
+          <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-4 space-y-1.5">
+            <h3 className="text-sm font-bold text-amber-300">
+              Important Limitations (No Ranking Guarantee)
+            </h3>
+            <p className="text-amber-100/90">
+              This audit evaluates on-page metadata quality only—it does{" "}
+              <strong className="text-white">not guarantee higher YouTube rankings</strong>{" "}
+              or extra views. YouTube&apos;s discovery algorithm primarily rewards viewer satisfaction signals that metadata alone cannot replace, including thumbnail click-through rate (CTR), average view duration, audience retention, viewer watch history, and competition in your niche. Treat the 0–100 score as a practical pre-publish checklist, not a ranking promise.
+            </p>
+          </div>
+        </section>
       </div>
     </div>
   );

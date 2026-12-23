@@ -102,7 +102,6 @@ export default function BlogIndexPage() {
     categoryGroupId: assignPrimaryCategoryGroup(post),
     readTime: post.readTime,
     publishedAt: post.publishedAt,
-    trending: post.trending,
   }));
 
   const categories: BlogCategoryMeta[] = [

@@ -1,43 +1,113 @@
+import { execFileSync } from "node:child_process";
 import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "@/lib/blogData";
 import { CONVERT_PAGE_SLUGS } from "@/lib/convertPagesData";
 
 export const dynamic = "force-static";
 
-/**
- * Static lastModified dates — update a date ONLY when that page's content changes.
- * Never use dynamic `new Date()` (which falsely tells Google every URL changed today).
- */
-const HOMEPAGE_LAST_MOD = new Date("2026-12-09T00:00:00Z");
-const HUB_PAGES_LAST_MOD = new Date("2026-12-15T00:00:00Z");
-const CONVERT_PAGES_LAST_MOD = new Date("2026-12-09T00:00:00Z");
-const STATIC_LEGAL_PAGES_LAST_MOD = new Date("2026-11-20T00:00:00Z");
 const BLOG_FALLBACK_DATE = new Date("2026-11-17T00:00:00Z");
 
-const TOOL_LAST_MOD: Record<string, Date> = {
-  "subtitle-translator": new Date("2026-12-06T00:00:00Z"),
-  "ai-transcriber": new Date("2026-12-04T00:00:00Z"),
-  "pdf-to-audiobook": new Date("2026-12-04T00:00:00Z"),
-  "ai-voiceover": new Date("2026-12-02T00:00:00Z"),
-  "image-to-video": new Date("2026-12-02T00:00:00Z"),
-  "ai-video-editor": new Date("2026-12-01T00:00:00Z"),
-  "youtube-ai-studio": new Date("2026-11-28T00:00:00Z"),
-  "thumbnail-downloader": new Date("2026-12-09T00:00:00Z"),
-  "youtube-seo-audit": new Date("2026-11-28T00:00:00Z"),
-  "merge-pdf": new Date("2026-11-26T00:00:00Z"),
-  "sign-pdf": new Date("2026-12-15T00:00:00Z"),
-  "merge-images": new Date("2026-11-26T00:00:00Z"),
-  "video-to-seo": new Date("2026-11-28T00:00:00Z"),
-  "background-remover": new Date("2026-11-29T00:00:00Z"),
-  "image-to-3d": new Date("2026-11-26T00:00:00Z"),
-  "3d-video-player": new Date("2026-12-09T00:00:00Z"),
-  "percentage-calculator": new Date("2026-11-25T00:00:00Z"),
-  "word-counter": new Date("2026-11-25T00:00:00Z"),
-  "writing-checker": new Date("2026-12-15T00:00:00Z"),
-  "password-generator": new Date("2026-11-25T00:00:00Z"),
-  "currency-converter": new Date("2026-11-25T00:00:00Z"),
-  "tax-calculator": new Date("2026-11-25T00:00:00Z"),
+/**
+ * Verified per-file last-change dates from full git history (git log -1 --format=%cs -- <file>).
+ * Used as fallback if the build runs inside a shallow clone (e.g. Vercel depth=1) or without git.
+ */
+const FALLBACK_FILE_DATES: Record<string, string> = {
+  "src/app/page.tsx": "2026-12-12",
+  "src/app/convert/page.tsx": "2026-12-15",
+  "src/app/tools/page.tsx": "2026-12-15",
+  "src/app/blog/page.tsx": "2026-12-21",
+  "src/app/about/page.tsx": "2026-12-10",
+  "src/app/contact/page.tsx": "2026-12-10",
+  "src/app/privacy-policy/page.tsx": "2026-12-10",
+  "src/app/terms/page.tsx": "2026-12-10",
+  "src/app/disclaimer/page.tsx": "2026-12-10",
+  "src/app/convert/[slug]/page.tsx": "2026-12-21",
+  "src/lib/convertPagesData.ts": "2026-12-14",
+  "src/lib/blogData.ts": "2026-12-15",
+  "src/app/tools/youtube-ai-studio/page.tsx": "2026-12-10",
+  "src/app/tools/thumbnail-downloader/page.tsx": "2026-12-09",
+  "src/app/tools/youtube-seo-audit/page.tsx": "2026-12-22",
+  "src/app/tools/ai-video-editor/page.tsx": "2026-12-09",
+  "src/app/tools/image-to-video/page.tsx": "2026-12-09",
+  "src/app/tools/ai-transcriber/page.tsx": "2026-12-21",
+  "src/app/tools/ai-voiceover/page.tsx": "2026-12-21",
+  "src/app/tools/subtitle-translator/page.tsx": "2026-12-21",
+  "src/app/tools/pdf-to-audiobook/page.tsx": "2026-12-21",
+  "src/app/tools/merge-pdf/page.tsx": "2026-12-15",
+  "src/app/tools/sign-pdf/page.tsx": "2026-12-21",
+  "src/app/tools/merge-images/page.tsx": "2026-12-12",
+  "src/app/tools/video-to-seo/page.tsx": "2026-12-09",
+  "src/app/tools/background-remover/page.tsx": "2026-12-10",
+  "src/app/tools/image-to-3d/page.tsx": "2026-12-09",
+  "src/app/tools/3d-video-player/page.tsx": "2026-12-09",
+  "src/app/tools/percentage-calculator/page.tsx": "2026-12-09",
+  "src/app/tools/word-counter/page.tsx": "2026-12-09",
+  "src/app/tools/writing-checker/page.tsx": "2026-12-15",
+  "src/app/tools/password-generator/page.tsx": "2026-12-09",
+  "src/app/tools/currency-converter/page.tsx": "2026-12-10",
+  "src/app/tools/tax-calculator/page.tsx": "2026-12-10",
 };
+
+let cachedIsFullGitRepo: boolean | null = null;
+const gitDateCache = new Map<string, Date>();
+
+function isFullGitHistoryAvailable(): boolean {
+  if (cachedIsFullGitRepo !== null) return cachedIsFullGitRepo;
+  try {
+    const shallow = execFileSync(
+      "git",
+      ["rev-parse", "--is-shallow-repository"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    ).trim();
+    cachedIsFullGitRepo = shallow === "false";
+  } catch {
+    cachedIsFullGitRepo = false;
+  }
+  return cachedIsFullGitRepo;
+}
+
+/**
+ * Reads the real last-change date for one or more source files via
+ * `git log -1 --format=%cs -- <file>`, falling back to the verified git-history
+ * map when running in a shallow clone (depth=1) or without git.
+ */
+function getGitLastModDate(filePaths: string[]): Date {
+  const cacheKey = filePaths.join("|");
+  const cached = gitDateCache.get(cacheKey);
+  if (cached) return cached;
+
+  let bestDateStr = "";
+
+  if (isFullGitHistoryAvailable()) {
+    try {
+      const out = execFileSync(
+        "git",
+        ["log", "-1", "--format=%cs", "--", ...filePaths],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+      ).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(out)) {
+        bestDateStr = out;
+      }
+    } catch {
+      // fall through to verified fallback map
+    }
+  }
+
+  if (!bestDateStr) {
+    for (const file of filePaths) {
+      const candidate = FALLBACK_FILE_DATES[file];
+      if (candidate && candidate > bestDateStr) {
+        bestDateStr = candidate;
+      }
+    }
+  }
+
+  const resolved = bestDateStr
+    ? new Date(`${bestDateStr}T00:00:00Z`)
+    : BLOG_FALLBACK_DATE;
+  gitDateCache.set(cacheKey, resolved);
+  return resolved;
+}
 
 /**
  * Parses human-readable blog dates like "December 5, 2026" deterministically in UTC
@@ -56,11 +126,15 @@ function parseBlogDateUtc(dateStr?: string): Date {
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://www.quickconvertseo.com";
 
-  // Dedicated programmatic /convert/[slug] landing pages (static date)
+  const convertPageLastMod = getGitLastModDate([
+    "src/app/convert/[slug]/page.tsx",
+    "src/lib/convertPagesData.ts",
+  ]);
+
   const convertEntries: MetadataRoute.Sitemap = CONVERT_PAGE_SLUGS.map(
     (slug) => ({
       url: `${baseUrl}/convert/${slug}`,
-      lastModified: CONVERT_PAGES_LAST_MOD,
+      lastModified: convertPageLastMod,
       changeFrequency: "weekly",
       priority: 0.9,
     })
@@ -74,198 +148,102 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  // Blog index reflects the most recent article's actual publish date
-  const latestBlogDate = BLOG_POSTS.reduce<Date>((latest, post) => {
-    const postDate = parseBlogDateUtc(post.publishedAt);
-    return postDate.getTime() > latest.getTime() ? postDate : latest;
-  }, BLOG_FALLBACK_DATE);
+  const blogIndexLastMod = getGitLastModDate([
+    "src/app/blog/page.tsx",
+    "src/lib/blogData.ts",
+  ]);
+
+  const toolRoutes: Array<{
+    slug: string;
+    changeFrequency: "weekly" | "monthly";
+    priority: number;
+  }> = [
+    { slug: "youtube-ai-studio", changeFrequency: "weekly", priority: 0.95 },
+    { slug: "thumbnail-downloader", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "youtube-seo-audit", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "ai-video-editor", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "image-to-video", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "ai-transcriber", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "ai-voiceover", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "subtitle-translator", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "pdf-to-audiobook", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "merge-pdf", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "sign-pdf", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "merge-images", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "video-to-seo", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "background-remover", changeFrequency: "weekly", priority: 0.95 },
+    { slug: "image-to-3d", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "3d-video-player", changeFrequency: "weekly", priority: 0.9 },
+    { slug: "percentage-calculator", changeFrequency: "monthly", priority: 0.9 },
+    { slug: "word-counter", changeFrequency: "monthly", priority: 0.9 },
+    { slug: "writing-checker", changeFrequency: "monthly", priority: 0.9 },
+    { slug: "password-generator", changeFrequency: "monthly", priority: 0.9 },
+    { slug: "currency-converter", changeFrequency: "monthly", priority: 0.9 },
+    { slug: "tax-calculator", changeFrequency: "monthly", priority: 0.9 },
+  ];
+
+  const toolEntries: MetadataRoute.Sitemap = toolRoutes.map((t) => ({
+    url: `${baseUrl}/tools/${t.slug}`,
+    lastModified: getGitLastModDate([`src/app/tools/${t.slug}/page.tsx`]),
+    changeFrequency: t.changeFrequency,
+    priority: t.priority,
+  }));
 
   return [
     {
       url: baseUrl,
-      lastModified: HOMEPAGE_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/page.tsx"]),
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: `${baseUrl}/convert`,
-      lastModified: HUB_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/convert/page.tsx"]),
       changeFrequency: "weekly",
       priority: 0.95,
     },
     {
       url: `${baseUrl}/tools`,
-      lastModified: HUB_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/tools/page.tsx"]),
       changeFrequency: "weekly",
       priority: 0.95,
     },
-    {
-      url: `${baseUrl}/tools/youtube-ai-studio`,
-      lastModified: TOOL_LAST_MOD["youtube-ai-studio"],
-      changeFrequency: "weekly",
-      priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/tools/thumbnail-downloader`,
-      lastModified: TOOL_LAST_MOD["thumbnail-downloader"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/youtube-seo-audit`,
-      lastModified: TOOL_LAST_MOD["youtube-seo-audit"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/ai-video-editor`,
-      lastModified: TOOL_LAST_MOD["ai-video-editor"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/image-to-video`,
-      lastModified: TOOL_LAST_MOD["image-to-video"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/ai-transcriber`,
-      lastModified: TOOL_LAST_MOD["ai-transcriber"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/ai-voiceover`,
-      lastModified: TOOL_LAST_MOD["ai-voiceover"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/subtitle-translator`,
-      lastModified: TOOL_LAST_MOD["subtitle-translator"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/pdf-to-audiobook`,
-      lastModified: TOOL_LAST_MOD["pdf-to-audiobook"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/merge-pdf`,
-      lastModified: TOOL_LAST_MOD["merge-pdf"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/sign-pdf`,
-      lastModified: TOOL_LAST_MOD["sign-pdf"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/merge-images`,
-      lastModified: TOOL_LAST_MOD["merge-images"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/video-to-seo`,
-      lastModified: TOOL_LAST_MOD["video-to-seo"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/background-remover`,
-      lastModified: TOOL_LAST_MOD["background-remover"],
-      changeFrequency: "weekly",
-      priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/tools/image-to-3d`,
-      lastModified: TOOL_LAST_MOD["image-to-3d"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/3d-video-player`,
-      lastModified: TOOL_LAST_MOD["3d-video-player"],
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/percentage-calculator`,
-      lastModified: TOOL_LAST_MOD["percentage-calculator"],
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/word-counter`,
-      lastModified: TOOL_LAST_MOD["word-counter"],
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/writing-checker`,
-      lastModified: TOOL_LAST_MOD["writing-checker"],
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/password-generator`,
-      lastModified: TOOL_LAST_MOD["password-generator"],
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/currency-converter`,
-      lastModified: TOOL_LAST_MOD["currency-converter"],
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tools/tax-calculator`,
-      lastModified: TOOL_LAST_MOD["tax-calculator"],
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
+    ...toolEntries,
     ...convertEntries,
     {
       url: `${baseUrl}/blog`,
-      lastModified: latestBlogDate,
+      lastModified: blogIndexLastMod,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     ...blogEntries,
     {
       url: `${baseUrl}/about`,
-      lastModified: STATIC_LEGAL_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/about/page.tsx"]),
       changeFrequency: "yearly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/contact`,
-      lastModified: STATIC_LEGAL_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/contact/page.tsx"]),
       changeFrequency: "yearly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/privacy-policy`,
-      lastModified: STATIC_LEGAL_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/privacy-policy/page.tsx"]),
       changeFrequency: "yearly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: STATIC_LEGAL_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/terms/page.tsx"]),
       changeFrequency: "yearly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/disclaimer`,
-      lastModified: STATIC_LEGAL_PAGES_LAST_MOD,
+      lastModified: getGitLastModDate(["src/app/disclaimer/page.tsx"]),
       changeFrequency: "yearly",
       priority: 0.7,
     },

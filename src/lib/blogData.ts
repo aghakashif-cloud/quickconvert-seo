@@ -223,8 +223,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "translate video to urdu srt and mp3",
       "free video dubbing tool capcut",
     ],
-    category: "Trending • AI Video Tools",
-    trending: true,
+    category: "AI Video Tools",
     readTime: "7 min read",
     publishedAt: "December 5, 2026",
     author: "QuickConvert Editorial Team",
@@ -339,8 +338,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "script to voice generator",
       "text to voice free",
     ],
-    category: "Trending • AI Voice Tools",
-    trending: true,
+    category: "AI Voice Tools",
     readTime: "8 min read",
     publishedAt: "November 30, 2026",
     author: "QuickConvert Editorial Team",
@@ -492,8 +490,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "convert image to video free",
       "create video from photo",
     ],
-    category: "Trending • AI Video Tools",
-    trending: true,
+    category: "AI Video Tools",
     readTime: "8 min read",
     publishedAt: "November 30, 2026",
     author: "QuickConvert Editorial Team",
@@ -640,8 +637,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "free interactive photo editor browser",
       "remove background and add elements",
     ],
-    category: "Trending • AI Photo Editor",
-    trending: true,
+    category: "AI Photo Editor",
     readTime: "7 min read",
     publishedAt: "November 28, 2026",
     author: "QuickConvert Editorial Team",
@@ -745,8 +741,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "remove photo background offline in browser private",
       "transparent PNG background remover full resolution free",
     ],
-    category: "Trending • AI Image Tools",
-    trending: true,
+    category: "AI Image Tools",
     readTime: "8 min read",
     publishedAt: "December 3, 2026",
     author: "QuickConvert Editorial Team",
@@ -864,8 +859,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "merge video clips free",
       "auto video cutter",
     ],
-    category: "Trending • AI Video Editing",
-    trending: true,
+    category: "AI Video Editing",
     readTime: "8 min read",
     publishedAt: "November 28, 2026",
     author: "QuickConvert Editorial Team",
@@ -1027,8 +1021,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "how to stop iPhone saving photos as HEIC permanently",
       "convert iPhone HEIC to JPG for visa and job portals",
     ],
-    category: "Trending • Image Guides",
-    trending: true,
+    category: "Image Guides",
     readTime: "8 min read",
     publishedAt: "December 3, 2026",
     author: "QuickConvert Editorial Team",
@@ -1044,7 +1037,7 @@ export const BLOG_POSTS: BlogPost[] = [
         paragraphs: [
           "You transfer a folder of family photos or a scanned passport image from your iPhone onto a Windows 11 laptop, double-click the first file, and instead of your picture you get a frustrating pop-up telling you to buy the **$0.99 HEVC Video Extensions** add-on from the Microsoft Store. Or even worse: you are five minutes away from a university admission, visa application, bank KYC, or job-board deadline and the website flashes a red **'Invalid File Format: .HEIC not supported—please upload .JPG or .PNG'** error.",
           "You did not break your iPhone camera. Starting in iOS 11 and continuing through the iPhone 15, 16, and 17 lineups, Apple quietly switched the default camera format from classic `.JPG` to **HEIC** (High Efficiency Image Container). Under the hood, HEIC borrows modern **H.265 (HEVC)** video compression math to store 16-bit color gradients, Portrait depth maps, and Live Photo frames in roughly **40% to 50% less storage** than a standard JPEG.",
-          "In our own side-by-side storage test across **1,000 mixed daylight and indoor iPhone photos**, the raw HEIC library occupied **1.9 GB**, whereas identical-looking JPG copies occupied **3.8 GB**. Inside Apple's iPhone and Mac ecosystem, HEIC works seamlessly—but the moment those files touch Windows 11, older Android devices, Microsoft Office, or web portals, royalty-encumbered H.265 licensing turns your photos into unreadable icons.",
+          "HEIC files are typically about half the size of an equivalent JPG. Inside Apple's iPhone and Mac ecosystem, HEIC works seamlessly—but the moment those files touch Windows 11, older Android devices, Microsoft Office, or web portals, royalty-encumbered H.265 licensing turns your photos into unreadable icons.",
         ],
       },
       {
@@ -1093,7 +1086,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "How to Stop Your iPhone From Saving HEIC Files Permanently (2 Built-In iOS Fixes)",
         paragraphs: [
-          "Once you have converted your current batch locally, you can configure iOS in ten seconds so you never fight a Windows 11 `.HEIC` error again. (For detailed USB cable transfer troubleshooting, also check our [Windows & Mac iPhone transfer guide](/blog/why-is-my-iphone-photo-heic-and-how-to-convert-to-jpg-free).)",
+          "Once you have converted your current batch locally, you can configure iOS in ten seconds so you never fight a Windows 11 `.HEIC` error again.",
         ],
         subSections: [
           {
@@ -1147,8 +1140,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "AI video SEO",
       "free YouTube creator AI tools 2026",
     ],
-    category: "Trending • YouTube AI",
-    trending: true,
+    category: "YouTube AI",
     readTime: "8 min read",
     publishedAt: "November 28, 2026",
     author: "QuickConvert Editorial Team",
@@ -1578,7 +1570,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Convert 15+ major currencies free with live exchange rates. Learn how to check USD to PKR, EUR, GBP, INR & AED rates in seconds with zero sign-up.",
     excerpt:
-      "Booking a trip abroad, invoicing an overseas client, or sending money home? Learn how to check accurate live exchange rates across 160+ currencies—and spot hidden bank markups before you lose money.",
+      "Booking a trip abroad, invoicing an overseas client, or sending money home? Learn how to check accurate live exchange rates across 15+ major currencies—and spot hidden bank markups before you lose money.",
     focusKeywords: [
       "free currency converter",
       "live exchange rates",
@@ -1591,16 +1583,16 @@ export const BLOG_POSTS: BlogPost[] = [
     author: "QuickConvert Editorial Team",
     coverImage: {
       src: "/images/blog/currency-converter-hero.svg",
-      alt: "Live Currency Converter overview covering 160+ global currencies including USD, EUR, GBP, PKR, INR, and AED",
+      alt: "Live Currency Converter overview covering 15+ major currencies including USD, EUR, GBP, PKR, INR, and AED",
       caption:
-        "Check live mid-market reference rates across 160+ global currencies with direct/inverse unit rates and visible last-updated dates.",
+        "Check live mid-market reference rates across 15+ major currencies with direct/inverse unit rates and visible last-updated dates.",
     },
     sections: [
       {
         heading: "Why Checking the Real Live Exchange Rate Saves You Real Money",
         paragraphs: [
           "Here is a real example that happens to freelancers and travelers every single day: imagine a web developer in Lahore or Mumbai sends a $1,000 invoice to a client in the United States, or a traveler exchanges £500 at an airport desk before a flight. If you do not check the real mid-market exchange rate first, it is shockingly easy to accept a rate that is 3% to 5% worse than the live market—silently losing $30 to $50 on just one transaction.",
-          "When we looked at popular finance websites to check quick conversions like USD to PKR, EUR to USD, or GBP to INR, most of them loaded slowly, buried the calculator under giant stock tickers, or tried to push paid wire transfer sign-ups. That is why we created our clean, lightning-fast [Free Live Currency Converter](/tools/currency-converter) covering over 160 world currencies with zero sign-up and zero clutter.",
+          "When we looked at popular finance websites to check quick conversions like USD to PKR, EUR to USD, or GBP to INR, most of them loaded slowly, buried the calculator under giant stock tickers, or tried to push paid wire transfer sign-ups. That is why we created our clean, lightning-fast [Free Live Currency Converter](/tools/currency-converter) covering 15+ major currencies with zero sign-up and zero clutter.",
         ],
       },
       {
@@ -1610,9 +1602,9 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         subSections: [
           {
-            subheading: "Live Exchange Rates Across 160+ Major and Regional Currencies",
+            subheading: "Live Exchange Rates Across 15+ Major Currencies",
             paragraphs: [
-              "Many free widgets only support 30 European Central Bank currencies—leaving out everyday currencies that millions of freelancers, students, and families actually need, like the Pakistani Rupee (PKR), UAE Dirham (AED), and Saudi Riyal (SAR). Our [Live Currency Converter](/tools/currency-converter) pulls fresh mid-market reference rates covering more than 160 global currencies, including USD, EUR, GBP, PKR, INR, AED, SAR, CAD, AUD, JPY, TRY, and SGD.",
+              "Many free widgets leave out everyday currencies that millions of freelancers, students, and families actually need, like the Pakistani Rupee (PKR), UAE Dirham (AED), and Saudi Riyal (SAR). Our [Live Currency Converter](/tools/currency-converter) pulls fresh mid-market reference rates covering 15+ major currencies, including USD, EUR, GBP, PKR, INR, AED, SAR, CAD, AUD, JPY, TRY, and SGD.",
             ],
           },
           {
@@ -2706,7 +2698,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaDescription:
       "Bypass WhatsApp's 16MB limit and Discord's upload cap. Compress MP4 videos for free locally in your browser with minimal quality loss.",
     excerpt:
-      "Tired of seeing Your files are too powerful on Discord or watching WhatsApp crush your sharp video into blurry blocks? Here is a practical bitrate guide to hitting exact 10MB and 16MB limits cleanly.",
+      'Tired of seeing "Your files are too powerful" error on Discord or watching WhatsApp crush your sharp video into blurry blocks? Here is a practical bitrate guide to hitting exact 10MB and 16MB limits cleanly.',
     focusKeywords: [
       "compress video for WhatsApp free",
       "compress video for Discord",
@@ -2727,7 +2719,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Why WhatsApp and Discord Block or Ruin Large Videos",
         paragraphs: [
-          "Anyone who shares gaming clips on Discord or sends family videos on WhatsApp knows this exact annoyance. You record a crisp 35-second clip on your phone or OBS, hit send, and either Discord flashes Your files are too powerful—pushing you to pay for Nitro—or WhatsApp chops the clip short and turns every face into pixelated mush.",
+          'Anyone who shares gaming clips on Discord or sends family videos on WhatsApp knows this exact annoyance. You record a crisp 35-second clip on your phone or OBS, hit send, and either Discord flashes the "Your files are too powerful" error—pushing you to pay for Nitro—or WhatsApp chops the clip short and turns every face into pixelated mush.',
           "Chat apps enforce tight file limits because billions of videos pass through their servers daily. A raw 1080p or 4K recording can easily eat 150MB to 350MB per minute. Understanding each app's exact rules lets you shrink your clip on your own terms before sending:",
         ],
         subSections: [

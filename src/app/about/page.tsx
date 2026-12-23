@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Zap, ShieldCheck, Cpu, Sparkles, Globe, User } from "lucide-react";
+import { Zap, ShieldCheck, Cpu, Sparkles, Globe, User, FlaskConical } from "lucide-react";
 import { buildPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -113,6 +113,65 @@ export default function AboutPage() {
             </p>
           </div>
         </div>
+
+        {/* How We Test Our Tools */}
+        <section
+          aria-labelledby="how-we-test-heading"
+          className="bg-slate-900/70 border border-slate-800 rounded-2xl p-8 space-y-5"
+        >
+          <div className="flex items-center gap-2.5 text-emerald-400 font-semibold text-sm">
+            <FlaskConical className="w-4 h-4" />
+            <span>Real-File Verification &amp; Honest Limits</span>
+          </div>
+          <h2
+            id="how-we-test-heading"
+            className="text-xl md:text-2xl font-bold text-white"
+          >
+            How We Test Our Tools
+          </h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Small sample clips hide most real-world browser problems. Before
+            publishing or updating our media tools, we run them on heavy,
+            everyday files in real browsers so we can see where WebAssembly
+            memory limits, codec quirks, or bitrate trade-offs actually show up.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                Video Compression Test (417.6 MB → 70.4 MB)
+              </h3>
+              <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+                When testing our browser video compressor on a 4:49-minute 1080p
+                video at 2 Mbps, the file shrank from{" "}
+                <strong className="text-slate-200">417.6 MB to 70.4 MB</strong>.
+                We also checked the output visually and saw that fine detail
+                gets softer at lower bitrates—which is why our guides avoid
+                unrealistic &ldquo;zero quality loss&rdquo; claims and recommend
+                720p or a higher bitrate when sharpness matters.
+              </p>
+            </div>
+
+            <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-5 space-y-2">
+              <h3 className="text-sm font-bold text-white">
+                Large File Memory Test (3.14 GB Video)
+              </h3>
+              <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+                We have converted a{" "}
+                <strong className="text-slate-200">3.14 GB</strong> video
+                entirely in the browser. Very large files push against browser
+                memory limits, which is why the tools use zero-copy file
+                mounting, a fast audio-only (M4A) option and a chunked MP3 mode.
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+            Every browser tool has practical limits—such as device RAM, mobile
+            browser caps, and scanned PDF layouts—so we prefer to explain those
+            boundaries clearly on each tool page rather than over-promising.
+          </p>
+        </section>
 
         {/* Founder Note */}
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-8 space-y-4">
