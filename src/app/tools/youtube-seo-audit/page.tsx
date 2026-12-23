@@ -871,10 +871,10 @@ export default function YouTubeAuditPage() {
               id="youtube-audit-methodology-heading"
               className="text-lg md:text-xl font-bold text-white"
             >
-              How the 0–100 YouTube SEO Score Is Measured
+              How the AI-Estimated 0–100 Score Works
             </h2>
             <p className="text-slate-400">
-              Every audit inspects the public metadata YouTube serves for your video and grades three core areas—Title, Description, and Tags—so you can see exactly where search context or click clarity is weak.
+              The score is an AI estimate (powered by Gemini) based on your title, description and tags. It does not use a fixed mathematical formula.
             </p>
           </div>
 
@@ -903,7 +903,7 @@ export default function YouTubeAuditPage() {
 
           <div className="bg-slate-950/80 border border-indigo-500/25 rounded-xl p-5 space-y-3">
             <h3 className="text-sm md:text-base font-bold text-white">
-              Example Audit Result (Sample Walkthrough)
+              Illustrative Example (Not a Real Audit)
             </h3>
             <p>
               Suppose a creator publishes a video titled{" "}

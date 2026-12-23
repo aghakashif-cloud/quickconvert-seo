@@ -15,18 +15,18 @@ const FALLBACK_FILE_DATES: Record<string, string> = {
   "src/app/page.tsx": "2026-12-12",
   "src/app/convert/page.tsx": "2026-12-15",
   "src/app/tools/page.tsx": "2026-12-15",
-  "src/app/blog/page.tsx": "2026-12-21",
-  "src/app/about/page.tsx": "2026-12-10",
-  "src/app/contact/page.tsx": "2026-12-10",
+  "src/app/blog/page.tsx": "2026-12-22",
+  "src/app/about/page.tsx": "2026-12-23",
+  "src/app/contact/page.tsx": "2026-12-22",
   "src/app/privacy-policy/page.tsx": "2026-12-10",
   "src/app/terms/page.tsx": "2026-12-10",
   "src/app/disclaimer/page.tsx": "2026-12-10",
   "src/app/convert/[slug]/page.tsx": "2026-12-21",
   "src/lib/convertPagesData.ts": "2026-12-14",
-  "src/lib/blogData.ts": "2026-12-15",
+  "src/lib/blogData.ts": "2026-12-22",
   "src/app/tools/youtube-ai-studio/page.tsx": "2026-12-10",
   "src/app/tools/thumbnail-downloader/page.tsx": "2026-12-09",
-  "src/app/tools/youtube-seo-audit/page.tsx": "2026-12-22",
+  "src/app/tools/youtube-seo-audit/page.tsx": "2026-12-23",
   "src/app/tools/ai-video-editor/page.tsx": "2026-12-09",
   "src/app/tools/image-to-video/page.tsx": "2026-12-09",
   "src/app/tools/ai-transcriber/page.tsx": "2026-12-21",
@@ -49,7 +49,7 @@ const FALLBACK_FILE_DATES: Record<string, string> = {
 };
 
 let cachedIsFullGitRepo: boolean | null = null;
-const gitDateCache = new Map<string, Date>();
+const gitDateCache = new Map<string, Date | undefined>();
 
 function isFullGitHistoryAvailable(): boolean {
   if (cachedIsFullGitRepo !== null) return cachedIsFullGitRepo;
@@ -70,11 +70,14 @@ function isFullGitHistoryAvailable(): boolean {
  * Reads the real last-change date for one or more source files via
  * `git log -1 --format=%cs -- <file>`, falling back to the verified git-history
  * map when running in a shallow clone (depth=1) or without git.
+ * If history is shallow and the file is missing from FALLBACK_FILE_DATES,
+ * returns `undefined` so `lastModified` is omitted rather than using HEAD's date.
  */
-function getGitLastModDate(filePaths: string[]): Date {
+function getGitLastModDate(filePaths: string[]): Date | undefined {
   const cacheKey = filePaths.join("|");
-  const cached = gitDateCache.get(cacheKey);
-  if (cached) return cached;
+  if (gitDateCache.has(cacheKey)) {
+    return gitDateCache.get(cacheKey);
+  }
 
   let bestDateStr = "";
 
@@ -104,9 +107,16 @@ function getGitLastModDate(filePaths: string[]): Date {
 
   const resolved = bestDateStr
     ? new Date(`${bestDateStr}T00:00:00Z`)
-    : BLOG_FALLBACK_DATE;
+    : undefined;
   gitDateCache.set(cacheKey, resolved);
   return resolved;
+}
+
+function withOptionalLastMod(
+  entry: Omit<MetadataRoute.Sitemap[number], "lastModified">,
+  lastModified: Date | undefined
+): MetadataRoute.Sitemap[number] {
+  return lastModified ? { ...entry, lastModified } : entry;
 }
 
 /**
@@ -132,12 +142,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ]);
 
   const convertEntries: MetadataRoute.Sitemap = CONVERT_PAGE_SLUGS.map(
-    (slug) => ({
-      url: `${baseUrl}/convert/${slug}`,
-      lastModified: convertPageLastMod,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    })
+    (slug) =>
+      withOptionalLastMod(
+        {
+          url: `${baseUrl}/convert/${slug}`,
+          changeFrequency: "weekly",
+          priority: 0.9,
+        },
+        convertPageLastMod
+      )
   );
 
   // Blog posts use each post's actual publish/update date from blogData.ts
@@ -182,70 +195,92 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { slug: "tax-calculator", changeFrequency: "monthly", priority: 0.9 },
   ];
 
-  const toolEntries: MetadataRoute.Sitemap = toolRoutes.map((t) => ({
-    url: `${baseUrl}/tools/${t.slug}`,
-    lastModified: getGitLastModDate([`src/app/tools/${t.slug}/page.tsx`]),
-    changeFrequency: t.changeFrequency,
-    priority: t.priority,
-  }));
+  const toolEntries: MetadataRoute.Sitemap = toolRoutes.map((t) =>
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/tools/${t.slug}`,
+        changeFrequency: t.changeFrequency,
+        priority: t.priority,
+      },
+      getGitLastModDate([`src/app/tools/${t.slug}/page.tsx`])
+    )
+  );
 
   return [
-    {
-      url: baseUrl,
-      lastModified: getGitLastModDate(["src/app/page.tsx"]),
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/convert`,
-      lastModified: getGitLastModDate(["src/app/convert/page.tsx"]),
-      changeFrequency: "weekly",
-      priority: 0.95,
-    },
-    {
-      url: `${baseUrl}/tools`,
-      lastModified: getGitLastModDate(["src/app/tools/page.tsx"]),
-      changeFrequency: "weekly",
-      priority: 0.95,
-    },
+    withOptionalLastMod(
+      {
+        url: baseUrl,
+        changeFrequency: "weekly",
+        priority: 1.0,
+      },
+      getGitLastModDate(["src/app/page.tsx"])
+    ),
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/convert`,
+        changeFrequency: "weekly",
+        priority: 0.95,
+      },
+      getGitLastModDate(["src/app/convert/page.tsx"])
+    ),
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/tools`,
+        changeFrequency: "weekly",
+        priority: 0.95,
+      },
+      getGitLastModDate(["src/app/tools/page.tsx"])
+    ),
     ...toolEntries,
     ...convertEntries,
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: blogIndexLastMod,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/blog`,
+        changeFrequency: "weekly",
+        priority: 0.9,
+      },
+      blogIndexLastMod
+    ),
     ...blogEntries,
-    {
-      url: `${baseUrl}/about`,
-      lastModified: getGitLastModDate(["src/app/about/page.tsx"]),
-      changeFrequency: "yearly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: getGitLastModDate(["src/app/contact/page.tsx"]),
-      changeFrequency: "yearly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/privacy-policy`,
-      lastModified: getGitLastModDate(["src/app/privacy-policy/page.tsx"]),
-      changeFrequency: "yearly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: getGitLastModDate(["src/app/terms/page.tsx"]),
-      changeFrequency: "yearly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/disclaimer`,
-      lastModified: getGitLastModDate(["src/app/disclaimer/page.tsx"]),
-      changeFrequency: "yearly",
-      priority: 0.7,
-    },
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/about`,
+        changeFrequency: "yearly",
+        priority: 0.8,
+      },
+      getGitLastModDate(["src/app/about/page.tsx"])
+    ),
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/contact`,
+        changeFrequency: "yearly",
+        priority: 0.8,
+      },
+      getGitLastModDate(["src/app/contact/page.tsx"])
+    ),
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/privacy-policy`,
+        changeFrequency: "yearly",
+        priority: 0.7,
+      },
+      getGitLastModDate(["src/app/privacy-policy/page.tsx"])
+    ),
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/terms`,
+        changeFrequency: "yearly",
+        priority: 0.7,
+      },
+      getGitLastModDate(["src/app/terms/page.tsx"])
+    ),
+    withOptionalLastMod(
+      {
+        url: `${baseUrl}/disclaimer`,
+        changeFrequency: "yearly",
+        priority: 0.7,
+      },
+      getGitLastModDate(["src/app/disclaimer/page.tsx"])
+    ),
   ];
 }
